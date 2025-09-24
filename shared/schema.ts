@@ -317,6 +317,55 @@ export const insertSalonPageSchema = createInsertSchema(salonPages).omit({
   updatedAt: true,
 });
 
+// SEO and Theme interfaces for SalonSite
+export const seoSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  keywords: z.string().optional(),
+  ogTitle: z.string().optional(),
+  ogDescription: z.string().optional(),
+  ogImage: z.string().url().optional(),
+  ogUrl: z.string().url().optional(),
+  canonical: z.string().url().optional(),
+  twitterImage: z.string().url().optional(),
+});
+
+export const themeSchema = z.object({
+  primaryColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Primary color must be a valid hex color"),
+  secondaryColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Secondary color must be a valid hex color"),
+  accentColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Accent color must be a valid hex color"),
+  fontFamily: z.string().optional(),
+  fontSize: z.string().optional(),
+});
+
+export const navigationSchema = z.object({
+  items: z.array(z.object({
+    label: z.string(),
+    href: z.string(),
+    external: z.boolean().default(false),
+  })).optional(),
+});
+
+export const footerSchema = z.object({
+  text: z.string().optional(),
+  socialLinks: z.object({
+    facebook: z.string().url().optional(),
+    instagram: z.string().url().optional(),
+    twitter: z.string().url().optional(),
+    linkedin: z.string().url().optional(),
+  }).optional(),
+});
+
+// Enhanced SalonSite schema with proper validation
+export const updateSalonSiteSchema = z.object({
+  templateKey: z.string().optional(),
+  published: z.boolean().optional(),
+  theme: themeSchema.optional(),
+  seo: seoSchema.optional(),
+  navigation: navigationSchema.optional(),
+  footer: footerSchema.optional(),
+});
+
 // Public booking schema for customer booking requests
 export const publicBookingSchema = z.object({
   serviceId: z.string().uuid("Service ID must be a valid UUID"),
@@ -356,3 +405,10 @@ export type InsertStaffMember = z.infer<typeof insertStaffMemberSchema>;
 export type InsertSalonSite = z.infer<typeof insertSalonSiteSchema>;
 export type InsertSalonPage = z.infer<typeof insertSalonPageSchema>;
 export type PublicBooking = z.infer<typeof publicBookingSchema>;
+
+// SEO and Theme types
+export type SeoData = z.infer<typeof seoSchema>;
+export type ThemeData = z.infer<typeof themeSchema>;
+export type NavigationData = z.infer<typeof navigationSchema>;
+export type FooterData = z.infer<typeof footerSchema>;
+export type UpdateSalonSite = z.infer<typeof updateSalonSiteSchema>;

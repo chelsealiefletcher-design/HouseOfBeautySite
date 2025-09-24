@@ -19,6 +19,8 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Settings, Palette, Globe, Search, Share2, Save, Eye } from "lucide-react";
 import { useParams } from "wouter";
+import { useEffect } from "react";
+import type { Salon, SalonSite, SeoData, ThemeData } from "@shared/schema";
 
 const websiteSettingsSchema = z.object({
   slug: z.string().min(1, "Slug is required").regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens"),
@@ -41,12 +43,12 @@ export default function WebsiteSettings() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("basic");
 
-  const { data: salon, isLoading: salonLoading } = useQuery({
+  const { data: salon, isLoading: salonLoading } = useQuery<Salon>({
     queryKey: ["/api/salons", salonId],
     enabled: !!salonId,
   });
 
-  const { data: websiteConfig, isLoading: configLoading } = useQuery({
+  const { data: websiteConfig, isLoading: configLoading } = useQuery<SalonSite | null>({
     queryKey: ["/api/admin/salons", salonId, "website"],
     enabled: !!salonId,
   });
@@ -57,16 +59,35 @@ export default function WebsiteSettings() {
       slug: salon?.slug || "",
       published: websiteConfig?.published || false,
       templateKey: websiteConfig?.templateKey || "default",
-      seoTitle: websiteConfig?.seo?.title || "",
-      seoDescription: websiteConfig?.seo?.description || "",
-      seoKeywords: websiteConfig?.seo?.keywords || "",
-      socialTitle: websiteConfig?.seo?.ogTitle || "",
-      socialDescription: websiteConfig?.seo?.ogDescription || "",
-      primaryColor: websiteConfig?.theme?.primaryColor || "#3B82F6",
-      secondaryColor: websiteConfig?.theme?.secondaryColor || "#1E293B",
-      accentColor: websiteConfig?.theme?.accentColor || "#F59E0B",
+      seoTitle: (websiteConfig?.seo as any)?.title || "",
+      seoDescription: (websiteConfig?.seo as any)?.description || "",
+      seoKeywords: (websiteConfig?.seo as any)?.keywords || "",
+      socialTitle: (websiteConfig?.seo as any)?.ogTitle || "",
+      socialDescription: (websiteConfig?.seo as any)?.ogDescription || "",
+      primaryColor: (websiteConfig?.theme as any)?.primaryColor || "#3B82F6",
+      secondaryColor: (websiteConfig?.theme as any)?.secondaryColor || "#1E293B",
+      accentColor: (websiteConfig?.theme as any)?.accentColor || "#F59E0B",
     },
   });
+
+  // Update form defaults when data loads
+  useEffect(() => {
+    if (salon && websiteConfig !== undefined) {
+      form.reset({
+        slug: salon.slug || "",
+        published: websiteConfig?.published || false,
+        templateKey: websiteConfig?.templateKey || "default",
+        seoTitle: (websiteConfig?.seo as SeoData)?.title || "",
+        seoDescription: (websiteConfig?.seo as SeoData)?.description || "",
+        seoKeywords: (websiteConfig?.seo as SeoData)?.keywords || "",
+        socialTitle: (websiteConfig?.seo as SeoData)?.ogTitle || "",
+        socialDescription: (websiteConfig?.seo as SeoData)?.ogDescription || "",
+        primaryColor: (websiteConfig?.theme as ThemeData)?.primaryColor || "#3B82F6",
+        secondaryColor: (websiteConfig?.theme as ThemeData)?.secondaryColor || "#1E293B",
+        accentColor: (websiteConfig?.theme as ThemeData)?.accentColor || "#F59E0B",
+      });
+    }
+  }, [salon, websiteConfig, form]);
 
   const updateWebsiteMutation = useMutation({
     mutationFn: async (data: WebsiteSettingsForm) => {

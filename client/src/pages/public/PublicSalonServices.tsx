@@ -6,13 +6,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Wifi, RefreshCw } from "lucide-react";
 
-interface PublicSalonServicesProps {
-  slug?: string;
-}
-
-export function PublicSalonServices({ slug: propSlug }: PublicSalonServicesProps = {}) {
+export function PublicSalonServices() {
   const params = useParams();
-  const slug = propSlug || params.slug;
+  const slug = params.slug;
   
   const {
     data: pageData,
@@ -21,7 +17,7 @@ export function PublicSalonServices({ slug: propSlug }: PublicSalonServicesProps
     error,
     refetch,
     templateKey,
-  } = usePublicSalonData(slug, "services");
+  } = usePublicSalonData(slug || "", "services");
 
   // SEO meta tags are handled by server-side seoInjection middleware
   // No need for client-side override

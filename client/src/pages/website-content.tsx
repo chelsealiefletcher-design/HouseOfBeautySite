@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { FileText, Home, Users, Calendar, Save, Eye, Plus, Trash2, GripVertical } from "lucide-react";
 import { useParams } from "wouter";
+import type { Salon, SalonSite } from "@shared/schema";
 
 const pageContentSchema = z.object({
   heroTitle: z.string().min(1, "Hero title is required"),
@@ -51,7 +52,7 @@ export default function WebsiteContent() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("home");
 
-  const { data: salon, isLoading: salonLoading } = useQuery({
+  const { data: salon, isLoading: salonLoading } = useQuery<Salon>({
     queryKey: ["/api/salons", salonId],
     enabled: !!salonId,
   });
@@ -61,7 +62,7 @@ export default function WebsiteContent() {
     enabled: !!salonId,
   });
 
-  const { data: websiteConfig, isLoading: configLoading } = useQuery({
+  const { data: websiteConfig, isLoading: configLoading } = useQuery<SalonSite | null>({
     queryKey: ["/api/admin/salons", salonId, "website"],
     enabled: !!salonId,
   });
@@ -169,13 +170,13 @@ export default function WebsiteContent() {
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-semibold text-foreground" data-testid="text-website-content-title">
-                  Website Content - {salon?.name}
+                  Website Content - {salon?.name || 'Loading...'}
                 </h1>
                 <p className="text-muted-foreground mt-1">Manage your website pages and content</p>
               </div>
               <div className="flex items-center space-x-4">
                 <Button variant="outline" asChild data-testid="button-preview-content">
-                  <a href={`/site/${salon?.slug}`} target="_blank" rel="noopener noreferrer">
+                  <a href={`/site/${salon?.slug || ''}`} target="_blank" rel="noopener noreferrer">
                     <Eye className="h-4 w-4 mr-2" />
                     Preview
                   </a>

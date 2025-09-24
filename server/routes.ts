@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema } from "@shared/schema";
+import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema } from "@shared/schema";
 import { z } from "zod";
 import { mockStripe } from "./services/mock-stripe";
 import { mockSendGrid } from "./services/mock-sendgrid";
@@ -729,6 +729,167 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching website overview stats:", error);
       res.status(500).json({ message: "Failed to fetch website overview stats" });
+    }
+  });
+
+  // Individual salon website management routes
+  app.get('/api/admin/salons/:salonId/website', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const website = await storage.getSalonSiteBySalonId(salonId);
+      
+      if (!website) {
+        // Return default values if no website config exists yet
+        return res.json({
+          published: false,
+          templateKey: 'default',
+          theme: {
+            primaryColor: '#3B82F6',
+            secondaryColor: '#1E293B',
+            accentColor: '#F59E0B',
+          },
+          seo: {
+            title: '',
+            description: '',
+            keywords: '',
+            ogTitle: '',
+            ogDescription: '',
+          },
+        });
+      }
+      
+      res.json(website);
+    } catch (error) {
+      console.error("Error fetching salon website:", error);
+      res.status(500).json({ message: "Failed to fetch salon website" });
+    }
+  });
+
+  app.put('/api/admin/salons/:salonId/website', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salon = await storage.getSalonById(salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      const existingWebsite = await storage.getSalonSiteBySalonId(salonId);
+      
+      const validatedData = updateSalonSiteSchema.parse(req.body);
+      
+      if (existingWebsite) {
+        const updatedWebsite = await storage.updateSalonSite(salonId, validatedData);
+        // Invalidate public cache when website is updated
+        invalidatePublicSalonCache(salon.slug);
+        res.json(updatedWebsite);
+      } else {
+        const newWebsite = await storage.createSalonSite(salonId, validatedData);
+        // Invalidate public cache when website is created
+        invalidatePublicSalonCache(salon.slug);
+        res.json(newWebsite);
+      }
+    } catch (error) {
+      console.error("Error updating salon website:", error);
+      res.status(500).json({ message: "Failed to update salon website" });
+    }
+  });
+
+  app.get('/api/admin/salons/:salonId/pages', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const pages = await storage.getSalonPagesBySalonId(salonId);
+      res.json(pages);
+    } catch (error) {
+      console.error("Error fetching salon pages:", error);
+      res.status(500).json({ message: "Failed to fetch salon pages" });
+    }
+  });
+
+  app.put('/api/admin/salons/:salonId/pages/:pageId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId, pageId } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salon = await storage.getSalonById(salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      const validatedData = insertSalonPageSchema.partial().parse(req.body);
+      const updatedPage = await storage.updateSalonPage(salonId, pageId, validatedData);
+      
+      // Invalidate public cache when pages are updated
+      invalidatePublicSalonCache(salon.slug);
+      
+      res.json(updatedPage);
+    } catch (error) {
+      console.error("Error updating salon page:", error);
+      res.status(500).json({ message: "Failed to update salon page" });
+    }
+  });
+
+  app.put('/api/admin/salons/:salonId/pages/home', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salon = await storage.getSalonById(salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      const validatedData = insertSalonPageSchema.partial().parse(req.body);
+      
+      // Try to get existing home page
+      const existingHomePage = await storage.getSalonPageBySlug(salonId, 'home');
+      
+      let updatedPage;
+      if (existingHomePage) {
+        updatedPage = await storage.updateSalonPage(salonId, existingHomePage.id, validatedData);
+      } else {
+        // Create new home page
+        updatedPage = await storage.createSalonPage(salonId, {
+          slug: 'home',
+          type: 'home',
+          isPublished: true,
+          ...validatedData,
+          title: validatedData.title || `${salon.name} - Home`,
+        });
+      }
+      
+      // Invalidate public cache when home page is updated
+      invalidatePublicSalonCache(salon.slug);
+      
+      res.json(updatedPage);
+    } catch (error) {
+      console.error("Error updating home page:", error);
+      res.status(500).json({ message: "Failed to update home page" });
     }
   });
 

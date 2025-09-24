@@ -1,10 +1,27 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { ExternalLink, Eye } from "lucide-react";
 import type { Salon } from "@shared/schema";
 
+interface SalonWithWebsite {
+  id: string;
+  name: string;
+  slug: string;
+  address?: string;
+  paymentModel: string;
+  subscriptionFee?: number;
+  status: string;
+  website?: {
+    published: boolean;
+    templateKey: string;
+    lastUpdated: string;
+  } | null;
+}
+
 interface RecentSalonsProps {
-  salons: Salon[];
+  salons: SalonWithWebsite[];
   isLoading: boolean;
 }
 
@@ -71,9 +88,28 @@ export function RecentSalons({ salons, isLoading }: RecentSalonsProps) {
                         </span>
                       </div>
                       <div>
-                        <p className="font-medium text-foreground" data-testid={`text-salon-name-${salon.id}`}>
-                          {salon.name}
-                        </p>
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="font-medium text-foreground" data-testid={`text-salon-name-${salon.id}`}>
+                            {salon.name}
+                          </p>
+                          {salon.website?.published ? (
+                            <Badge 
+                              variant="secondary" 
+                              className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                              data-testid={`badge-website-status-${salon.id}`}
+                            >
+                              Website Live
+                            </Badge>
+                          ) : (
+                            <Badge 
+                              variant="secondary" 
+                              className="text-xs bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                              data-testid={`badge-website-status-${salon.id}`}
+                            >
+                              Website Draft
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-sm text-muted-foreground" data-testid={`text-salon-address-${salon.id}`}>
                           {salon.address || 'Address not provided'}
                         </p>
@@ -88,11 +124,21 @@ export function RecentSalons({ salons, isLoading }: RecentSalonsProps) {
                           {salon.status === 'active' ? 'Active' : salon.status === 'pending' ? 'Pending Setup' : 'Suspended'}
                         </p>
                       </div>
-                      <Button variant="ghost" size="sm" data-testid={`button-view-salon-${salon.id}`}>
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </Button>
+                      <div className="flex items-center space-x-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => window.open(`/site/${salon.slug}`, '_blank')}
+                          data-testid={`button-view-website-${salon.id}`}
+                          className="gap-1"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          Website
+                        </Button>
+                        <Button variant="ghost" size="sm" data-testid={`button-view-salon-${salon.id}`}>
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))}

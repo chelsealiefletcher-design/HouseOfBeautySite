@@ -7,13 +7,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Wifi, RefreshCw } from "lucide-react";
 
-interface PublicSalonHomeProps {
-  slug?: string; // Allow prop override for nested routing
-}
-
-export function PublicSalonHome({ slug: propSlug }: PublicSalonHomeProps = {}) {
+export function PublicSalonHome() {
   const params = useParams();
-  const slug = propSlug || params.slug;
+  const slug = params.slug;
   
   const {
     data: pageData,
@@ -23,7 +19,7 @@ export function PublicSalonHome({ slug: propSlug }: PublicSalonHomeProps = {}) {
     refetch,
     templateKey,
     prefetchRelatedPages,
-  } = usePublicSalonData(slug, "home");
+  } = usePublicSalonData(slug || "", "home");
 
   // SEO meta tags are handled by server-side seoInjection middleware
   // No need for client-side override

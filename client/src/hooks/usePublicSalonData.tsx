@@ -48,8 +48,12 @@ async function fetchPublicSalonData(url: string) {
 function processPageData(data: any, pageType: "home" | "services" | "about" | "booking" | "custom"): PageData {
   if (!data) {
     return {
-      salon: {},
-      site: null,
+      salon: {
+        id: "",
+        name: "",
+        slug: ""
+      },
+      site: undefined,
       pages: [],
       seo: {},
     };
@@ -57,8 +61,12 @@ function processPageData(data: any, pageType: "home" | "services" | "about" | "b
 
   // Base page data structure
   const basePageData: PageData = {
-    salon: data.salon || {},
-    site: data.site || null,
+    salon: data.salon || {
+      id: "",
+      name: "",
+      slug: ""
+    },
+    site: data.site || undefined,
     pages: data.pages || [],
     seo: data.seo || {},
   };

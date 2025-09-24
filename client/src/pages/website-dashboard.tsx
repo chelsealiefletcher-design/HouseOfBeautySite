@@ -34,7 +34,16 @@ export default function WebsiteDashboard() {
     queryKey: ["/api/admin/salons/websites"],
   });
 
-  const { data: overviewStats, isLoading: statsLoading } = useQuery({
+  interface OverviewStats {
+    totalWebsites: number;
+    publishedWebsites: number;
+    monthlyVisits: number;
+    visitGrowth: number;
+    onlineBookings: number;
+    avgPerformance: number;
+  }
+
+  const { data: overviewStats, isLoading: statsLoading } = useQuery<OverviewStats>({
     queryKey: ["/api/admin/website/overview-stats"],
   });
 
@@ -54,18 +63,14 @@ export default function WebsiteDashboard() {
                 <p className="text-muted-foreground mt-1">Manage salon websites and monitor performance</p>
               </div>
               <div className="flex items-center space-x-4">
-                <Link href="/admin/website/settings">
-                  <Button variant="outline" data-testid="button-global-settings">
-                    <Settings className="h-4 w-4 mr-2" />
-                    Global Settings
-                  </Button>
-                </Link>
-                <Link href="/admin/website/analytics">
-                  <Button data-testid="button-view-analytics">
-                    <BarChart3 className="h-4 w-4 mr-2" />
-                    View Analytics
-                  </Button>
-                </Link>
+                <Button variant="outline" data-testid="button-global-settings" disabled>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Global Settings
+                </Button>
+                <Button data-testid="button-view-analytics" disabled>
+                  <BarChart3 className="h-4 w-4 mr-2" />
+                  View Analytics
+                </Button>
               </div>
             </div>
           </div>

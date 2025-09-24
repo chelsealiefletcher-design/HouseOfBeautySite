@@ -8,14 +8,10 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-interface PublicSalonBookingProps {
-  slug?: string;
-}
-
-export function PublicSalonBooking({ slug: propSlug }: PublicSalonBookingProps = {}) {
+export function PublicSalonBooking() {
   const params = useParams();
   const [location] = useLocation();
-  const slug = propSlug || params.slug;
+  const slug = params.slug;
   const { toast } = useToast();
   
   const [bookingSuccess, setBookingSuccess] = useState(false);
@@ -29,14 +25,14 @@ export function PublicSalonBooking({ slug: propSlug }: PublicSalonBookingProps =
     error,
     refetch,
     templateKey,
-  } = usePublicSalonData(slug, "booking");
+  } = usePublicSalonData(slug || "", "booking");
 
   const { 
     createBookingAsync, 
     isPending: isSubmittingBooking, 
     isError: isBookingError, 
     error: bookingError 
-  } = useCreatePublicBooking(slug);
+  } = useCreatePublicBooking(slug || "");
 
   // Extract query parameters for pre-selection
   useEffect(() => {

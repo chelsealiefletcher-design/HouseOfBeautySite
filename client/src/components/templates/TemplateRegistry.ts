@@ -140,5 +140,4 @@ export const createDefaultSection = (data: any) => ({
   data: data
 });
 
-// Export types for use in other components
-export type { SectionProps, SectionComponent, PageSection, TemplateConfig, PageData };
+// All types are already exported above as interfaces, no need to re-export them

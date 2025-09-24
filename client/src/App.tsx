@@ -13,6 +13,9 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
 import DevLogin from "@/pages/dev-login";
+import WebsiteDashboard from "@/pages/website-dashboard";
+import WebsiteSettings from "@/pages/website-settings";
+import WebsiteContent from "@/pages/website-content";
 import { 
   PublicSalonHome, 
   PublicSalonServices, 
@@ -57,7 +60,15 @@ function Router() {
       ) : (
         <>
           {user?.role === 'super_admin' ? (
-            <Route path="/" component={AdminDashboard} />
+            <>
+              <Route path="/" component={AdminDashboard} />
+              <Route path="/admin/website" component={WebsiteDashboard} />
+              <Route path="/admin/websites" component={WebsiteDashboard} />
+              <Route path="/admin/website/:salonId/settings" component={WebsiteSettings} />
+              <Route path="/admin/websites/:salonId/settings" component={WebsiteSettings} />
+              <Route path="/admin/website/:salonId/content" component={WebsiteContent} />
+              <Route path="/admin/websites/:salonId/content" component={WebsiteContent} />
+            </>
           ) : (
             <Route path="/" component={SalonDashboard} />
           )}
