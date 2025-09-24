@@ -1,0 +1,284 @@
+import {
+  users,
+  salons,
+  services,
+  bookings,
+  customers,
+  staffMembers,
+  type User,
+  type UpsertUser,
+  type Salon,
+  type InsertSalon,
+  type Service,
+  type InsertService,
+  type Booking,
+  type InsertBooking,
+  type Customer,
+  type InsertCustomer,
+  type StaffMember,
+  type InsertStaffMember,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc, count, sum } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (required for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Salon operations
+  createSalon(salon: InsertSalon): Promise<Salon>;
+  getSalons(): Promise<Salon[]>;
+  getSalonById(id: string): Promise<Salon | undefined>;
+  getSalonBySlug(slug: string): Promise<Salon | undefined>;
+  updateSalon(id: string, updates: Partial<InsertSalon>): Promise<Salon>;
+  deleteSalon(id: string): Promise<void>;
+  
+  // Service operations
+  createService(service: InsertService): Promise<Service>;
+  getServicesBySalon(salonId: string): Promise<Service[]>;
+  updateService(id: string, updates: Partial<InsertService>): Promise<Service>;
+  deleteService(id: string): Promise<void>;
+  
+  // Booking operations
+  createBooking(booking: InsertBooking): Promise<Booking>;
+  getBookingsBySalon(salonId: string): Promise<Booking[]>;
+  getBookingById(id: string): Promise<Booking | undefined>;
+  updateBooking(id: string, updates: Partial<InsertBooking>): Promise<Booking>;
+  
+  // Customer operations
+  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  getCustomersBySalon(salonId: string): Promise<Customer[]>;
+  getCustomerByEmail(email: string, salonId: string): Promise<Customer | undefined>;
+  
+  // Staff operations
+  createStaffMember(staffMember: InsertStaffMember): Promise<StaffMember>;
+  getStaffBySalon(salonId: string): Promise<StaffMember[]>;
+  updateStaffMember(id: string, updates: Partial<InsertStaffMember>): Promise<StaffMember>;
+  
+  // Analytics
+  getPlatformStats(): Promise<{
+    totalSalons: number;
+    totalUsers: number;
+    totalBookings: number;
+    monthlyRevenue: number;
+  }>;
+  getSalonStats(salonId: string): Promise<{
+    totalBookings: number;
+    totalRevenue: number;
+    totalCustomers: number;
+  }>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations (required for Replit Auth)
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Salon operations
+  async createSalon(salon: InsertSalon): Promise<Salon> {
+    const [newSalon] = await db.insert(salons).values(salon).returning();
+    return newSalon;
+  }
+
+  async getSalons(): Promise<Salon[]> {
+    return await db.select().from(salons).orderBy(desc(salons.createdAt));
+  }
+
+  async getSalonById(id: string): Promise<Salon | undefined> {
+    const [salon] = await db.select().from(salons).where(eq(salons.id, id));
+    return salon;
+  }
+
+  async getSalonBySlug(slug: string): Promise<Salon | undefined> {
+    const [salon] = await db.select().from(salons).where(eq(salons.slug, slug));
+    return salon;
+  }
+
+  async updateSalon(id: string, updates: Partial<InsertSalon>): Promise<Salon> {
+    const [updatedSalon] = await db
+      .update(salons)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(salons.id, id))
+      .returning();
+    return updatedSalon;
+  }
+
+  async deleteSalon(id: string): Promise<void> {
+    await db.delete(salons).where(eq(salons.id, id));
+  }
+
+  // Service operations
+  async createService(service: InsertService): Promise<Service> {
+    const [newService] = await db.insert(services).values(service).returning();
+    return newService;
+  }
+
+  async getServicesBySalon(salonId: string): Promise<Service[]> {
+    return await db
+      .select()
+      .from(services)
+      .where(and(eq(services.salonId, salonId), eq(services.isActive, true)))
+      .orderBy(services.name);
+  }
+
+  async updateService(id: string, updates: Partial<InsertService>): Promise<Service> {
+    const [updatedService] = await db
+      .update(services)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(services.id, id))
+      .returning();
+    return updatedService;
+  }
+
+  async deleteService(id: string): Promise<void> {
+    await db.update(services).set({ isActive: false }).where(eq(services.id, id));
+  }
+
+  // Booking operations
+  async createBooking(booking: InsertBooking): Promise<Booking> {
+    const [newBooking] = await db.insert(bookings).values(booking).returning();
+    return newBooking;
+  }
+
+  async getBookingsBySalon(salonId: string): Promise<Booking[]> {
+    return await db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.salonId, salonId))
+      .orderBy(desc(bookings.appointmentDate));
+  }
+
+  async getBookingById(id: string): Promise<Booking | undefined> {
+    const [booking] = await db.select().from(bookings).where(eq(bookings.id, id));
+    return booking;
+  }
+
+  async updateBooking(id: string, updates: Partial<InsertBooking>): Promise<Booking> {
+    const [updatedBooking] = await db
+      .update(bookings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(bookings.id, id))
+      .returning();
+    return updatedBooking;
+  }
+
+  // Customer operations
+  async createCustomer(customer: InsertCustomer): Promise<Customer> {
+    const [newCustomer] = await db.insert(customers).values(customer).returning();
+    return newCustomer;
+  }
+
+  async getCustomersBySalon(salonId: string): Promise<Customer[]> {
+    return await db
+      .select()
+      .from(customers)
+      .where(eq(customers.salonId, salonId))
+      .orderBy(desc(customers.createdAt));
+  }
+
+  async getCustomerByEmail(email: string, salonId: string): Promise<Customer | undefined> {
+    const [customer] = await db
+      .select()
+      .from(customers)
+      .where(and(eq(customers.email, email), eq(customers.salonId, salonId)));
+    return customer;
+  }
+
+  // Staff operations
+  async createStaffMember(staffMember: InsertStaffMember): Promise<StaffMember> {
+    const [newStaffMember] = await db.insert(staffMembers).values(staffMember).returning();
+    return newStaffMember;
+  }
+
+  async getStaffBySalon(salonId: string): Promise<StaffMember[]> {
+    return await db
+      .select()
+      .from(staffMembers)
+      .where(and(eq(staffMembers.salonId, salonId), eq(staffMembers.isActive, true)))
+      .orderBy(staffMembers.createdAt);
+  }
+
+  async updateStaffMember(id: string, updates: Partial<InsertStaffMember>): Promise<StaffMember> {
+    const [updatedStaffMember] = await db
+      .update(staffMembers)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(staffMembers.id, id))
+      .returning();
+    return updatedStaffMember;
+  }
+
+  // Analytics
+  async getPlatformStats(): Promise<{
+    totalSalons: number;
+    totalUsers: number;
+    totalBookings: number;
+    monthlyRevenue: number;
+  }> {
+    const [salonCount] = await db.select({ count: count() }).from(salons);
+    const [userCount] = await db.select({ count: count() }).from(users);
+    const [bookingCount] = await db.select({ count: count() }).from(bookings);
+    
+    const currentMonth = new Date();
+    currentMonth.setDate(1);
+    currentMonth.setHours(0, 0, 0, 0);
+    
+    const [revenueResult] = await db
+      .select({ total: sum(bookings.commissionAmount) })
+      .from(bookings)
+      .where(eq(bookings.status, "completed"));
+
+    return {
+      totalSalons: salonCount.count,
+      totalUsers: userCount.count,
+      totalBookings: bookingCount.count,
+      monthlyRevenue: Number(revenueResult.total) || 0,
+    };
+  }
+
+  async getSalonStats(salonId: string): Promise<{
+    totalBookings: number;
+    totalRevenue: number;
+    totalCustomers: number;
+  }> {
+    const [bookingCount] = await db
+      .select({ count: count() })
+      .from(bookings)
+      .where(eq(bookings.salonId, salonId));
+    
+    const [revenueResult] = await db
+      .select({ total: sum(bookings.totalPrice) })
+      .from(bookings)
+      .where(and(eq(bookings.salonId, salonId), eq(bookings.status, "completed")));
+    
+    const [customerCount] = await db
+      .select({ count: count() })
+      .from(customers)
+      .where(eq(customers.salonId, salonId));
+
+    return {
+      totalBookings: bookingCount.count,
+      totalRevenue: Number(revenueResult.total) || 0,
+      totalCustomers: customerCount.count,
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();

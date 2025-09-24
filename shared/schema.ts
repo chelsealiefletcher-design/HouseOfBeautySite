@@ -1,0 +1,265 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  varchar,
+  decimal,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table (required for Replit Auth)
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// Enums
+export const userRoleEnum = pgEnum("user_role", ["super_admin", "salon_admin", "staff_member", "customer"]);
+export const paymentModelEnum = pgEnum("payment_model", ["subscription", "commission", "hybrid"]);
+export const salonStatusEnum = pgEnum("salon_status", ["active", "pending", "suspended"]);
+export const bookingStatusEnum = pgEnum("booking_status", ["confirmed", "pending", "cancelled", "completed"]);
+
+// User storage table (required for Replit Auth) 
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: userRoleEnum("role").notNull().default("customer"),
+  salonId: uuid("salon_id"), // References salons.id - defined separately to avoid circular ref
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Salons table
+export const salons = pgTable("salons", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  customDomain: varchar("custom_domain", { length: 255 }),
+  ownerId: varchar("owner_id").notNull().references(() => users.id),
+  email: varchar("email").notNull(),
+  phone: varchar("phone"),
+  address: text("address"),
+  description: text("description"),
+  logoUrl: varchar("logo_url"),
+  bannerUrl: varchar("banner_url"),
+  primaryColor: varchar("primary_color").default("#f97316"),
+  secondaryColor: varchar("secondary_color").default("#f3f4f6"),
+  paymentModel: paymentModelEnum("payment_model").notNull().default("commission"),
+  subscriptionFee: decimal("subscription_fee", { precision: 10, scale: 2 }),
+  commissionRate: decimal("commission_rate", { precision: 5, scale: 2 }).default("5.00"),
+  status: salonStatusEnum("status").notNull().default("pending"),
+  settings: jsonb("settings"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Services table
+export const services = pgTable("services", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  duration: integer("duration").notNull(), // in minutes
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  category: varchar("category", { length: 100 }),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Staff members table
+export const staffMembers = pgTable("staff_members", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }),
+  specialties: text("specialties").array(),
+  workingHours: jsonb("working_hours"), // JSON object with day-based schedule
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Customers table
+export const customers = pgTable("customers", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  email: varchar("email").notNull(),
+  phone: varchar("phone"),
+  preferences: jsonb("preferences"),
+  loyaltyPoints: integer("loyalty_points").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Bookings table
+export const bookings = pgTable("bookings", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => customers.id),
+  staffMemberId: uuid("staff_member_id").references(() => staffMembers.id),
+  serviceId: uuid("service_id").notNull().references(() => services.id),
+  appointmentDate: timestamp("appointment_date").notNull(),
+  duration: integer("duration").notNull(),
+  totalPrice: decimal("total_price", { precision: 10, scale: 2 }).notNull(),
+  commissionAmount: decimal("commission_amount", { precision: 10, scale: 2 }),
+  status: bookingStatusEnum("status").notNull().default("pending"),
+  notes: text("notes"),
+  paymentIntentId: varchar("payment_intent_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ one, many }) => ({
+  salon: one(salons, {
+    fields: [users.salonId],
+    references: [salons.id],
+  }),
+  ownedSalons: many(salons),
+  staffMember: one(staffMembers, {
+    fields: [users.id],
+    references: [staffMembers.userId],
+  }),
+  customer: one(customers, {
+    fields: [users.id],
+    references: [customers.userId],
+  }),
+}));
+
+export const salonsRelations = relations(salons, ({ one, many }) => ({
+  owner: one(users, {
+    fields: [salons.ownerId],
+    references: [users.id],
+  }),
+  services: many(services),
+  staffMembers: many(staffMembers),
+  customers: many(customers),
+  bookings: many(bookings),
+}));
+
+export const servicesRelations = relations(services, ({ one, many }) => ({
+  salon: one(salons, {
+    fields: [services.salonId],
+    references: [salons.id],
+  }),
+  bookings: many(bookings),
+}));
+
+export const staffMembersRelations = relations(staffMembers, ({ one, many }) => ({
+  user: one(users, {
+    fields: [staffMembers.userId],
+    references: [users.id],
+  }),
+  salon: one(salons, {
+    fields: [staffMembers.salonId],
+    references: [salons.id],
+  }),
+  bookings: many(bookings),
+}));
+
+export const customersRelations = relations(customers, ({ one, many }) => ({
+  user: one(users, {
+    fields: [customers.userId],
+    references: [users.id],
+  }),
+  salon: one(salons, {
+    fields: [customers.salonId],
+    references: [salons.id],
+  }),
+  bookings: many(bookings),
+}));
+
+export const bookingsRelations = relations(bookings, ({ one }) => ({
+  salon: one(salons, {
+    fields: [bookings.salonId],
+    references: [salons.id],
+  }),
+  customer: one(customers, {
+    fields: [bookings.customerId],
+    references: [customers.id],
+  }),
+  staffMember: one(staffMembers, {
+    fields: [bookings.staffMemberId],
+    references: [staffMembers.id],
+  }),
+  service: one(services, {
+    fields: [bookings.serviceId],
+    references: [services.id],
+  }),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSalonSchema = createInsertSchema(salons).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertServiceSchema = createInsertSchema(services).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBookingSchema = createInsertSchema(bookings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCustomerSchema = createInsertSchema(customers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStaffMemberSchema = createInsertSchema(staffMembers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Select types
+export type User = typeof users.$inferSelect;
+export type Salon = typeof salons.$inferSelect;
+export type Service = typeof services.$inferSelect;
+export type Booking = typeof bookings.$inferSelect;
+export type Customer = typeof customers.$inferSelect;
+export type StaffMember = typeof staffMembers.$inferSelect;
+
+// Insert types
+export type UpsertUser = z.infer<typeof insertUserSchema>;
+export type InsertUser = typeof users.$inferInsert;
+export type InsertSalon = z.infer<typeof insertSalonSchema>;
+export type InsertService = z.infer<typeof insertServiceSchema>;
+export type InsertBooking = z.infer<typeof insertBookingSchema>;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type InsertStaffMember = z.infer<typeof insertStaffMemberSchema>;

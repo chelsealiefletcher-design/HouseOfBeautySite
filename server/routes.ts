@@ -1,0 +1,287 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema } from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Platform stats (Super Admin only)
+  app.get('/api/platform/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stats = await storage.getPlatformStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching platform stats:", error);
+      res.status(500).json({ message: "Failed to fetch platform stats" });
+    }
+  });
+
+  // Salon routes
+  app.get('/api/salons', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salons = await storage.getSalons();
+      res.json(salons);
+    } catch (error) {
+      console.error("Error fetching salons:", error);
+      res.status(500).json({ message: "Failed to fetch salons" });
+    }
+  });
+
+  app.post('/api/salons', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const validatedData = insertSalonSchema.parse(req.body);
+      const salon = await storage.createSalon({
+        ...validatedData,
+        ownerId: req.user.claims.sub,
+      });
+      
+      res.status(201).json(salon);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating salon:", error);
+      res.status(500).json({ message: "Failed to create salon" });
+    }
+  });
+
+  app.get('/api/salons/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.id);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check access permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      res.json(salon);
+    } catch (error) {
+      console.error("Error fetching salon:", error);
+      res.status(500).json({ message: "Failed to fetch salon" });
+    }
+  });
+
+  app.put('/api/salons/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.id);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const updates = insertSalonSchema.partial().parse(req.body);
+      const updatedSalon = await storage.updateSalon(req.params.id, updates);
+      
+      res.json(updatedSalon);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error updating salon:", error);
+      res.status(500).json({ message: "Failed to update salon" });
+    }
+  });
+
+  // Services routes
+  app.get('/api/salons/:salonId/services', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check access permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const services = await storage.getServicesBySalon(req.params.salonId);
+      res.json(services);
+    } catch (error) {
+      console.error("Error fetching services:", error);
+      res.status(500).json({ message: "Failed to fetch services" });
+    }
+  });
+
+  app.post('/api/salons/:salonId/services', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const validatedData = insertServiceSchema.parse(req.body);
+      const service = await storage.createService({
+        ...validatedData,
+        salonId: req.params.salonId,
+      });
+      
+      res.status(201).json(service);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating service:", error);
+      res.status(500).json({ message: "Failed to create service" });
+    }
+  });
+
+  // Bookings routes
+  app.get('/api/salons/:salonId/bookings', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check access permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const bookings = await storage.getBookingsBySalon(req.params.salonId);
+      res.json(bookings);
+    } catch (error) {
+      console.error("Error fetching bookings:", error);
+      res.status(500).json({ message: "Failed to fetch bookings" });
+    }
+  });
+
+  app.post('/api/salons/:salonId/bookings', async (req, res) => {
+    try {
+      const validatedData = insertBookingSchema.parse(req.body);
+      const booking = await storage.createBooking({
+        ...validatedData,
+        salonId: req.params.salonId,
+      });
+      
+      res.status(201).json(booking);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating booking:", error);
+      res.status(500).json({ message: "Failed to create booking" });
+    }
+  });
+
+  // Customers routes
+  app.get('/api/salons/:salonId/customers', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check access permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const customers = await storage.getCustomersBySalon(req.params.salonId);
+      res.json(customers);
+    } catch (error) {
+      console.error("Error fetching customers:", error);
+      res.status(500).json({ message: "Failed to fetch customers" });
+    }
+  });
+
+  app.post('/api/salons/:salonId/customers', async (req, res) => {
+    try {
+      const validatedData = insertCustomerSchema.parse(req.body);
+      const customer = await storage.createCustomer({
+        ...validatedData,
+        salonId: req.params.salonId,
+      });
+      
+      res.status(201).json(customer);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating customer:", error);
+      res.status(500).json({ message: "Failed to create customer" });
+    }
+  });
+
+  // Salon analytics
+  app.get('/api/salons/:salonId/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check access permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stats = await storage.getSalonStats(req.params.salonId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching salon stats:", error);
+      res.status(500).json({ message: "Failed to fetch salon stats" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
