@@ -317,6 +317,24 @@ export const insertSalonPageSchema = createInsertSchema(salonPages).omit({
   updatedAt: true,
 });
 
+// Public booking schema for customer booking requests
+export const publicBookingSchema = z.object({
+  serviceId: z.string().uuid("Service ID must be a valid UUID"),
+  staffMemberId: z.string().uuid("Staff member ID must be a valid UUID").optional(),
+  appointmentDate: z.string().refine((val) => {
+    const date = new Date(val);
+    return !isNaN(date.getTime()) && date >= new Date(new Date().setHours(0, 0, 0, 0));
+  }, "Appointment date must be a valid ISO date string and not in the past"),
+  appointmentTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Appointment time must be in HH:MM format"),
+  customerInfo: z.object({
+    firstName: z.string().min(1, "First name is required").max(100, "First name too long"),
+    lastName: z.string().min(1, "Last name is required").max(100, "Last name too long"),
+    email: z.string().email("Valid email address is required").max(255, "Email too long"),
+    phone: z.string().min(1, "Phone number is required").max(20, "Phone number too long"),
+    notes: z.string().max(500, "Notes must be less than 500 characters").optional(),
+  }),
+});
+
 // Select types
 export type User = typeof users.$inferSelect;
 export type Salon = typeof salons.$inferSelect;
@@ -337,3 +355,4 @@ export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type InsertStaffMember = z.infer<typeof insertStaffMemberSchema>;
 export type InsertSalonSite = z.infer<typeof insertSalonSiteSchema>;
 export type InsertSalonPage = z.infer<typeof insertSalonPageSchema>;
+export type PublicBooking = z.infer<typeof publicBookingSchema>;

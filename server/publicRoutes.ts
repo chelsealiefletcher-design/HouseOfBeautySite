@@ -3,7 +3,7 @@ import { z } from "zod";
 import { storage } from "./storage";
 import { siteResolver, type SiteRequest, invalidateSalonCache } from "./middleware/siteResolver";
 import { seoInjection } from "./middleware/seoInjection";
-import { insertBookingSchema, insertCustomerSchema } from "@shared/schema";
+import { insertBookingSchema, insertCustomerSchema, publicBookingSchema } from "@shared/schema";
 import { URL } from "url";
 
 const router = express.Router();
@@ -104,7 +104,7 @@ const createRateLimit = (windowMs: number, max: number, customStore?: Map<string
 const createBookingRateLimit = (windowMs: number, max: number) => {
   return (req: any, res: any, next: any) => {
     const salonId = req.salonId;
-    const email = req.body?.customer?.email;
+    const email = req.body?.customerInfo?.email;
     
     if (!salonId || !email) {
       return next(); // Skip if no salon or email
@@ -546,118 +546,157 @@ router.get('/site/:slug/booking', async (req: SiteRequest, res) => {
 });
 
 /**
- * POST /site/:slug/booking - Create booking
- * Creates a new booking for the salon with proper security validation
+ * POST /site/:slug/booking - Create secure booking with conflict checking
+ * Creates a new booking for the salon with comprehensive security validation
+ * and conflict checking to prevent double bookings
  */
 router.post('/site/:slug/booking', bookingRateLimit, perSalonBookingRateLimit, async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
 
-    // Extended booking schema that includes customer information
-    const bookingWithCustomerSchema = insertBookingSchema.extend({
-      customer: insertCustomerSchema.pick({
-        firstName: true,
-        lastName: true,
-        email: true,
-        phone: true,
-      }),
-    });
+    // Validate request using the new public booking schema
+    const validatedData = publicBookingSchema.parse(req.body);
 
-    const validatedData = bookingWithCustomerSchema.parse(req.body);
-
-    // Security validation: Ensure all referenced IDs belong to this salon
-    const [service, staffMember] = await Promise.all([
-      storage.getServicesBySalon(salonId),
-      validatedData.staffMemberId ? storage.getStaffBySalon(salonId) : Promise.resolve([])
-    ]);
-
-    // Validate service belongs to this salon
-    const requestedService = service.find(s => s.id === validatedData.serviceId);
-    if (!requestedService) {
+    // Salon scoping validation: Ensure service belongs to this salon
+    const serviceExists = await storage.validateServiceBelongsToSalon(validatedData.serviceId, salonId);
+    if (!serviceExists) {
       return res.status(400).json({
-        message: "Service not found or not available for this salon",
-        code: "INVALID_SERVICE"
+        success: false,
+        error: "Service not found or not available for this salon",
+        details: { code: "INVALID_SERVICE" }
       });
     }
 
-    // Validate staff member belongs to this salon (if specified)
-    if (validatedData.staffMemberId) {
-      const requestedStaff = staffMember.find(s => s.id === validatedData.staffMemberId);
-      if (!requestedStaff) {
-        return res.status(400).json({
-          message: "Staff member not found or not available for this salon",
-          code: "INVALID_STAFF"
-        });
-      }
+    // SECURITY FIX: Require staff member selection for proper conflict checking
+    if (!validatedData.staffMemberId) {
+      return res.status(400).json({
+        success: false,
+        error: "Staff member selection is required for booking",
+        details: { code: "STAFF_REQUIRED" }
+      });
+    }
+
+    // Salon scoping validation: Ensure staff member belongs to this salon
+    const staffExists = await storage.validateStaffBelongsToSalon(validatedData.staffMemberId, salonId);
+    if (!staffExists) {
+      return res.status(400).json({
+        success: false,
+        error: "Staff member not found or not available for this salon",
+        details: { code: "INVALID_STAFF" }
+      });
+    }
+
+    // Get service details for duration and pricing
+    const requestedService = await storage.getServiceById(validatedData.serviceId);
+    if (!requestedService) {
+      return res.status(400).json({
+        success: false,
+        error: "Service details could not be retrieved",
+        details: { code: "SERVICE_ERROR" }
+      });
+    }
+
+    // Combine date and time to create appointment datetime
+    const [hours, minutes] = validatedData.appointmentTime.split(":").map(Number);
+    const appointmentDateTime = new Date(validatedData.appointmentDate);
+    appointmentDateTime.setHours(hours, minutes, 0, 0);
+
+    // SECURITY FIX: Validate combined datetime is not in the past
+    const now = new Date();
+    if (appointmentDateTime <= now) {
+      return res.status(400).json({
+        success: false,
+        error: "Appointment time cannot be in the past. Please select a future date and time.",
+        details: { code: "PAST_APPOINTMENT_TIME" }
+      });
     }
 
     // Check for existing customer or create new one
-    let customer = await storage.getCustomerByEmail(validatedData.customer.email, salonId);
+    let customer = await storage.getCustomerByEmail(validatedData.customerInfo.email, salonId);
     
     if (!customer) {
       customer = await storage.createCustomer({
-        ...validatedData.customer,
+        firstName: validatedData.customerInfo.firstName,
+        lastName: validatedData.customerInfo.lastName,
+        email: validatedData.customerInfo.email,
+        phone: validatedData.customerInfo.phone,
         salonId: salonId,
       });
     }
 
-    // Create the booking
-    const booking = await storage.createBooking({
-      customerId: customer.id,
-      serviceId: validatedData.serviceId,
-      staffMemberId: validatedData.staffMemberId,
-      appointmentDate: validatedData.appointmentDate,
-      duration: requestedService.duration,
-      totalPrice: requestedService.price,
-      commissionAmount: salon.commissionRate ? 
-        ((parseFloat(requestedService.price) * parseFloat(salon.commissionRate)) / 100).toString() : "0",
-      notes: validatedData.notes,
-      salonId: salonId,
-    });
+    // Get staff member details
+    const staffMember = await storage.getStaffMemberById(validatedData.staffMemberId!);
 
-    // Return booking confirmation
+    // CONCURRENCY FIX: Create booking with atomic conflict checking
+    let booking;
+    try {
+      booking = await storage.createBookingWithConflictCheck(
+        salonId,
+        appointmentDateTime,
+        requestedService.duration,
+        validatedData.staffMemberId!,
+        {
+          customerId: customer.id,
+          serviceId: validatedData.serviceId,
+          staffMemberId: validatedData.staffMemberId,
+          appointmentDate: appointmentDateTime,
+          duration: requestedService.duration,
+          totalPrice: requestedService.price,
+          commissionAmount: salon.commissionRate ? 
+            ((parseFloat(requestedService.price) * parseFloat(salon.commissionRate)) / 100).toString() : "0",
+          notes: validatedData.customerInfo.notes,
+          status: "confirmed" as any,
+          salonId: salonId,
+        }
+      );
+    } catch (error: any) {
+      if (error.message === 'BOOKING_CONFLICT') {
+        return res.status(409).json({
+          success: false,
+          error: "This time slot is already booked. Please select a different time.",
+          details: { code: "BOOKING_CONFLICT" }
+        });
+      }
+      throw error; // Re-throw other errors
+    }
+
+    // Return booking confirmation in the required format
     const response = {
-      booking: {
-        id: booking.id,
-        appointmentDate: booking.appointmentDate,
-        duration: booking.duration,
-        totalPrice: booking.totalPrice,
-        status: booking.status,
-        notes: booking.notes,
-      },
+      success: true,
+      bookingId: booking.id,
+      appointmentDate: validatedData.appointmentDate,
+      appointmentTime: validatedData.appointmentTime,
       service: {
-        id: requestedService.id,
         name: requestedService.name,
+        duration: requestedService.duration,
         price: requestedService.price,
       },
-      customer: {
-        id: customer.id,
-        firstName: customer.firstName,
-        lastName: customer.lastName,
-        email: customer.email,
-      },
-      salon: {
-        name: salon.name,
-        email: salon.email,
-        phone: salon.phone,
-      },
+      staffMember: staffMember ? {
+        name: `Staff Member ${staffMember.id}`, // You may want to join with user table for actual name
+        role: "Staff",
+      } : undefined,
+      confirmationMessage: `Your appointment for ${requestedService.name} has been confirmed for ${validatedData.appointmentDate} at ${validatedData.appointmentTime}.`,
     };
 
     res.status(201).json(response);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ 
-        message: "Validation error", 
-        errors: error.errors,
-        code: "VALIDATION_ERROR"
+        success: false,
+        error: "Validation error",
+        details: { 
+          code: "VALIDATION_ERROR",
+          errors: error.errors 
+        }
       });
     }
     
     console.error('Error creating booking:', error);
     res.status(500).json({ 
-      message: "Failed to create booking",
-      code: "BOOKING_ERROR"
+      success: false,
+      error: "Failed to create booking",
+      details: { code: "BOOKING_ERROR" }
     });
   }
 });

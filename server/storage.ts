@@ -43,6 +43,8 @@ export interface IStorage {
   // Service operations
   createService(service: InsertService): Promise<Service>;
   getServicesBySalon(salonId: string): Promise<Service[]>;
+  getServiceById(id: string): Promise<Service | undefined>;
+  validateServiceBelongsToSalon(serviceId: string, salonId: string): Promise<boolean>;
   updateService(id: string, updates: Partial<InsertService>): Promise<Service>;
   deleteService(id: string): Promise<void>;
   
@@ -56,6 +58,8 @@ export interface IStorage {
   getUpcomingBookings(salonId: string, days?: number): Promise<Booking[]>;
   getBookingsByDateRange(salonId: string, startDate: Date, endDate: Date): Promise<Booking[]>;
   getBookingsByStatus(salonId: string, status: string): Promise<Booking[]>;
+  checkBookingConflict(salonId: string, appointmentDate: Date, duration: number, staffMemberId?: string): Promise<boolean>;
+  createBookingWithConflictCheck(salonId: string, appointmentDate: Date, duration: number, staffMemberId: string, bookingData: InsertBooking & { salonId: string }): Promise<Booking>;
   
   // Customer operations
   createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer>;
@@ -65,6 +69,8 @@ export interface IStorage {
   // Staff operations
   createStaffMember(staffMember: InsertStaffMember): Promise<StaffMember>;
   getStaffBySalon(salonId: string): Promise<StaffMember[]>;
+  getStaffMemberById(id: string): Promise<StaffMember | undefined>;
+  validateStaffBelongsToSalon(staffMemberId: string, salonId: string): Promise<boolean>;
   updateStaffMember(id: string, updates: Partial<InsertStaffMember>): Promise<StaffMember>;
   
   // Salon Site operations
@@ -169,6 +175,24 @@ export class DatabaseStorage implements IStorage {
       .from(services)
       .where(and(eq(services.salonId, salonId), eq(services.isActive, true)))
       .orderBy(services.name);
+  }
+
+  async getServiceById(id: string): Promise<Service | undefined> {
+    const [service] = await db.select().from(services).where(eq(services.id, id));
+    return service;
+  }
+
+  async validateServiceBelongsToSalon(serviceId: string, salonId: string): Promise<boolean> {
+    const [service] = await db
+      .select({ id: services.id })
+      .from(services)
+      .where(and(
+        eq(services.id, serviceId),
+        eq(services.salonId, salonId),
+        eq(services.isActive, true)
+      ))
+      .limit(1);
+    return !!service;
   }
 
   async updateService(id: string, updates: Partial<InsertService>): Promise<Service> {
@@ -283,6 +307,58 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(bookings.appointmentDate));
   }
 
+  async checkBookingConflict(salonId: string, appointmentDate: Date, duration: number, staffMemberId?: string): Promise<boolean> {
+    // Calculate the start and end times for the proposed booking
+    const proposedStart = new Date(appointmentDate);
+    const proposedEnd = new Date(appointmentDate.getTime() + duration * 60 * 1000);
+
+    // Query conditions for overlap detection
+    const baseConditions = [
+      eq(bookings.salonId, salonId),
+      // Only check confirmed and pending bookings (not cancelled or completed)
+      sql`${bookings.status} IN ('confirmed', 'pending')`
+    ];
+
+    // If staff member is specified, only check conflicts for that staff member
+    if (staffMemberId) {
+      baseConditions.push(eq(bookings.staffMemberId, staffMemberId));
+    }
+
+    // Get all bookings on the same day to check for overlaps
+    const dayStart = new Date(appointmentDate);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(appointmentDate);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const existingBookings = await db
+      .select({
+        appointmentDate: bookings.appointmentDate,
+        duration: bookings.duration
+      })
+      .from(bookings)
+      .where(
+        and(
+          ...baseConditions,
+          gte(bookings.appointmentDate, dayStart),
+          lte(bookings.appointmentDate, dayEnd)
+        )
+      );
+
+    // Check for time overlaps with existing bookings
+    for (const booking of existingBookings) {
+      const existingStart = new Date(booking.appointmentDate);
+      const existingEnd = new Date(booking.appointmentDate.getTime() + booking.duration * 60 * 1000);
+
+      // Check if the proposed booking overlaps with this existing booking
+      // Overlap exists if: proposed_start < existing_end AND proposed_end > existing_start
+      if (proposedStart < existingEnd && proposedEnd > existingStart) {
+        return true; // Conflict found
+      }
+    }
+
+    return false; // No conflicts
+  }
+
   // Customer operations
   async createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer> {
     const [newCustomer] = await db.insert(customers).values([customer]).returning();
@@ -334,6 +410,24 @@ export class DatabaseStorage implements IStorage {
       .orderBy(staffMembers.createdAt);
     
     return result;
+  }
+
+  async getStaffMemberById(id: string): Promise<StaffMember | undefined> {
+    const [staffMember] = await db.select().from(staffMembers).where(eq(staffMembers.id, id));
+    return staffMember;
+  }
+
+  async validateStaffBelongsToSalon(staffMemberId: string, salonId: string): Promise<boolean> {
+    const [staffMember] = await db
+      .select({ id: staffMembers.id })
+      .from(staffMembers)
+      .where(and(
+        eq(staffMembers.id, staffMemberId),
+        eq(staffMembers.salonId, salonId),
+        eq(staffMembers.isActive, true)
+      ))
+      .limit(1);
+    return !!staffMember;
   }
 
   async updateStaffMember(id: string, updates: Partial<InsertStaffMember>): Promise<StaffMember> {
@@ -539,6 +633,78 @@ export class DatabaseStorage implements IStorage {
       totalCustomers: customerCount.count,
       totalStaff: staffCount.count,
     };
+  }
+
+  // CONCURRENCY FIX: Atomic booking creation with conflict checking
+  async createBookingWithConflictCheck(
+    salonId: string, 
+    appointmentDate: Date, 
+    duration: number, 
+    staffMemberId: string, 
+    bookingData: InsertBooking & { salonId: string }
+  ): Promise<Booking> {
+    return await db.transaction(async (tx) => {
+      // Re-check for conflicts within the transaction to prevent race conditions
+      const hasConflict = await this.checkBookingConflictInTransaction(
+        tx,
+        salonId,
+        appointmentDate,
+        duration,
+        staffMemberId
+      );
+
+      if (hasConflict) {
+        throw new Error('BOOKING_CONFLICT');
+      }
+
+      // Create the booking within the transaction
+      const [newBooking] = await tx.insert(bookings).values([bookingData]).returning();
+      return newBooking;
+    });
+  }
+
+  // Helper method for conflict checking within a transaction
+  private async checkBookingConflictInTransaction(
+    tx: any,
+    salonId: string,
+    appointmentDate: Date,
+    duration: number,
+    staffMemberId: string
+  ): Promise<boolean> {
+    const proposedStart = new Date(appointmentDate);
+    const proposedEnd = new Date(appointmentDate.getTime() + duration * 60 * 1000);
+
+    const dayStart = new Date(appointmentDate);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(appointmentDate);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const existingBookings = await tx
+      .select({
+        appointmentDate: bookings.appointmentDate,
+        duration: bookings.duration
+      })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          eq(bookings.staffMemberId, staffMemberId),
+          sql`${bookings.status} IN ('confirmed', 'pending')`,
+          gte(bookings.appointmentDate, dayStart),
+          lte(bookings.appointmentDate, dayEnd)
+        )
+      );
+
+    for (const booking of existingBookings) {
+      const existingStart = new Date(booking.appointmentDate);
+      const existingEnd = new Date(booking.appointmentDate.getTime() + booking.duration * 60 * 1000);
+
+      if (proposedStart < existingEnd && proposedEnd > existingStart) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }
 
