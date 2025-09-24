@@ -24,28 +24,28 @@ export const DEV_USERS: DevUser[] = [
     role: "super_admin"
   },
   {
-    id: "bJkraaJ28zBr1dnZcBhdn",
+    id: "6Zm_AukzI8ip8SQTqGCeV",
     email: "sarah@luxebeautystudio.co.uk", 
     firstName: "Sarah",
     lastName: "Mitchell",
     role: "salon_admin"
   },
   {
-    id: "2JA8HVUrl2pmUmdLwi2KW",
+    id: "-HbwxCVAR0GX51UUzI4jA",
     email: "james@urbanglow.co.uk",
     firstName: "James", 
     lastName: "Wilson",
     role: "salon_admin"
   },
   {
-    id: "b_XgKbFqbII5N1_fXDfK_", 
+    id: "pRmjR9JsXQZJdAz9457vc", 
     email: "emma@serenityspa.co.uk",
     firstName: "Emma",
     lastName: "Thompson", 
     role: "salon_admin"
   },
   {
-    id: "hqTRon-Brc6q2JokCEwwg",
+    id: "tIZw2TBzTD5ba4kLoONME",
     email: "jenny.beautician@luxebeautystudio.co.uk",
     firstName: "Jenny",
     lastName: "Roberts", 

@@ -52,7 +52,10 @@ export default function DevLogin() {
 
   const loginMutation = useMutation({
     mutationFn: async (userId: string) => {
-      return await apiRequest('POST', '/api/dev/login', { userId });
+      return await apiRequest('/api/dev/login', { 
+        method: 'POST', 
+        body: JSON.stringify({ userId }) 
+      });
     },
     onSuccess: () => {
       toast({

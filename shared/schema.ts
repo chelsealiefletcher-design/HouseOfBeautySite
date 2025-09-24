@@ -231,12 +231,16 @@ export const insertServiceSchema = createInsertSchema(services).omit({
 
 export const insertBookingSchema = createInsertSchema(bookings).omit({
   id: true,
+  salonId: true,  // salonId comes from URL parameter, not request body
   createdAt: true,
   updatedAt: true,
+}).extend({
+  appointmentDate: z.coerce.date()
 });
 
 export const insertCustomerSchema = createInsertSchema(customers).omit({
   id: true,
+  salonId: true,  // salonId comes from URL parameter, not request body
   createdAt: true,
   updatedAt: true,
 });
