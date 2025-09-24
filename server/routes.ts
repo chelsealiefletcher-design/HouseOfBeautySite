@@ -669,6 +669,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   }
 
+  // Admin website management endpoints
+  app.get('/api/admin/salons/websites', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salons = await storage.getSalons();
+      
+      // Get website config for each salon
+      const salonsWithWebsites = await Promise.all(
+        salons.map(async (salon) => {
+          const website = await storage.getSalonSiteBySalonId(salon.id);
+          return {
+            ...salon,
+            website: website ? {
+              published: website.published,
+              templateKey: website.templateKey,
+              lastUpdated: website.updatedAt,
+            } : null,
+          };
+        })
+      );
+      
+      res.json(salonsWithWebsites);
+    } catch (error) {
+      console.error("Error fetching salons with websites:", error);
+      res.status(500).json({ message: "Failed to fetch salons with websites" });
+    }
+  });
+
+  app.get('/api/admin/website/overview-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salons = await storage.getSalons();
+      const websiteConfigs = await Promise.all(
+        salons.map(salon => storage.getSalonSiteBySalonId(salon.id))
+      );
+      
+      const publishedWebsites = websiteConfigs.filter(config => config?.published).length;
+      
+      // Mock data for now - could be enhanced with real analytics
+      const stats = {
+        totalWebsites: salons.length,
+        publishedWebsites,
+        monthlyVisits: 15420,
+        visitGrowth: 12,
+        onlineBookings: 89,
+        avgPerformance: 85,
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching website overview stats:", error);
+      res.status(500).json({ message: "Failed to fetch website overview stats" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
