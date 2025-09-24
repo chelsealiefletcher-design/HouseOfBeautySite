@@ -13,6 +13,12 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
 import DevLogin from "@/pages/dev-login";
+import { 
+  PublicSalonHome, 
+  PublicSalonServices, 
+  PublicSalonAbout, 
+  PublicSalonBooking 
+} from "@/pages/public";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -30,6 +36,12 @@ function Router() {
 
   return (
     <Switch>
+      {/* Public salon website routes - available to everyone */}
+      <Route path="/site/:slug" component={PublicSalonHome} />
+      <Route path="/site/:slug/services" component={PublicSalonServices} />
+      <Route path="/site/:slug/about" component={PublicSalonAbout} />
+      <Route path="/site/:slug/booking" component={PublicSalonBooking} />
+      
       {/* Development login route - always available in development */}
       {import.meta.env.DEV && (
         <Route path="/dev-login" component={DevLogin} />
