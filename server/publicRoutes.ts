@@ -271,6 +271,68 @@ router.get('/site/:slug.html', async (req: SiteRequest, res) => {
   }
 });
 
+// Helper function to build complete salon data structure
+async function buildBasePageData(salonId: string, salon: any, seoData: any) {
+  const [salonSite, pages, allServices, staff] = await Promise.all([
+    storage.getSalonSiteBySalonId(salonId),
+    storage.getSalonPagesBySalonId(salonId),
+    storage.getServicesBySalon(salonId),
+    storage.getStaffBySalon(salonId)
+  ]);
+
+  const publishedPages = pages.filter(page => page.isPublished);
+  const featuredServices = allServices.filter(service => service.isActive).slice(0, 6);
+  const activeStaff = staff.filter(member => member.isActive);
+
+  return {
+    salon: {
+      id: salon.id,
+      name: salon.name,
+      slug: salon.slug,
+      description: salon.description,
+      email: salon.email,
+      phone: salon.phone,
+      address: salon.address,
+      logoUrl: salon.logoUrl,
+      bannerUrl: salon.bannerUrl,
+      primaryColor: salon.primaryColor,
+      secondaryColor: salon.secondaryColor,
+    },
+    site: salonSite ? {
+      templateKey: salonSite.templateKey,
+      theme: salonSite.theme,
+      navigation: salonSite.navigation,
+      footer: salonSite.footer,
+    } : null,
+    pages: publishedPages.map(page => ({
+      id: page.id,
+      slug: page.slug,
+      title: page.title,
+      type: page.type,
+    })),
+    featuredServices: featuredServices.map(service => ({
+      id: service.id,
+      name: service.name,
+      description: service.description,
+      duration: service.duration,
+      price: service.price,
+      category: service.category,
+    })),
+    staff: activeStaff.map(member => ({
+      id: member.id,
+      name: `${member.user.firstName || ''} ${member.user.lastName || ''}`.trim() || 'Staff Member',
+      role: 'Beauty Professional', // Default role - could be enhanced with role field in future
+      avatarUrl: member.user.profileImageUrl || null,
+      shortBio: null, // Not available in current schema
+      specialties: member.specialties || [],
+      workingHours: member.workingHours || {},
+      isActive: member.isActive,
+    })),
+    testimonials: [], // No testimonials table yet, provide empty array for future use
+    seo: seoData,
+  };
+}
+
 /**
  * GET /site/:slug - Main salon website
  * Returns salon information and site configuration for the homepage
@@ -289,53 +351,24 @@ router.get('/site/:slug', async (req: SiteRequest, res) => {
       return res.redirect(301, `/site/${salon.slug}.html`);
     }
 
-    // Get salon site configuration
-    const salonSite = await storage.getSalonSiteBySalonId(salonId);
-    
-    // Get published pages for navigation
-    const pages = await storage.getSalonPagesBySalonId(salonId);
-    const publishedPages = pages.filter(page => page.isPublished);
+    // Get base page data
+    const baseData = await buildBasePageData(salonId, salon, req.seoData);
 
-    // Get featured services (first 6 active services)
-    const allServices = await storage.getServicesBySalon(salonId);
-    const featuredServices = allServices.filter(service => service.isActive).slice(0, 6);
+    // Get home page sections from salon_pages table
+    const homePage = await storage.getPublishedSalonPageBySlug(salonId, 'home');
+    const sections = homePage?.sections || [];
 
     const response = {
-      salon: {
-        id: salon.id,
-        name: salon.name,
-        slug: salon.slug,
-        description: salon.description,
-        email: salon.email,
-        phone: salon.phone,
-        address: salon.address,
-        logoUrl: salon.logoUrl,
-        bannerUrl: salon.bannerUrl,
-        primaryColor: salon.primaryColor,
-        secondaryColor: salon.secondaryColor,
-      },
-      site: salonSite ? {
-        templateKey: salonSite.templateKey,
-        theme: salonSite.theme,
-        navigation: salonSite.navigation,
-        footer: salonSite.footer,
-      } : null,
-      pages: publishedPages.map(page => ({
-        id: page.id,
-        slug: page.slug,
-        title: page.title,
-        type: page.type,
-      })),
-      featuredServices: featuredServices.map(service => ({
-        id: service.id,
-        name: service.name,
-        description: service.description,
-        duration: service.duration,
-        price: service.price,
-        category: service.category,
-      })),
-      seo: req.seoData,
+      ...baseData,
+      sections,
     };
+
+    // Add caching headers for performance
+    res.set({
+      'Cache-Control': 'public, max-age=300, s-maxage=600', // 5 min browser, 10 min CDN
+      'ETag': `"home-${salon.slug}-${salon.updatedAt?.getTime() || Date.now()}"`,
+      'Last-Modified': salon.updatedAt?.toUTCString() || new Date().toUTCString(),
+    });
 
     res.json(response);
   } catch (error) {
@@ -355,6 +388,9 @@ router.get('/site/:slug/services', async (req: SiteRequest, res) => {
     const salon = req.salon!;
     const salonId = req.salonId!;
 
+    // Get base page data for consistent structure
+    const baseData = await buildBasePageData(salonId, salon, req.seoData);
+
     // Get all active services grouped by category
     const allServices = await storage.getServicesBySalon(salonId);
     const activeServices = allServices.filter(service => service.isActive);
@@ -369,12 +405,20 @@ router.get('/site/:slug/services', async (req: SiteRequest, res) => {
       servicesByCategory[category].push(service);
     });
 
+    // Get services page sections if it exists
+    const servicesPage = await storage.getPublishedSalonPageBySlug(salonId, 'services');
+    const sections = servicesPage?.sections || [];
+
     const response = {
-      salon: {
-        id: salon.id,
-        name: salon.name,
-        slug: salon.slug,
-      },
+      ...baseData,
+      featuredServices: activeServices.map(service => ({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        duration: service.duration,
+        price: service.price,
+        category: service.category,
+      })),
       services: activeServices.map(service => ({
         id: service.id,
         name: service.name,
@@ -384,8 +428,15 @@ router.get('/site/:slug/services', async (req: SiteRequest, res) => {
         category: service.category,
       })),
       servicesByCategory,
-      seo: req.seoData,
+      sections,
     };
+
+    // Add caching headers for performance
+    res.set({
+      'Cache-Control': 'public, max-age=300, s-maxage=600',
+      'ETag': `"services-${salon.slug}-${salon.updatedAt?.getTime() || Date.now()}"`,
+      'Last-Modified': salon.updatedAt?.toUTCString() || new Date().toUTCString(),
+    });
 
     res.json(response);
   } catch (error) {
@@ -405,37 +456,28 @@ router.get('/site/:slug/about', async (req: SiteRequest, res) => {
     const salon = req.salon!;
     const salonId = req.salonId!;
 
-    // Get staff members
-    const staff = await storage.getStaffBySalon(salonId);
-    const activeStaff = staff.filter(member => member.isActive);
+    // Get base page data for consistent structure
+    const baseData = await buildBasePageData(salonId, salon, req.seoData);
 
     // Get about page content if it exists
     const aboutPage = await storage.getPublishedSalonPageBySlug(salonId, 'about');
+    const sections = aboutPage?.sections || [];
 
     const response = {
-      salon: {
-        id: salon.id,
-        name: salon.name,
-        slug: salon.slug,
-        description: salon.description,
-        email: salon.email,
-        phone: salon.phone,
-        address: salon.address,
-        logoUrl: salon.logoUrl,
-        bannerUrl: salon.bannerUrl,
-      },
-      staff: activeStaff.map(member => ({
-        id: member.id,
-        specialties: member.specialties,
-        workingHours: member.workingHours,
-        // Note: Don't expose userId or personal info in public API
-      })),
+      ...baseData,
+      sections,
       aboutPage: aboutPage ? {
         title: aboutPage.title,
         sections: aboutPage.sections,
       } : null,
-      seo: req.seoData,
     };
+
+    // Add caching headers for performance
+    res.set({
+      'Cache-Control': 'public, max-age=300, s-maxage=600',
+      'ETag': `"about-${salon.slug}-${salon.updatedAt?.getTime() || Date.now()}"`,
+      'Last-Modified': salon.updatedAt?.toUTCString() || new Date().toUTCString(),
+    });
 
     res.json(response);
   } catch (error) {
@@ -455,22 +497,27 @@ router.get('/site/:slug/booking', async (req: SiteRequest, res) => {
     const salon = req.salon!;
     const salonId = req.salonId!;
 
-    // Get available services
-    const services = await storage.getServicesBySalon(salonId);
-    const availableServices = services.filter(service => service.isActive);
+    // Get base page data for consistent structure
+    const baseData = await buildBasePageData(salonId, salon, req.seoData);
 
-    // Get staff members for service assignment
-    const staff = await storage.getStaffBySalon(salonId);
-    const availableStaff = staff.filter(member => member.isActive);
+    // Get available services for booking
+    const allServices = await storage.getServicesBySalon(salonId);
+    const availableServices = allServices.filter(service => service.isActive);
+
+    // Get booking page sections if it exists
+    const bookingPage = await storage.getPublishedSalonPageBySlug(salonId, 'booking');
+    const sections = bookingPage?.sections || [];
 
     const response = {
-      salon: {
-        id: salon.id,
-        name: salon.name,
-        slug: salon.slug,
-        email: salon.email,
-        phone: salon.phone,
-      },
+      ...baseData,
+      featuredServices: availableServices.map(service => ({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        duration: service.duration,
+        price: service.price,
+        category: service.category,
+      })),
       services: availableServices.map(service => ({
         id: service.id,
         name: service.name,
@@ -479,13 +526,15 @@ router.get('/site/:slug/booking', async (req: SiteRequest, res) => {
         price: service.price,
         category: service.category,
       })),
-      staff: availableStaff.map(member => ({
-        id: member.id,
-        specialties: member.specialties,
-        workingHours: member.workingHours,
-      })),
-      seo: req.seoData,
+      sections,
     };
+
+    // Add shorter cache time for booking data (more dynamic)
+    res.set({
+      'Cache-Control': 'public, max-age=120, s-maxage=300', // 2 min browser, 5 min CDN
+      'ETag': `"booking-${salon.slug}-${salon.updatedAt?.getTime() || Date.now()}"`,
+      'Last-Modified': salon.updatedAt?.toUTCString() || new Date().toUTCString(),
+    });
 
     res.json(response);
   } catch (error) {
@@ -639,12 +688,11 @@ router.get('/site/:slug/page/:pageSlug', async (req: SiteRequest, res) => {
       });
     }
 
+    // Get base page data for consistent structure
+    const baseData = await buildBasePageData(salonId, salon, req.seoData);
+
     const response = {
-      salon: {
-        id: salon.id,
-        name: salon.name,
-        slug: salon.slug,
-      },
+      ...baseData,
       page: {
         id: page.id,
         slug: page.slug,
@@ -652,8 +700,15 @@ router.get('/site/:slug/page/:pageSlug', async (req: SiteRequest, res) => {
         type: page.type,
         sections: page.sections,
       },
-      seo: req.seoData,
+      sections: page.sections || [],
     };
+
+    // Add caching headers for performance
+    res.set({
+      'Cache-Control': 'public, max-age=300, s-maxage=600',
+      'ETag': `"page-${pageSlug}-${salon.slug}-${page.updatedAt?.getTime() || Date.now()}"`,
+      'Last-Modified': page.updatedAt?.toUTCString() || new Date().toUTCString(),
+    });
 
     res.json(response);
   } catch (error) {

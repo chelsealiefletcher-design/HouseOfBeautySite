@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { ThemeProvider, type ThemeConfig } from "@/providers/ThemeProvider";
-import { TemplateRegistry, DefaultSection } from "./TemplateRegistry";
+import { TemplateRegistry } from "./TemplateRegistry";
+import { DefaultSection } from "./DefaultSection";
 import type { PageData, PageSection, TemplateConfig } from "./TemplateRegistry";
 
 interface TemplateRendererProps {

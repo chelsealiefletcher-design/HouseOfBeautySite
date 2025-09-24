@@ -311,12 +311,29 @@ export class DatabaseStorage implements IStorage {
     return newStaffMember;
   }
 
-  async getStaffBySalon(salonId: string): Promise<StaffMember[]> {
-    return await db
-      .select()
+  async getStaffBySalon(salonId: string): Promise<(StaffMember & { user: Pick<User, 'firstName' | 'lastName' | 'profileImageUrl'> })[]> {
+    const result = await db
+      .select({
+        id: staffMembers.id,
+        userId: staffMembers.userId,
+        salonId: staffMembers.salonId,
+        specialties: staffMembers.specialties,
+        workingHours: staffMembers.workingHours,
+        isActive: staffMembers.isActive,
+        createdAt: staffMembers.createdAt,
+        updatedAt: staffMembers.updatedAt,
+        user: {
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+        }
+      })
       .from(staffMembers)
+      .innerJoin(users, eq(staffMembers.userId, users.id))
       .where(and(eq(staffMembers.salonId, salonId), eq(staffMembers.isActive, true)))
       .orderBy(staffMembers.createdAt);
+    
+    return result;
   }
 
   async updateStaffMember(id: string, updates: Partial<InsertStaffMember>): Promise<StaffMember> {

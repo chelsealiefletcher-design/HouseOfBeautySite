@@ -131,7 +131,10 @@ class TemplateRegistryClass {
 // Export singleton instance
 export const TemplateRegistry = new TemplateRegistryClass();
 
-// Default section fallback component (to be imported from a separate file)
+// Note: DefaultSection is imported directly by components that need it 
+// to avoid circular dependency issues
+
+// Helper function to create default section data
 export const createDefaultSection = (data: any) => ({
   type: data?.type || 'unknown',
   data: data
