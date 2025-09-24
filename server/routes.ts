@@ -4,6 +4,8 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema } from "@shared/schema";
 import { z } from "zod";
+import { mockStripe } from "./services/mock-stripe";
+import { mockSendGrid } from "./services/mock-sendgrid";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -279,6 +281,151 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching salon stats:", error);
       res.status(500).json({ message: "Failed to fetch salon stats" });
+    }
+  });
+
+  // Payment routes using mock Stripe
+  app.post('/api/payments/create-intent', async (req, res) => {
+    try {
+      const { amount, currency = 'gbp' } = z.object({
+        amount: z.number().positive(),
+        currency: z.string().optional()
+      }).parse(req.body);
+
+      const paymentIntent = await mockStripe.createPaymentIntent({ amount, currency });
+      res.json(paymentIntent);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: "Failed to create payment intent" });
+    }
+  });
+
+  app.post('/api/payments/confirm/:bookingId', async (req, res) => {
+    try {
+      const { paymentIntentId } = z.object({
+        paymentIntentId: z.string()
+      }).parse(req.body);
+
+      const booking = await storage.getBookingById(req.params.bookingId);
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+
+      // Simulate payment success
+      const success = await mockStripe.simulatePaymentSuccess(paymentIntentId);
+      if (success) {
+        // Update booking with payment intent and confirm status
+        const updatedBooking = await storage.updateBooking(req.params.bookingId, {
+          paymentIntentId,
+          status: 'confirmed'
+        });
+        res.json({ success: true, booking: updatedBooking });
+      } else {
+        res.status(400).json({ message: "Payment failed" });
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error confirming payment:", error);
+      res.status(500).json({ message: "Failed to confirm payment" });
+    }
+  });
+
+  app.post('/api/payments/create-customer', async (req, res) => {
+    try {
+      const { email, name } = z.object({
+        email: z.string().email(),
+        name: z.string().optional()
+      }).parse(req.body);
+
+      const customer = await mockStripe.createCustomer({ email, name });
+      res.json(customer);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating customer:", error);
+      res.status(500).json({ message: "Failed to create customer" });
+    }
+  });
+
+  // Email routes using mock SendGrid
+  app.post('/api/emails/booking-confirmation', async (req, res) => {
+    try {
+      const emailData = z.object({
+        customerEmail: z.string().email(),
+        salonName: z.string(),
+        serviceName: z.string(),
+        appointmentDate: z.string(),
+        appointmentTime: z.string(),
+        totalPrice: z.number()
+      }).parse(req.body);
+
+      const success = await mockSendGrid.sendBookingConfirmation(emailData);
+      res.json({ success, message: "Booking confirmation email sent" });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error sending booking confirmation:", error);
+      res.status(500).json({ message: "Failed to send booking confirmation" });
+    }
+  });
+
+  app.post('/api/emails/appointment-reminder', async (req, res) => {
+    try {
+      const emailData = z.object({
+        customerEmail: z.string().email(),
+        salonName: z.string(),
+        serviceName: z.string(),
+        appointmentDate: z.string(),
+        appointmentTime: z.string()
+      }).parse(req.body);
+
+      const success = await mockSendGrid.sendAppointmentReminder(emailData);
+      res.json({ success, message: "Appointment reminder email sent" });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error sending appointment reminder:", error);
+      res.status(500).json({ message: "Failed to send appointment reminder" });
+    }
+  });
+
+  app.post('/api/emails/custom', async (req, res) => {
+    try {
+      const emailData = z.object({
+        to: z.string().email(),
+        from: z.string().email(),
+        subject: z.string(),
+        text: z.string().optional(),
+        html: z.string().optional()
+      }).parse(req.body);
+
+      const success = await mockSendGrid.sendEmail(emailData);
+      res.json({ success, message: "Email sent successfully" });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error sending custom email:", error);
+      res.status(500).json({ message: "Failed to send email" });
+    }
+  });
+
+  // Email logs for testing/debugging
+  app.get('/api/emails/logs', async (req, res) => {
+    try {
+      const logs = mockSendGrid.getEmailLogs(50);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching email logs:", error);
+      res.status(500).json({ message: "Failed to fetch email logs" });
     }
   });
 
