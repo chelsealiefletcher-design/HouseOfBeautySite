@@ -57,14 +57,32 @@ export function isDevelopment(): boolean {
   return process.env.NODE_ENV === 'development';
 }
 
+export function isProductionSafe(): boolean {
+  // Additional safety checks for production
+  const nodeEnv = process.env.NODE_ENV;
+  const replitDomains = process.env.REPLIT_DOMAINS;
+  
+  // Production is when NODE_ENV is explicitly 'production' AND we have proper Replit config
+  return nodeEnv === 'production' && !!replitDomains;
+}
+
+export function shouldAllowDevBypass(): boolean {
+  // Only allow development bypass if we're explicitly in development mode
+  // AND we don't have production configuration
+  return isDevelopment() && !isProductionSafe();
+}
+
 export const developmentAuthBypass: RequestHandler = async (req: any, res, next) => {
-  if (!isDevelopment()) {
+  // PRODUCTION SAFETY: Strict environment checks
+  if (!shouldAllowDevBypass()) {
     return next();
   }
 
   // Check if user is already authenticated via dev bypass
   if (req.session?.devUser) {
-    console.log('[DEV AUTH] Found devUser in session:', req.session.devUser.id);
+    if (isDevelopment()) {
+      console.log('[DEV AUTH] Found devUser in session:', req.session.devUser.id);
+    }
     const user = await storage.getUser(req.session.devUser.id);
     if (user) {
       // Mock the OIDC user structure for compatibility
@@ -109,7 +127,8 @@ export const developmentAuthBypass: RequestHandler = async (req: any, res, next)
 };
 
 export function setupDevelopmentAuth(app: Express) {
-  if (!isDevelopment()) {
+  // PRODUCTION SAFETY: Only setup development auth if explicitly allowed
+  if (!shouldAllowDevBypass()) {
     return;
   }
 
@@ -133,14 +152,18 @@ export function setupDevelopmentAuth(app: Express) {
       return res.status(404).json({ message: 'User not found in database' });
     }
 
-    console.log('[DEV AUTH] Setting session devUser:', devUser.id);
+    if (isDevelopment()) {
+      console.log('[DEV AUTH] Setting session devUser:', devUser.id);
+    }
     req.session.devUser = devUser;
     req.session.save((err) => {
       if (err) {
         console.error('Session save error:', err);
         return res.status(500).json({ message: 'Session save failed' });
       }
-      console.log('[DEV AUTH] Session saved successfully, session ID:', req.sessionID);
+      if (isDevelopment()) {
+        console.log('[DEV AUTH] Session saved successfully, session ID:', req.sessionID);
+      }
       res.json({ 
         message: 'Development login successful', 
         user: { id: user.id, email: user.email, role: user.role } 

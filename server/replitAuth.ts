@@ -8,10 +8,19 @@ import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 import { users } from "@shared/schema";
-import { developmentAuthBypass, setupDevelopmentAuth, isDevelopment } from "./devAuth";
+import { developmentAuthBypass, setupDevelopmentAuth, isDevelopment, shouldAllowDevBypass, isProductionSafe } from "./devAuth";
 
+// PRODUCTION SAFETY: Ensure proper environment configuration
 if (!process.env.REPLIT_DOMAINS && !isDevelopment()) {
   throw new Error("Environment variable REPLIT_DOMAINS not provided");
+}
+
+if (isProductionSafe() && !process.env.REPLIT_DOMAINS) {
+  throw new Error("Production environment requires REPLIT_DOMAINS configuration");
+}
+
+if (isProductionSafe() && !process.env.REPL_ID) {
+  throw new Error("Production environment requires REPL_ID configuration");
 }
 
 const getOidcConfig = memoize(
@@ -33,6 +42,10 @@ export function getSession() {
     ttl: sessionTtl,
     tableName: "sessions",
   });
+  
+  // Production-ready session configuration
+  const isProduction = isProductionSafe();
+  
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
@@ -40,9 +53,11 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: !isDevelopment(), // Allow non-secure cookies in development
+      secure: isProduction, // Always secure in production
+      sameSite: 'lax', // Required for OIDC callback flows to work in production
       maxAge: sessionTtl,
     },
+    name: 'replit.sid', // Custom session name for security
   });
 }
 
@@ -59,15 +74,33 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
-  // Use the InsertUser type which includes id for auth upserts
-  const userData: typeof users.$inferInsert = {
-    id: claims["sub"],
-    email: claims["email"],
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
-  };
-  await storage.upsertUser(userData as any); // Cast since this is a special auth case
+  try {
+    // Check if user already exists to determine if this is a new user
+    const existingUser = await storage.getUser(claims["sub"]);
+    
+    // Use the InsertUser type which includes id for auth upserts
+    const userData: typeof users.$inferInsert = {
+      id: claims["sub"],
+      email: claims["email"],
+      firstName: claims["first_name"],
+      lastName: claims["last_name"],
+      profileImageUrl: claims["profile_image_url"],
+      // Set default role for new users - customer for general public access
+      // Salon owners will need to be upgraded to salon_admin separately
+      role: existingUser?.role || "customer",
+    };
+    
+    const user = await storage.upsertUser(userData as any); // Cast since this is a special auth case
+    
+    if (!existingUser && isDevelopment()) {
+      console.log('[OIDC AUTH] New user registered:', user.email, 'with role:', user.role);
+    }
+    
+    return user;
+  } catch (error) {
+    console.error('Error upserting user:', error);
+    throw new Error('Failed to create or update user account');
+  }
 }
 
 export async function setupAuth(app: Express) {
@@ -76,10 +109,12 @@ export async function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Setup development authentication bypass if in development mode
-  if (isDevelopment()) {
+  // Setup development authentication bypass only if explicitly allowed
+  if (shouldAllowDevBypass()) {
     app.use(developmentAuthBypass);
     setupDevelopmentAuth(app);
+  } else if (isProductionSafe()) {
+    console.log('🔒 Production authentication mode: OIDC only, development bypass disabled');
   }
 
   const config = await getOidcConfig();
@@ -88,10 +123,18 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
+    try {
+      const user = {};
+      updateUserSession(user, tokens);
+      
+      // Create or update user with proper role assignment
+      await upsertUser(tokens.claims());
+      
+      verified(null, user);
+    } catch (error) {
+      console.error('Authentication verification failed:', error);
+      verified(error, false);
+    }
   };
 
   for (const domain of process.env
@@ -112,17 +155,42 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      prompt: "login consent",
-      scope: ["openid", "email", "profile", "offline_access"],
-    })(req, res, next);
+    try {
+      const strategy = `replitauth:${req.hostname}`;
+      
+      // Verify the strategy exists for this domain
+      try {
+        // Try to access the strategy - will throw if it doesn't exist
+        (passport as any)._strategy(strategy);
+      } catch {
+        return res.status(400).json({ 
+          message: "Authentication not configured for this domain" 
+        });
+      }
+      
+      passport.authenticate(strategy, {
+        prompt: "login consent",
+        scope: ["openid", "email", "profile", "offline_access"],
+      })(req, res, next);
+    } catch (error) {
+      console.error('Login initiation failed:', error);
+      res.status(500).json({ message: "Authentication service unavailable" });
+    }
   });
 
   app.get("/api/callback", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    const strategy = `replitauth:${req.hostname}`;
+    
+    passport.authenticate(strategy, {
       successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
-    })(req, res, next);
+      failureRedirect: "/api/login?error=auth_failed",
+    })(req, res, (err: any) => {
+      if (err) {
+        console.error('Authentication callback failed:', err);
+        return res.redirect('/api/login?error=callback_failed');
+      }
+      next();
+    });
   });
 
   app.get("/api/logout", (req, res) => {
@@ -141,7 +209,7 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
   // In development mode, check if we have a dev user bypass
-  if (isDevelopment() && req.user && req.isAuthenticated && req.isAuthenticated()) {
+  if (shouldAllowDevBypass() && req.user && req.isAuthenticated && req.isAuthenticated()) {
     return next();
   }
 
@@ -166,7 +234,8 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     updateUserSession(user, tokenResponse);
     return next();
   } catch (error) {
-    res.status(401).json({ message: "Unauthorized" });
+    console.error('Token refresh failed:', error);
+    res.status(401).json({ message: "Session expired. Please log in again." });
     return;
   }
 };
