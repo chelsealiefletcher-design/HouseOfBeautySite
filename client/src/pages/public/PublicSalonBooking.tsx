@@ -1,7 +1,7 @@
 import { useParams, useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { TemplateRenderer } from "@/components/templates/TemplateRenderer";
-import { usePublicSalonData, useCreatePublicBooking, getPageTitle, getPageDescription } from "@/hooks/usePublicSalonData";
+import { usePublicSalonData, useCreatePublicBooking } from "@/hooks/usePublicSalonData";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,12 @@ export function PublicSalonBooking({ slug: propSlug }: PublicSalonBookingProps =
     templateKey,
   } = usePublicSalonData(slug, "booking");
 
-  const { createBooking } = useCreatePublicBooking(slug);
+  const { 
+    createBookingAsync, 
+    isPending: isSubmittingBooking, 
+    isError: isBookingError, 
+    error: bookingError 
+  } = useCreatePublicBooking(slug);
 
   // Extract query parameters for pre-selection
   useEffect(() => {
@@ -43,22 +48,13 @@ export function PublicSalonBooking({ slug: propSlug }: PublicSalonBookingProps =
     if (staffId) setPreSelectedStaff(staffId);
   }, [location]);
 
-  // Set page title and meta description
-  useEffect(() => {
-    if (pageData) {
-      document.title = getPageTitle(pageData, "booking");
-      
-      const metaDescription = document.querySelector('meta[name="description"]');
-      if (metaDescription) {
-        metaDescription.setAttribute("content", getPageDescription(pageData, "booking"));
-      }
-    }
-  }, [pageData]);
+  // SEO meta tags are handled by server-side seoInjection middleware
+  // No need for client-side override
 
   // Handle booking submission
   const handleBookingSubmit = async (bookingData: any) => {
     try {
-      await createBooking({
+      await createBookingAsync({
         ...bookingData,
         preSelectedService,
         preSelectedStaff,
@@ -235,6 +231,7 @@ export function PublicSalonBooking({ slug: propSlug }: PublicSalonBookingProps =
       onBookingSubmit: handleBookingSubmit,
       preSelectedService,
       preSelectedStaff,
+      isSubmittingBooking, // Expose mutation loading state
     };
 
     return (

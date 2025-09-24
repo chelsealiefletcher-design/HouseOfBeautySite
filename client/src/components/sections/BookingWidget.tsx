@@ -56,6 +56,9 @@ export function BookingWidget({ data, theme, className = "" }: SectionProps) {
     notes: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Use mutation loading state from parent if available
+  const isBookingSubmitting = bookingData.isSubmittingBooking || isSubmitting;
   const [selectedService, setSelectedService] = useState<any>(null);
   
   // Default values
@@ -139,7 +142,10 @@ export function BookingWidget({ data, theme, className = "" }: SectionProps) {
       return;
     }
 
-    setIsSubmitting(true);
+    // Only set local loading if not using mutation loading
+    if (!bookingData.isSubmittingBooking) {
+      setIsSubmitting(true);
+    }
 
     try {
       const bookingPayload = {
@@ -189,7 +195,10 @@ export function BookingWidget({ data, theme, className = "" }: SectionProps) {
         variant: "destructive",
       });
     } finally {
-      setIsSubmitting(false);
+      // Only clear local loading if we set it
+      if (!bookingData.isSubmittingBooking) {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -447,11 +456,11 @@ export function BookingWidget({ data, theme, className = "" }: SectionProps) {
                 type="submit"
                 size="lg"
                 className="w-full"
-                disabled={isSubmitting}
+                disabled={isBookingSubmitting}
                 style={{ backgroundColor: theme?.colors?.primary }}
                 data-testid="booking-submit"
               >
-                {isSubmitting ? (
+                {isBookingSubmitting ? (
                   <>
                     <div className="animate-spin h-4 w-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
                     Sending Request...

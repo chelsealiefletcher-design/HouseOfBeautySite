@@ -1,7 +1,6 @@
 import { useParams } from "wouter";
-import { useEffect } from "react";
 import { TemplateRenderer } from "@/components/templates/TemplateRenderer";
-import { usePublicSalonData, getPageTitle, getPageDescription } from "@/hooks/usePublicSalonData";
+import { usePublicSalonData } from "@/hooks/usePublicSalonData";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,17 +23,8 @@ export function PublicSalonAbout({ slug: propSlug }: PublicSalonAboutProps = {})
     templateKey,
   } = usePublicSalonData(slug, "about");
 
-  // Set page title and meta description
-  useEffect(() => {
-    if (pageData) {
-      document.title = getPageTitle(pageData, "about");
-      
-      const metaDescription = document.querySelector('meta[name="description"]');
-      if (metaDescription) {
-        metaDescription.setAttribute("content", getPageDescription(pageData, "about"));
-      }
-    }
-  }, [pageData]);
+  // SEO meta tags are handled by server-side seoInjection middleware
+  // No need for client-side override
 
   // Loading state
   if (isLoading) {

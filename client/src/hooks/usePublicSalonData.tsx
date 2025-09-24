@@ -1,5 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { apiRequest } from "@/lib/queryClient";
 import type { PageData } from "@/components/templates/TemplateRegistry";
 
 // Helper function to resolve API path based on page type
@@ -183,30 +184,29 @@ export function usePublicSalonData(slug: string, pageType: "home" | "services" |
 export function useCreatePublicBooking(slug: string) {
   const queryClient = useQueryClient();
   
-  return {
-    createBooking: async (bookingData: any) => {
-      const response = await fetch(`/site/${slug}/booking`, {
+  const mutation = useMutation({
+    mutationFn: async (bookingData: any) => {
+      return apiRequest(`/site/${slug}/booking`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify(bookingData),
       });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Booking failed: ${response.status}`);
-      }
-      
-      const result = await response.json();
-      
+    },
+    onSuccess: () => {
       // Invalidate booking-related queries
       queryClient.invalidateQueries({
         queryKey: ["public-salon", slug, "booking"],
       });
-      
-      return result;
     },
+  });
+  
+  return {
+    createBooking: mutation.mutate,
+    createBookingAsync: mutation.mutateAsync,
+    isPending: mutation.isPending,
+    isError: mutation.isError,
+    error: mutation.error,
+    isSuccess: mutation.isSuccess,
+    reset: mutation.reset,
   };
 }
 
