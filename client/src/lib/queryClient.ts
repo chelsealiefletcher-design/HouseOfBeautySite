@@ -47,17 +47,78 @@ export const getQueryFn: <T>(options: {
     return await res.json();
   };
 
+// Enhanced QueryClient configuration for better performance
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: getQueryFn({ on401: "throw" }),
       refetchInterval: false,
       refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
+      staleTime: 5 * 60 * 1000, // 5 minutes default stale time
+      gcTime: 10 * 60 * 1000, // 10 minutes garbage collection time  
+      retry: (failureCount, error: any) => {
+        // Don't retry on 4xx errors except 429 (rate limit)
+        if (error?.message?.includes('4') && !error?.message?.includes('429')) {
+          return false;
+        }
+        return failureCount < 2; // Retry up to 2 times for other errors
+      },
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000), // Exponential backoff
     },
     mutations: {
-      retry: false,
+      retry: (failureCount, error: any) => {
+        // Don't retry mutations on client errors
+        if (error?.message?.includes('4')) {
+          return false;
+        }
+        return failureCount < 1; // Retry mutations only once
+      },
     },
   },
 });
+
+// Performance monitoring for React Query
+if (typeof window !== 'undefined') {
+  let queryMetrics = {
+    cacheHits: 0,
+    cacheMisses: 0,
+    totalQueries: 0,
+    backgroundFetches: 0,
+  };
+
+  // Track cache performance
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event?.type === 'added') {
+      queryMetrics.totalQueries++;
+    }
+    
+    if (event?.type === 'updated' && event?.query) {
+      const query = event.query;
+      if (query.state.dataUpdatedAt > 0) {
+        if (query.state.isFetching && query.state.data !== undefined) {
+          queryMetrics.backgroundFetches++;
+        } else if (query.state.data !== undefined) {
+          queryMetrics.cacheHits++;
+        }
+      } else if (query.state.isFetching) {
+        queryMetrics.cacheMisses++;
+      }
+    }
+  });
+
+  // Expose metrics for debugging
+  (window as any).__REACT_QUERY_METRICS__ = queryMetrics;
+  
+  // Log metrics periodically in development
+  if (import.meta.env.DEV) {
+    setInterval(() => {
+      const hitRate = queryMetrics.totalQueries > 0 
+        ? (queryMetrics.cacheHits / (queryMetrics.cacheHits + queryMetrics.cacheMisses)) * 100 
+        : 0;
+      console.log('📊 React Query Performance:', {
+        ...queryMetrics,
+        hitRate: `${hitRate.toFixed(1)}%`
+      });
+    }, 60000); // Log every minute in development
+  }
+}

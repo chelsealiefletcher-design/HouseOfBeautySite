@@ -5,6 +5,16 @@ import { siteResolver, type SiteRequest, invalidateSalonCache } from "./middlewa
 import { seoInjection } from "./middleware/seoInjection";
 import { insertBookingSchema, insertCustomerSchema, publicBookingSchema } from "@shared/schema";
 import { URL } from "url";
+import { salonCache, generateCacheKey } from "./services/cache";
+import { 
+  etagMiddleware, 
+  performanceMiddleware, 
+  trackDbQuery,
+  trackCacheHit,
+  trackCacheMiss,
+  publicSalonCacheHeaders,
+  securityHeaders
+} from "./middleware/performance";
 
 const router = express.Router();
 
@@ -143,8 +153,16 @@ const publicRateLimit = createRateLimit(15 * 60 * 1000, 100); // 100 requests pe
 const bookingRateLimit = createRateLimit(5 * 60 * 1000, 5); // 5 requests per 5 minutes
 const perSalonBookingRateLimit = createBookingRateLimit(5 * 60 * 1000, 3); // 3 bookings per 5 minutes per salon+email
 
-// Apply middleware to all public site routes
-router.use('/site/:slug*', publicRateLimit, siteResolver, seoInjection);
+// Apply comprehensive middleware to all public site routes
+// SECURITY NOTE: securityHeaders is applied globally in server/index.ts - removed from here to avoid duplication
+router.use('/site/:slug*', 
+  etagMiddleware,
+  performanceMiddleware,
+  publicRateLimit, 
+  siteResolver, 
+  publicSalonCacheHeaders,
+  seoInjection
+);
 
 // HTML template function for server-side rendering
 function generateHTMLPage(seoData: any, salon: any, pageData: any = {}): string {
@@ -271,8 +289,24 @@ router.get('/site/:slug.html', async (req: SiteRequest, res) => {
   }
 });
 
-// Helper function to build complete salon data structure
-async function buildBasePageData(salonId: string, salon: any, seoData: any) {
+// Helper function to build complete salon data structure with caching
+async function buildBasePageData(salonId: string, salon: any, seoData: any, req?: any) {
+  // Try to get cached data first
+  const cacheKey = `basePageData-${salonId}`;
+  let cachedData = salonCache.getPublicData(cacheKey);
+  
+  if (cachedData) {
+    // Track cache hit
+    if (req) trackCacheHit(req);
+    return { ...cachedData, seo: seoData };
+  }
+  
+  // Track cache miss and database queries
+  if (req) {
+    trackCacheMiss(req);
+    trackDbQuery(req); // Will track 4 DB queries
+  }
+  
   const [salonSite, pages, allServices, staff] = await Promise.all([
     storage.getSalonSiteBySalonId(salonId),
     storage.getSalonPagesBySalonId(salonId),
@@ -331,6 +365,13 @@ async function buildBasePageData(salonId: string, salon: any, seoData: any) {
     testimonials: [], // No testimonials table yet, provide empty array for future use
     seo: seoData,
   };
+  
+  // Cache the base data (without seo since it varies by page)
+  const cacheData = { ...baseData };
+  delete cacheData.seo;
+  salonCache.setPublicData(cacheKey, cacheData);
+  
+  return baseData;
 }
 
 /**
@@ -758,13 +799,20 @@ router.get('/site/:slug/page/:pageSlug', async (req: SiteRequest, res) => {
   }
 });
 
-// Cache invalidation utilities
-export const invalidatePublicSalonCache = (salonSlug: string): void => {
-  // Clear salon-specific cache entries
+// Enhanced cache invalidation utilities with comprehensive caching
+export const invalidatePublicSalonCache = (salonSlug: string, salonId?: string): void => {
+  // Clear salon slug cache (existing siteResolver cache)
   invalidateSalonCache(salonSlug);
   
-  // Clear rate limiting stores if needed (optional)
-  console.log(`Cache invalidated for salon: ${salonSlug}`);
+  // Clear comprehensive salon cache if salonId is provided
+  if (salonId) {
+    salonCache.invalidateAllSalonData(salonId, salonSlug);
+  } else {
+    // If we only have slug, try to invalidate what we can
+    salonCache.invalidateSalon(salonSlug);
+  }
+  
+  console.log(`🗑️ Comprehensive cache invalidated for salon: ${salonSlug}${salonId ? ` (ID: ${salonId})` : ''}`);
 };
 
 export { router as publicRoutes };

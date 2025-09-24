@@ -8,6 +8,13 @@ import { mockStripe } from "./services/mock-stripe";
 import { mockSendGrid } from "./services/mock-sendgrid";
 import { isDevelopment } from "./devAuth";
 import { invalidatePublicSalonCache } from "./publicRoutes";
+import { 
+  invalidateSalonCache, 
+  invalidateServicesCache, 
+  invalidateStaffCache,
+  invalidateSiteCache,
+  invalidatePagesCache
+} from "./middleware/cacheInvalidation";
 import { validateSlugNotReserved } from "./middleware/siteResolver";
 
 export async function registerRoutes(app: Express): Promise<Server> {

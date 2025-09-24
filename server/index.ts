@@ -4,11 +4,16 @@ import { publicRoutes } from "./publicRoutes";
 import { RESERVED_PATHS } from "./middleware/siteResolver";
 import { setupVite, serveStatic, log } from "./vite";
 import { setupDummyEnv } from "./config/dummy-env";
+import { compressionMiddleware, securityHeaders } from "./middleware/performance";
 
 const app = express();
 
 // Configure proxy trust for proper IP handling (SECURITY FIX)
 app.set('trust proxy', true);
+
+// Apply global performance middleware
+app.use(compressionMiddleware);
+app.use(securityHeaders);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));

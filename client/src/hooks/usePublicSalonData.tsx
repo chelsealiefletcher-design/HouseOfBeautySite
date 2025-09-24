@@ -21,17 +21,37 @@ function resolvePath(slug: string, pageType: "home" | "services" | "about" | "bo
   }
 }
 
-// Helper function to get stale time based on page type
+// Helper function to get stale time based on page type (optimized)
 function getStaleTime(pageType: "home" | "services" | "about" | "booking" | "custom"): number {
   switch (pageType) {
     case "booking":
-      return 2 * 60 * 1000; // 2 minutes for booking data
-    case "home":
+      return 1 * 60 * 1000; // 1 minute for booking data (more dynamic)
     case "services":
+      return 3 * 60 * 1000; // 3 minutes for services (pricing may change)
+    case "home":
+      return 8 * 60 * 1000; // 8 minutes for homepage (less dynamic)
     case "about":
+      return 10 * 60 * 1000; // 10 minutes for about page (rarely changes)
     case "custom":
     default:
-      return 5 * 60 * 1000; // 5 minutes for other pages
+      return 5 * 60 * 1000; // 5 minutes for custom pages
+  }
+}
+
+// Helper function to get garbage collection time
+function getGcTime(pageType: "home" | "services" | "about" | "booking" | "custom"): number {
+  switch (pageType) {
+    case "booking":
+      return 3 * 60 * 1000; // 3 minutes
+    case "services":
+      return 8 * 60 * 1000; // 8 minutes
+    case "home":
+      return 15 * 60 * 1000; // 15 minutes
+    case "about":
+      return 20 * 60 * 1000; // 20 minutes
+    case "custom":
+    default:
+      return 10 * 60 * 1000; // 10 minutes
   }
 }
 
@@ -118,13 +138,17 @@ function processPageData(data: any, pageType: "home" | "services" | "about" | "b
 export function usePublicSalonData(slug: string, pageType: "home" | "services" | "about" | "booking" | "custom" = "home", pageSlug?: string) {
   const queryClient = useQueryClient();
   
-  // FIXED: Single useQuery hook called at top level (not conditionally)
+  // Optimized React Query configuration with enhanced caching
   const query = useQuery({
     queryKey: ["public-salon", slug, pageType, pageSlug],
     queryFn: () => fetchPublicSalonData(resolvePath(slug, pageType, pageSlug)),
     enabled: !!slug && (pageType !== "custom" || !!pageSlug),
     staleTime: getStaleTime(pageType),
+    gcTime: getGcTime(pageType),
     retry: 2,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: true, // Refetch when coming back online
+    refetchInterval: false,
   });
 
   // FIXED: Pure data transformation using useMemo (no hooks called inside)

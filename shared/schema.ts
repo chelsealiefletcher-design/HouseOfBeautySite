@@ -86,7 +86,12 @@ export const services = pgTable("services", {
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  // Performance index for salon services lookup
+  index("services_salon_active_idx").on(table.salonId, table.isActive),
+  // Index for category-based filtering
+  index("services_category_idx").on(table.category),
+]);
 
 // Staff members table
 export const staffMembers = pgTable("staff_members", {
@@ -98,7 +103,12 @@ export const staffMembers = pgTable("staff_members", {
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  // Performance index for salon staff lookup
+  index("staff_salon_active_idx").on(table.salonId, table.isActive),
+  // Index for user-based staff lookup
+  index("staff_user_idx").on(table.userId),
+]);
 
 // Customers table
 export const customers = pgTable("customers", {
@@ -131,7 +141,14 @@ export const bookings = pgTable("bookings", {
   paymentIntentId: varchar("payment_intent_id"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  // Performance index for salon bookings lookup
+  index("bookings_salon_date_idx").on(table.salonId, table.appointmentDate),
+  // Index for staff member bookings
+  index("bookings_staff_date_idx").on(table.staffMemberId, table.appointmentDate),
+  // Index for booking status queries
+  index("bookings_status_idx").on(table.status),
+]);
 
 // Salon Sites table
 export const salonSites = pgTable("salon_sites", {
@@ -144,7 +161,10 @@ export const salonSites = pgTable("salon_sites", {
   footer: jsonb("footer"),
   published: boolean("published").default(false),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  // Performance index for published salon sites
+  index("salon_sites_published_idx").on(table.published),
+]);
 
 // Salon Pages table
 export const salonPages = pgTable("salon_pages", {
