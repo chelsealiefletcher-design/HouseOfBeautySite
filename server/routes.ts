@@ -7,6 +7,8 @@ import { z } from "zod";
 import { mockStripe } from "./services/mock-stripe";
 import { mockSendGrid } from "./services/mock-sendgrid";
 import { isDevelopment } from "./devAuth";
+import { invalidatePublicSalonCache } from "./publicRoutes";
+import { validateSlugNotReserved } from "./middleware/siteResolver";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -64,10 +66,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const validatedData = insertSalonSchema.parse(req.body);
+      
+      // SLUG VALIDATION: Prevent reserved paths from being used as salon slugs
+      if (validatedData.slug && !validateSlugNotReserved(validatedData.slug)) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: [{ 
+            path: ["slug"], 
+            message: "Slug cannot be a reserved path. Please choose a different slug." 
+          }] 
+        });
+      }
+      
       const salon = await storage.createSalon({
         ...validatedData,
         ownerId: req.user.claims.sub,
       });
+      
+      // Invalidate public cache for the new salon
+      invalidatePublicSalonCache(salon.slug);
       
       res.status(201).json(salon);
     } catch (error) {
@@ -115,7 +132,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updates = insertSalonSchema.partial().parse(req.body);
+      
+      // SLUG VALIDATION: Prevent reserved paths from being used as salon slugs
+      if (updates.slug && !validateSlugNotReserved(updates.slug)) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: [{ 
+            path: ["slug"], 
+            message: "Slug cannot be a reserved path. Please choose a different slug." 
+          }] 
+        });
+      }
+      
       const updatedSalon = await storage.updateSalon(req.params.id, updates);
+      
+      // Invalidate public cache for the updated salon
+      invalidatePublicSalonCache(updatedSalon.slug);
       
       res.json(updatedSalon);
     } catch (error) {
@@ -169,6 +201,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...validatedData,
         salonId: req.params.salonId,
       });
+      
+      // CACHE INVALIDATION: Service changes affect salon's public cache
+      if (salon) {
+        invalidatePublicSalonCache(salon.slug);
+      }
       
       res.status(201).json(service);
     } catch (error) {

@@ -1,9 +1,15 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { publicRoutes } from "./publicRoutes";
+import { RESERVED_PATHS } from "./middleware/siteResolver";
 import { setupVite, serveStatic, log } from "./vite";
 import { setupDummyEnv } from "./config/dummy-env";
 
 const app = express();
+
+// Configure proxy trust for proper IP handling (SECURITY FIX)
+app.set('trust proxy', true);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -37,12 +43,35 @@ app.use((req, res, next) => {
   next();
 });
 
+// Path conflict prevention middleware (MOVED TO TOP-LEVEL)
+// Ensure reserved paths are not accessible as salon slugs
+app.use((req, res, next) => {
+  const path = req.path;
+  const segments = path.split('/').filter(Boolean);
+  
+  // Check if this is a site route that might conflict with reserved paths
+  if (segments.length >= 2 && segments[0] === 'site') {
+    const slug = segments[1];
+    if (RESERVED_PATHS.includes(slug.toLowerCase())) {
+      return res.status(404).json({ 
+        message: "Page not found",
+        error: "Reserved path conflict"
+      });
+    }
+  }
+  
+  next();
+});
+
+// Mount public routes ONCE at top-level (CRITICAL FIX)
+app.use('/', publicRoutes);
+
 (async () => {
   // Setup dummy environment variables for development
   if (process.env.NODE_ENV === 'development' || !process.env.NODE_ENV) {
     setupDummyEnv();
   }
-  
+
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

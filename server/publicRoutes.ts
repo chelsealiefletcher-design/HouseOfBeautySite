@@ -1,0 +1,676 @@
+import express from "express";
+import { z } from "zod";
+import { storage } from "./storage";
+import { siteResolver, type SiteRequest, invalidateSalonCache } from "./middleware/siteResolver";
+import { seoInjection } from "./middleware/seoInjection";
+import { insertBookingSchema, insertCustomerSchema } from "@shared/schema";
+import { URL } from "url";
+
+const router = express.Router();
+
+// Enhanced rate limiting middleware with proper proxy support
+const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
+const bookingRateLimitStore = new Map<string, { count: number; resetTime: number }>(); // Per-salon+email rate limiting
+
+// SECURITY FIX: Use Express's built-in req.ip which respects trust proxy setting
+// This is secure against header spoofing when trust proxy is properly configured
+
+// Validate URLs to prevent SSRF attacks
+function isValidURL(urlString: string): boolean {
+  try {
+    const url = new URL(urlString);
+    // Only allow HTTP/HTTPS protocols
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      return false;
+    }
+    // Block localhost and private networks
+    const hostname = url.hostname.toLowerCase();
+    if (
+      hostname === 'localhost' ||
+      hostname.startsWith('127.') ||
+      hostname.startsWith('192.168.') ||
+      hostname.startsWith('10.') ||
+      hostname.startsWith('172.16.') ||
+      hostname.startsWith('172.17.') ||
+      hostname.startsWith('172.18.') ||
+      hostname.startsWith('172.19.') ||
+      hostname.startsWith('172.20.') ||
+      hostname.startsWith('172.21.') ||
+      hostname.startsWith('172.22.') ||
+      hostname.startsWith('172.23.') ||
+      hostname.startsWith('172.24.') ||
+      hostname.startsWith('172.25.') ||
+      hostname.startsWith('172.26.') ||
+      hostname.startsWith('172.27.') ||
+      hostname.startsWith('172.28.') ||
+      hostname.startsWith('172.29.') ||
+      hostname.startsWith('172.30.') ||
+      hostname.startsWith('172.31.')
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const createRateLimit = (windowMs: number, max: number, customStore?: Map<string, { count: number; resetTime: number }>) => {
+  const store = customStore || rateLimitStore;
+  
+  return (req: any, res: any, next: any) => {
+    const key = req.ip || 'unknown';
+    const now = Date.now();
+    
+    // Clean up expired entries periodically
+    if (Math.random() < 0.1) { // 10% chance to clean up on each request
+      for (const [k, v] of Array.from(store.entries())) {
+        if (now > v.resetTime) {
+          store.delete(k);
+        }
+      }
+    }
+    
+    const current = store.get(key) || { count: 0, resetTime: now + windowMs };
+    
+    if (now > current.resetTime) {
+      current.count = 1;
+      current.resetTime = now + windowMs;
+    } else {
+      current.count++;
+    }
+    
+    store.set(key, current);
+    
+    if (current.count > max) {
+      return res.status(429).json({
+        message: "Too many requests from this IP, please try again later.",
+        retryAfter: Math.ceil((current.resetTime - now) / 1000)
+      });
+    }
+    
+    // Add rate limit headers
+    res.set({
+      'X-RateLimit-Limit': max.toString(),
+      'X-RateLimit-Remaining': Math.max(0, max - current.count).toString(),
+      'X-RateLimit-Reset': Math.ceil(current.resetTime / 1000).toString()
+    });
+    
+    next();
+  };
+};
+
+// Per-salon+email rate limiting for bookings
+const createBookingRateLimit = (windowMs: number, max: number) => {
+  return (req: any, res: any, next: any) => {
+    const salonId = req.salonId;
+    const email = req.body?.customer?.email;
+    
+    if (!salonId || !email) {
+      return next(); // Skip if no salon or email
+    }
+    
+    const key = `${salonId}:${email.toLowerCase()}`;
+    const now = Date.now();
+    
+    const current = bookingRateLimitStore.get(key) || { count: 0, resetTime: now + windowMs };
+    
+    if (now > current.resetTime) {
+      current.count = 1;
+      current.resetTime = now + windowMs;
+    } else {
+      current.count++;
+    }
+    
+    bookingRateLimitStore.set(key, current);
+    
+    if (current.count > max) {
+      return res.status(429).json({
+        message: "Too many booking requests for this email address, please try again later.",
+        code: "BOOKING_RATE_LIMIT_EXCEEDED",
+        retryAfter: Math.ceil((current.resetTime - now) / 1000)
+      });
+    }
+    
+    next();
+  };
+};
+
+// Rate limiting for public endpoints
+const publicRateLimit = createRateLimit(15 * 60 * 1000, 100); // 100 requests per 15 minutes
+
+// Stricter rate limiting for booking creation
+const bookingRateLimit = createRateLimit(5 * 60 * 1000, 5); // 5 requests per 5 minutes
+const perSalonBookingRateLimit = createBookingRateLimit(5 * 60 * 1000, 3); // 3 bookings per 5 minutes per salon+email
+
+// Apply middleware to all public site routes
+router.use('/site/:slug*', publicRateLimit, siteResolver, seoInjection);
+
+// HTML template function for server-side rendering
+function generateHTMLPage(seoData: any, salon: any, pageData: any = {}): string {
+  // Validate URLs in SEO data for security
+  const safeSeoData = { ...seoData };
+  if (safeSeoData.ogImage && !isValidURL(safeSeoData.ogImage)) {
+    delete safeSeoData.ogImage;
+  }
+  if (safeSeoData.ogUrl && !isValidURL(safeSeoData.ogUrl)) {
+    delete safeSeoData.ogUrl;
+  }
+  if (safeSeoData.canonical && !isValidURL(safeSeoData.canonical)) {
+    delete safeSeoData.canonical;
+  }
+  if (safeSeoData.twitterImage && !isValidURL(safeSeoData.twitterImage)) {
+    delete safeSeoData.twitterImage;
+  }
+
+  const escapeHtml = (unsafe: string) => unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+  // generateMetaTags function removed - SEO handled by seoInjection middleware
+
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <!-- SEO meta tags handled by seoInjection middleware to avoid duplication -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Fira+Code:wght@300..700&family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400..700;1,400..700&family=Merriweather:ital,opsz,wght@0,18..144,300..900;1,18..144,300..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Outfit:wght@100..900&family=Oxanium:wght@200..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&family=Roboto:ital,wght@0,100..900;1,100..900&family=Source+Code+Pro:ital,wght@0,200..900;1,200..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&family=Space+Grotesk:wght@300..700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BeautySalon",
+      "name": "${escapeHtml(salon.name || '')}",
+      "description": "${escapeHtml(salon.description || '')}",
+      "url": "${escapeHtml(safeSeoData.canonical || '')}",
+      "telephone": "${escapeHtml(salon.phone || '')}",
+      "email": "${escapeHtml(salon.email || '')}",
+      "address": "${escapeHtml(salon.address || '')}"
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Pre-load salon data for SPA
+      window.__SALON_DATA__ = ${JSON.stringify(pageData)};
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>`;
+}
+
+/**
+ * GET /site/:slug.html - HTML version for SEO crawlers
+ * Returns HTML with injected meta tags for search engine optimization
+ */
+router.get('/site/:slug.html', async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+
+    // Get salon site configuration
+    const salonSite = await storage.getSalonSiteBySalonId(salonId);
+    
+    // Get published pages for navigation
+    const pages = await storage.getSalonPagesBySalonId(salonId);
+    const publishedPages = pages.filter(page => page.isPublished);
+
+    // Get featured services (first 6 active services)
+    const allServices = await storage.getServicesBySalon(salonId);
+    const featuredServices = allServices.filter(service => service.isActive).slice(0, 6);
+
+    const pageData = {
+      salon: {
+        id: salon.id,
+        name: salon.name,
+        slug: salon.slug,
+        description: salon.description,
+        email: salon.email,
+        phone: salon.phone,
+        address: salon.address,
+        logoUrl: salon.logoUrl,
+        bannerUrl: salon.bannerUrl,
+        primaryColor: salon.primaryColor,
+        secondaryColor: salon.secondaryColor,
+      },
+      site: salonSite ? {
+        templateKey: salonSite.templateKey,
+        theme: salonSite.theme,
+        navigation: salonSite.navigation,
+        footer: salonSite.footer,
+      } : null,
+      pages: publishedPages.map(page => ({
+        id: page.id,
+        slug: page.slug,
+        title: page.title,
+        type: page.type,
+      })),
+      featuredServices: featuredServices.map(service => ({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        duration: service.duration,
+        price: service.price,
+        category: service.category,
+      })),
+      seo: req.seoData,
+    };
+
+    const html = generateHTMLPage(req.seoData, salon, pageData);
+    res.set('Content-Type', 'text/html');
+    res.send(html);
+  } catch (error) {
+    console.error('Error loading salon HTML homepage:', error);
+    res.status(500).send('<html><head><title>Error</title></head><body><h1>Page not available</h1></body></html>');
+  }
+});
+
+/**
+ * GET /site/:slug - Main salon website
+ * Returns salon information and site configuration for the homepage
+ */
+router.get('/site/:slug', async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+
+    // Check if this is a crawler requesting HTML
+    const userAgent = req.headers['user-agent'] || '';
+    const isCrawler = /bot|crawl|slurp|spider|facebookexternalhit|twitterbot|linkedinbot/i.test(userAgent);
+    
+    if (isCrawler) {
+      // Redirect crawlers to HTML version
+      return res.redirect(301, `/site/${salon.slug}.html`);
+    }
+
+    // Get salon site configuration
+    const salonSite = await storage.getSalonSiteBySalonId(salonId);
+    
+    // Get published pages for navigation
+    const pages = await storage.getSalonPagesBySalonId(salonId);
+    const publishedPages = pages.filter(page => page.isPublished);
+
+    // Get featured services (first 6 active services)
+    const allServices = await storage.getServicesBySalon(salonId);
+    const featuredServices = allServices.filter(service => service.isActive).slice(0, 6);
+
+    const response = {
+      salon: {
+        id: salon.id,
+        name: salon.name,
+        slug: salon.slug,
+        description: salon.description,
+        email: salon.email,
+        phone: salon.phone,
+        address: salon.address,
+        logoUrl: salon.logoUrl,
+        bannerUrl: salon.bannerUrl,
+        primaryColor: salon.primaryColor,
+        secondaryColor: salon.secondaryColor,
+      },
+      site: salonSite ? {
+        templateKey: salonSite.templateKey,
+        theme: salonSite.theme,
+        navigation: salonSite.navigation,
+        footer: salonSite.footer,
+      } : null,
+      pages: publishedPages.map(page => ({
+        id: page.id,
+        slug: page.slug,
+        title: page.title,
+        type: page.type,
+      })),
+      featuredServices: featuredServices.map(service => ({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        duration: service.duration,
+        price: service.price,
+        category: service.category,
+      })),
+      seo: req.seoData,
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error loading salon homepage:', error);
+    res.status(500).json({ 
+      message: "Failed to load salon homepage" 
+    });
+  }
+});
+
+/**
+ * GET /site/:slug/services - Services page
+ * Returns all active services offered by the salon
+ */
+router.get('/site/:slug/services', async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+
+    // Get all active services grouped by category
+    const allServices = await storage.getServicesBySalon(salonId);
+    const activeServices = allServices.filter(service => service.isActive);
+
+    // Group services by category
+    const servicesByCategory: Record<string, typeof activeServices> = {};
+    activeServices.forEach(service => {
+      const category = service.category || 'General';
+      if (!servicesByCategory[category]) {
+        servicesByCategory[category] = [];
+      }
+      servicesByCategory[category].push(service);
+    });
+
+    const response = {
+      salon: {
+        id: salon.id,
+        name: salon.name,
+        slug: salon.slug,
+      },
+      services: activeServices.map(service => ({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        duration: service.duration,
+        price: service.price,
+        category: service.category,
+      })),
+      servicesByCategory,
+      seo: req.seoData,
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error loading salon services:', error);
+    res.status(500).json({ 
+      message: "Failed to load salon services" 
+    });
+  }
+});
+
+/**
+ * GET /site/:slug/about - About page
+ * Returns salon information and about page content
+ */
+router.get('/site/:slug/about', async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+
+    // Get staff members
+    const staff = await storage.getStaffBySalon(salonId);
+    const activeStaff = staff.filter(member => member.isActive);
+
+    // Get about page content if it exists
+    const aboutPage = await storage.getPublishedSalonPageBySlug(salonId, 'about');
+
+    const response = {
+      salon: {
+        id: salon.id,
+        name: salon.name,
+        slug: salon.slug,
+        description: salon.description,
+        email: salon.email,
+        phone: salon.phone,
+        address: salon.address,
+        logoUrl: salon.logoUrl,
+        bannerUrl: salon.bannerUrl,
+      },
+      staff: activeStaff.map(member => ({
+        id: member.id,
+        specialties: member.specialties,
+        workingHours: member.workingHours,
+        // Note: Don't expose userId or personal info in public API
+      })),
+      aboutPage: aboutPage ? {
+        title: aboutPage.title,
+        sections: aboutPage.sections,
+      } : null,
+      seo: req.seoData,
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error loading salon about page:', error);
+    res.status(500).json({ 
+      message: "Failed to load salon about page" 
+    });
+  }
+});
+
+/**
+ * GET /site/:slug/booking - Booking page
+ * Returns services and available slots for booking
+ */
+router.get('/site/:slug/booking', async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+
+    // Get available services
+    const services = await storage.getServicesBySalon(salonId);
+    const availableServices = services.filter(service => service.isActive);
+
+    // Get staff members for service assignment
+    const staff = await storage.getStaffBySalon(salonId);
+    const availableStaff = staff.filter(member => member.isActive);
+
+    const response = {
+      salon: {
+        id: salon.id,
+        name: salon.name,
+        slug: salon.slug,
+        email: salon.email,
+        phone: salon.phone,
+      },
+      services: availableServices.map(service => ({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        duration: service.duration,
+        price: service.price,
+        category: service.category,
+      })),
+      staff: availableStaff.map(member => ({
+        id: member.id,
+        specialties: member.specialties,
+        workingHours: member.workingHours,
+      })),
+      seo: req.seoData,
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error loading booking page:', error);
+    res.status(500).json({ 
+      message: "Failed to load booking page" 
+    });
+  }
+});
+
+/**
+ * POST /site/:slug/booking - Create booking
+ * Creates a new booking for the salon with proper security validation
+ */
+router.post('/site/:slug/booking', bookingRateLimit, perSalonBookingRateLimit, async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+
+    // Extended booking schema that includes customer information
+    const bookingWithCustomerSchema = insertBookingSchema.extend({
+      customer: insertCustomerSchema.pick({
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+      }),
+    });
+
+    const validatedData = bookingWithCustomerSchema.parse(req.body);
+
+    // Security validation: Ensure all referenced IDs belong to this salon
+    const [service, staffMember] = await Promise.all([
+      storage.getServicesBySalon(salonId),
+      validatedData.staffMemberId ? storage.getStaffBySalon(salonId) : Promise.resolve([])
+    ]);
+
+    // Validate service belongs to this salon
+    const requestedService = service.find(s => s.id === validatedData.serviceId);
+    if (!requestedService) {
+      return res.status(400).json({
+        message: "Service not found or not available for this salon",
+        code: "INVALID_SERVICE"
+      });
+    }
+
+    // Validate staff member belongs to this salon (if specified)
+    if (validatedData.staffMemberId) {
+      const requestedStaff = staffMember.find(s => s.id === validatedData.staffMemberId);
+      if (!requestedStaff) {
+        return res.status(400).json({
+          message: "Staff member not found or not available for this salon",
+          code: "INVALID_STAFF"
+        });
+      }
+    }
+
+    // Check for existing customer or create new one
+    let customer = await storage.getCustomerByEmail(validatedData.customer.email, salonId);
+    
+    if (!customer) {
+      customer = await storage.createCustomer({
+        ...validatedData.customer,
+        salonId: salonId,
+      });
+    }
+
+    // Create the booking
+    const booking = await storage.createBooking({
+      customerId: customer.id,
+      serviceId: validatedData.serviceId,
+      staffMemberId: validatedData.staffMemberId,
+      appointmentDate: validatedData.appointmentDate,
+      duration: requestedService.duration,
+      totalPrice: requestedService.price,
+      commissionAmount: salon.commissionRate ? 
+        ((parseFloat(requestedService.price) * parseFloat(salon.commissionRate)) / 100).toString() : "0",
+      notes: validatedData.notes,
+      salonId: salonId,
+    });
+
+    // Return booking confirmation
+    const response = {
+      booking: {
+        id: booking.id,
+        appointmentDate: booking.appointmentDate,
+        duration: booking.duration,
+        totalPrice: booking.totalPrice,
+        status: booking.status,
+        notes: booking.notes,
+      },
+      service: {
+        id: requestedService.id,
+        name: requestedService.name,
+        price: requestedService.price,
+      },
+      customer: {
+        id: customer.id,
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        email: customer.email,
+      },
+      salon: {
+        name: salon.name,
+        email: salon.email,
+        phone: salon.phone,
+      },
+    };
+
+    res.status(201).json(response);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ 
+        message: "Validation error", 
+        errors: error.errors,
+        code: "VALIDATION_ERROR"
+      });
+    }
+    
+    console.error('Error creating booking:', error);
+    res.status(500).json({ 
+      message: "Failed to create booking",
+      code: "BOOKING_ERROR"
+    });
+  }
+});
+
+/**
+ * GET /site/:slug/page/:pageSlug - Custom page content
+ * Returns content for custom salon pages
+ */
+router.get('/site/:slug/page/:pageSlug', async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+    const pageSlug = req.params.pageSlug;
+
+    if (!pageSlug) {
+      return res.status(400).json({ 
+        message: "Page slug is required" 
+      });
+    }
+
+    // Get the requested page
+    const page = await storage.getPublishedSalonPageBySlug(salonId, pageSlug);
+    
+    if (!page) {
+      return res.status(404).json({ 
+        message: "Page not found",
+        slug: pageSlug 
+      });
+    }
+
+    const response = {
+      salon: {
+        id: salon.id,
+        name: salon.name,
+        slug: salon.slug,
+      },
+      page: {
+        id: page.id,
+        slug: page.slug,
+        title: page.title,
+        type: page.type,
+        sections: page.sections,
+      },
+      seo: req.seoData,
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error loading custom page:', error);
+    res.status(500).json({ 
+      message: "Failed to load page" 
+    });
+  }
+});
+
+// Cache invalidation utilities
+export const invalidatePublicSalonCache = (salonSlug: string): void => {
+  // Clear salon-specific cache entries
+  invalidateSalonCache(salonSlug);
+  
+  // Clear rate limiting stores if needed (optional)
+  console.log(`Cache invalidated for salon: ${salonSlug}`);
+};
+
+export { router as publicRoutes };
