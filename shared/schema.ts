@@ -11,6 +11,7 @@ import {
   varchar,
   decimal,
   uuid,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -32,6 +33,7 @@ export const userRoleEnum = pgEnum("user_role", ["super_admin", "salon_admin", "
 export const paymentModelEnum = pgEnum("payment_model", ["subscription", "commission", "hybrid"]);
 export const salonStatusEnum = pgEnum("salon_status", ["active", "pending", "suspended"]);
 export const bookingStatusEnum = pgEnum("booking_status", ["confirmed", "pending", "cancelled", "completed"]);
+export const pageTypeEnum = pgEnum("page_type", ["home", "services", "about", "booking", "custom"]);
 
 // User storage table (required for Replit Auth) 
 export const users = pgTable("users", {
@@ -131,6 +133,38 @@ export const bookings = pgTable("bookings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Salon Sites table
+export const salonSites = pgTable("salon_sites", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }).unique(),
+  templateKey: varchar("template_key", { length: 50 }).notNull().default("default"),
+  theme: jsonb("theme"),
+  seo: jsonb("seo"),
+  navigation: jsonb("navigation"),
+  footer: jsonb("footer"),
+  published: boolean("published").default(false),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Salon Pages table
+export const salonPages = pgTable("salon_pages", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }),
+  slug: varchar("slug", { length: 255 }).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  type: pageTypeEnum("type").notNull().default("custom"),
+  sections: jsonb("sections"),
+  seo: jsonb("seo"),
+  isPublished: boolean("is_published").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Unique constraint to prevent duplicate slugs per salon
+  uniqueIndex("salon_pages_salon_slug_unique").on(table.salonId, table.slug),
+  // Performance index for public queries
+  index("salon_pages_salon_published_idx").on(table.salonId, table.isPublished),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   salon: one(salons, {
@@ -157,6 +191,11 @@ export const salonsRelations = relations(salons, ({ one, many }) => ({
   staffMembers: many(staffMembers),
   customers: many(customers),
   bookings: many(bookings),
+  salonSite: one(salonSites, {
+    fields: [salons.id],
+    references: [salonSites.salonId],
+  }),
+  salonPages: many(salonPages),
 }));
 
 export const servicesRelations = relations(services, ({ one, many }) => ({
@@ -210,6 +249,20 @@ export const bookingsRelations = relations(bookings, ({ one }) => ({
   }),
 }));
 
+export const salonSitesRelations = relations(salonSites, ({ one }) => ({
+  salon: one(salons, {
+    fields: [salonSites.salonId],
+    references: [salons.id],
+  }),
+}));
+
+export const salonPagesRelations = relations(salonPages, ({ one }) => ({
+  salon: one(salons, {
+    fields: [salonPages.salonId],
+    references: [salons.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -251,6 +304,19 @@ export const insertStaffMemberSchema = createInsertSchema(staffMembers).omit({
   updatedAt: true,
 });
 
+export const insertSalonSiteSchema = createInsertSchema(salonSites).omit({
+  id: true,
+  salonId: true,  // salonId comes from URL parameter, not request body
+  updatedAt: true,
+});
+
+export const insertSalonPageSchema = createInsertSchema(salonPages).omit({
+  id: true,
+  salonId: true,  // salonId comes from URL parameter, not request body
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Select types
 export type User = typeof users.$inferSelect;
 export type Salon = typeof salons.$inferSelect;
@@ -258,6 +324,8 @@ export type Service = typeof services.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type StaffMember = typeof staffMembers.$inferSelect;
+export type SalonSite = typeof salonSites.$inferSelect;
+export type SalonPage = typeof salonPages.$inferSelect;
 
 // Insert types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
@@ -267,3 +335,5 @@ export type InsertService = z.infer<typeof insertServiceSchema>;
 export type InsertBooking = z.infer<typeof insertBookingSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type InsertStaffMember = z.infer<typeof insertStaffMemberSchema>;
+export type InsertSalonSite = z.infer<typeof insertSalonSiteSchema>;
+export type InsertSalonPage = z.infer<typeof insertSalonPageSchema>;

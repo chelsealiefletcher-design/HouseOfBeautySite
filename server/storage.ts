@@ -5,6 +5,8 @@ import {
   bookings,
   customers,
   staffMembers,
+  salonSites,
+  salonPages,
   type User,
   type UpsertUser,
   type Salon,
@@ -17,6 +19,10 @@ import {
   type InsertCustomer,
   type StaffMember,
   type InsertStaffMember,
+  type SalonSite,
+  type InsertSalonSite,
+  type SalonPage,
+  type InsertSalonPage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, count, sum, gte, lte, sql } from "drizzle-orm";
@@ -41,7 +47,7 @@ export interface IStorage {
   deleteService(id: string): Promise<void>;
   
   // Booking operations
-  createBooking(booking: InsertBooking): Promise<Booking>;
+  createBooking(booking: InsertBooking & { salonId: string }): Promise<Booking>;
   getBookingsBySalon(salonId: string): Promise<Booking[]>;
   getAllBookings(): Promise<Booking[]>;
   getBookingById(id: string): Promise<Booking | undefined>;
@@ -52,7 +58,7 @@ export interface IStorage {
   getBookingsByStatus(salonId: string, status: string): Promise<Booking[]>;
   
   // Customer operations
-  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer>;
   getCustomersBySalon(salonId: string): Promise<Customer[]>;
   getCustomerByEmail(email: string, salonId: string): Promise<Customer | undefined>;
   
@@ -60,6 +66,21 @@ export interface IStorage {
   createStaffMember(staffMember: InsertStaffMember): Promise<StaffMember>;
   getStaffBySalon(salonId: string): Promise<StaffMember[]>;
   updateStaffMember(id: string, updates: Partial<InsertStaffMember>): Promise<StaffMember>;
+  
+  // Salon Site operations
+  createSalonSite(salonId: string, salonSite: InsertSalonSite): Promise<SalonSite>;
+  getSalonSiteBySalonId(salonId: string): Promise<SalonSite | undefined>;
+  updateSalonSite(salonId: string, updates: Partial<InsertSalonSite>): Promise<SalonSite>;
+  deleteSalonSite(salonId: string): Promise<void>;
+  
+  // Salon Page operations
+  createSalonPage(salonId: string, salonPage: InsertSalonPage): Promise<SalonPage>;
+  getSalonPagesBySalonId(salonId: string): Promise<SalonPage[]>;
+  getSalonPageById(salonId: string, id: string): Promise<SalonPage | undefined>;
+  getSalonPageBySlug(salonId: string, slug: string): Promise<SalonPage | undefined>;
+  getPublishedSalonPageBySlug(salonId: string, slug: string): Promise<SalonPage | undefined>;
+  updateSalonPage(salonId: string, id: string, updates: Partial<InsertSalonPage>): Promise<SalonPage>;
+  deleteSalonPage(salonId: string, id: string): Promise<void>;
   
   // Analytics
   getPlatformStats(): Promise<{
@@ -164,8 +185,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Booking operations
-  async createBooking(booking: InsertBooking): Promise<Booking> {
-    const [newBooking] = await db.insert(bookings).values(booking).returning();
+  async createBooking(booking: InsertBooking & { salonId: string }): Promise<Booking> {
+    const [newBooking] = await db.insert(bookings).values([booking]).returning();
     return newBooking;
   }
 
@@ -263,8 +284,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Customer operations
-  async createCustomer(customer: InsertCustomer): Promise<Customer> {
-    const [newCustomer] = await db.insert(customers).values(customer).returning();
+  async createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer> {
+    const [newCustomer] = await db.insert(customers).values([customer]).returning();
     return newCustomer;
   }
 
@@ -305,6 +326,89 @@ export class DatabaseStorage implements IStorage {
       .where(eq(staffMembers.id, id))
       .returning();
     return updatedStaffMember;
+  }
+
+  // Salon Site operations
+  async createSalonSite(salonId: string, salonSite: InsertSalonSite): Promise<SalonSite> {
+    const [newSalonSite] = await db.insert(salonSites).values({ ...salonSite, salonId }).returning();
+    return newSalonSite;
+  }
+
+  async getSalonSiteBySalonId(salonId: string): Promise<SalonSite | undefined> {
+    const [salonSite] = await db.select().from(salonSites).where(eq(salonSites.salonId, salonId));
+    return salonSite;
+  }
+
+  async updateSalonSite(salonId: string, updates: Partial<InsertSalonSite>): Promise<SalonSite> {
+    const [updatedSalonSite] = await db
+      .update(salonSites)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(salonSites.salonId, salonId))
+      .returning();
+    return updatedSalonSite;
+  }
+
+  async deleteSalonSite(salonId: string): Promise<void> {
+    await db.delete(salonSites).where(eq(salonSites.salonId, salonId));
+  }
+
+  // Salon Page operations
+  async createSalonPage(salonId: string, salonPage: InsertSalonPage): Promise<SalonPage> {
+    const [newSalonPage] = await db.insert(salonPages).values({ ...salonPage, salonId }).returning();
+    return newSalonPage;
+  }
+
+  async getSalonPagesBySalonId(salonId: string): Promise<SalonPage[]> {
+    return await db
+      .select()
+      .from(salonPages)
+      .where(eq(salonPages.salonId, salonId))
+      .orderBy(desc(salonPages.createdAt));
+  }
+
+  async getSalonPageById(salonId: string, id: string): Promise<SalonPage | undefined> {
+    const [salonPage] = await db
+      .select()
+      .from(salonPages)
+      .where(and(eq(salonPages.salonId, salonId), eq(salonPages.id, id)));
+    return salonPage;
+  }
+
+  async getSalonPageBySlug(salonId: string, slug: string): Promise<SalonPage | undefined> {
+    const [salonPage] = await db
+      .select()
+      .from(salonPages)
+      .where(and(eq(salonPages.salonId, salonId), eq(salonPages.slug, slug)));
+    return salonPage;
+  }
+
+  async getPublishedSalonPageBySlug(salonId: string, slug: string): Promise<SalonPage | undefined> {
+    const [salonPage] = await db
+      .select()
+      .from(salonPages)
+      .where(
+        and(
+          eq(salonPages.salonId, salonId),
+          eq(salonPages.slug, slug),
+          eq(salonPages.isPublished, true)
+        )
+      );
+    return salonPage;
+  }
+
+  async updateSalonPage(salonId: string, id: string, updates: Partial<InsertSalonPage>): Promise<SalonPage> {
+    const [updatedSalonPage] = await db
+      .update(salonPages)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(eq(salonPages.salonId, salonId), eq(salonPages.id, id)))
+      .returning();
+    return updatedSalonPage;
+  }
+
+  async deleteSalonPage(salonId: string, id: string): Promise<void> {
+    await db
+      .delete(salonPages)
+      .where(and(eq(salonPages.salonId, salonId), eq(salonPages.id, id)));
   }
 
   // Analytics
