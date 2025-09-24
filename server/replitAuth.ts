@@ -8,8 +8,9 @@ import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 import { users } from "@shared/schema";
+import { developmentAuthBypass, setupDevelopmentAuth, isDevelopment } from "./devAuth";
 
-if (!process.env.REPLIT_DOMAINS) {
+if (!process.env.REPLIT_DOMAINS && !isDevelopment()) {
   throw new Error("Environment variable REPLIT_DOMAINS not provided");
 }
 
@@ -39,7 +40,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: !isDevelopment(), // Allow non-secure cookies in development
       maxAge: sessionTtl,
     },
   });
@@ -74,6 +75,12 @@ export async function setupAuth(app: Express) {
   app.use(getSession());
   app.use(passport.initialize());
   app.use(passport.session());
+
+  // Setup development authentication bypass if in development mode
+  if (isDevelopment()) {
+    app.use(developmentAuthBypass);
+    setupDevelopmentAuth(app);
+  }
 
   const config = await getOidcConfig();
 
@@ -133,7 +140,12 @@ export async function setupAuth(app: Express) {
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  // In development mode, check if we have a dev user bypass
+  if (isDevelopment() && req.user && req.isAuthenticated && req.isAuthenticated()) {
+    return next();
+  }
+
+  if (!req.isAuthenticated() || !user?.expires_at) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 

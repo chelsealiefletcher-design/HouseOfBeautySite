@@ -6,6 +6,7 @@ import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCust
 import { z } from "zod";
 import { mockStripe } from "./services/mock-stripe";
 import { mockSendGrid } from "./services/mock-sendgrid";
+import { isDevelopment } from "./devAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -428,6 +429,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch email logs" });
     }
   });
+
+  // Payment success simulation endpoints (development only)
+  if (isDevelopment()) {
+    app.post('/api/dev/simulate-payment-success', async (req, res) => {
+      try {
+        const { paymentIntentId, bookingId } = req.body;
+        
+        if (!paymentIntentId && !bookingId) {
+          return res.status(400).json({ message: "Either paymentIntentId or bookingId is required" });
+        }
+        
+        // Simulate payment success
+        if (paymentIntentId) {
+          const success = await mockStripe.simulatePaymentSuccess(paymentIntentId);
+          if (!success) {
+            return res.status(404).json({ message: "Payment intent not found" });
+          }
+        }
+        
+        // Update booking status if bookingId provided
+        if (bookingId) {
+          const booking = await storage.getBookingById(bookingId);
+          if (booking) {
+            await storage.updateBooking(bookingId, { 
+              status: 'confirmed'
+            });
+          }
+        }
+        
+        res.json({ message: "Payment success simulated successfully" });
+      } catch (error) {
+        console.error("Error simulating payment success:", error);
+        res.status(500).json({ message: "Failed to simulate payment success" });
+      }
+    });
+    
+    app.post('/api/dev/webhook/stripe', async (req, res) => {
+      try {
+        const { type, data } = req.body;
+        
+        if (type === 'payment_intent.succeeded') {
+          const paymentIntentId = data.object.id;
+          
+          // Find booking by payment intent ID and mark as confirmed
+          const bookings = await storage.getAllBookings(); // Get all bookings for dev
+          const booking = bookings.find(b => b.paymentIntentId === paymentIntentId);
+          
+          if (booking) {
+            await storage.updateBooking(booking.id, { 
+              status: 'confirmed'
+            });
+          }
+        }
+        
+        res.json({ received: true });
+      } catch (error) {
+        console.error("Error processing webhook:", error);
+        res.status(500).json({ message: "Webhook processing failed" });
+      }
+    });
+  }
 
   const httpServer = createServer(app);
   return httpServer;

@@ -16,14 +16,27 @@ export default function Landing() {
             The complete multi-salon management platform for beauty and wellness businesses.
             Manage bookings, staff, customers, and finances all in one place.
           </p>
-          <Button 
-            size="lg" 
-            className="px-8"
-            onClick={() => window.location.href = '/api/login'}
-            data-testid="button-login"
-          >
-            Get Started
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Button 
+              size="lg" 
+              className="px-8"
+              onClick={() => window.location.href = '/api/login'}
+              data-testid="button-login"
+            >
+              Get Started
+            </Button>
+            {import.meta.env.DEV && (
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="px-8"
+                onClick={() => window.location.href = '/dev-login'}
+                data-testid="button-dev-login"
+              >
+                Development Login
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">

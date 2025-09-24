@@ -12,6 +12,7 @@ import Landing from "@/pages/landing";
 import AdminDashboard from "@/pages/admin-dashboard";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
+import DevLogin from "@/pages/dev-login";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -29,8 +30,18 @@ function Router() {
 
   return (
     <Switch>
+      {/* Development login route - always available in development */}
+      {import.meta.env.DEV && (
+        <Route path="/dev-login" component={DevLogin} />
+      )}
+      
       {!isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/" component={Landing} />
+          {import.meta.env.DEV && (
+            <Route path="/dev" component={DevLogin} />
+          )}
+        </>
       ) : (
         <>
           {user?.role === 'super_admin' ? (

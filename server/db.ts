@@ -11,5 +11,20 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Improved pool configuration for Neon serverless
+export const pool = new Pool({ 
+  connectionString: process.env.DATABASE_URL,
+  max: 20,
+  connectionTimeoutMillis: 10000,
+  idleTimeoutMillis: 30000,
+  maxUses: 7500,
+  allowExitOnIdle: true
+});
+
+// Handle pool errors gracefully
+pool.on('error', (err) => {
+  console.log('Database pool error:', err.message);
+  // Don't exit the process - let the pool handle reconnection
+});
+
 export const db = drizzle({ client: pool, schema });

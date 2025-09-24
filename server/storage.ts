@@ -43,6 +43,7 @@ export interface IStorage {
   // Booking operations
   createBooking(booking: InsertBooking): Promise<Booking>;
   getBookingsBySalon(salonId: string): Promise<Booking[]>;
+  getAllBookings(): Promise<Booking[]>;
   getBookingById(id: string): Promise<Booking | undefined>;
   updateBooking(id: string, updates: Partial<InsertBooking>): Promise<Booking>;
   
@@ -163,6 +164,13 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(bookings)
       .where(eq(bookings.salonId, salonId))
+      .orderBy(desc(bookings.appointmentDate));
+  }
+
+  async getAllBookings(): Promise<Booking[]> {
+    return await db
+      .select()
+      .from(bookings)
       .orderBy(desc(bookings.appointmentDate));
   }
 
