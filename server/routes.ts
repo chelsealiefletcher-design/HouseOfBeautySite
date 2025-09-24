@@ -221,6 +221,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put('/api/salons/:salonId/bookings/:bookingId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const booking = await storage.getBookingById(req.params.bookingId);
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+
+      const updates = insertBookingSchema.partial().parse(req.body);
+      const updatedBooking = await storage.updateBooking(req.params.bookingId, updates);
+      
+      res.json(updatedBooking);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error updating booking:", error);
+      res.status(500).json({ message: "Failed to update booking" });
+    }
+  });
+
   // Customers routes
   app.get('/api/salons/:salonId/customers', isAuthenticated, async (req: any, res) => {
     try {
@@ -282,6 +313,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching salon stats:", error);
       res.status(500).json({ message: "Failed to fetch salon stats" });
+    }
+  });
+
+  // Dashboard stats
+  app.get('/api/salons/:salonId/dashboard-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check access permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stats = await storage.getDashboardStats(req.params.salonId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // Enhanced booking routes
+  app.get('/api/salons/:salonId/bookings/today', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const bookings = await storage.getTodaysBookings(req.params.salonId);
+      res.json(bookings);
+    } catch (error) {
+      console.error("Error fetching today's bookings:", error);
+      res.status(500).json({ message: "Failed to fetch today's bookings" });
+    }
+  });
+
+  app.get('/api/salons/:salonId/bookings/upcoming', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const days = parseInt(req.query.days as string) || 7;
+      const bookings = await storage.getUpcomingBookings(req.params.salonId, days);
+      res.json(bookings);
+    } catch (error) {
+      console.error("Error fetching upcoming bookings:", error);
+      res.status(500).json({ message: "Failed to fetch upcoming bookings" });
+    }
+  });
+
+  app.get('/api/salons/:salonId/bookings/status/:status', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const bookings = await storage.getBookingsByStatus(req.params.salonId, req.params.status);
+      res.json(bookings);
+    } catch (error) {
+      console.error("Error fetching bookings by status:", error);
+      res.status(500).json({ message: "Failed to fetch bookings by status" });
+    }
+  });
+
+  // Staff routes
+  app.get('/api/salons/:salonId/staff', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const staff = await storage.getStaffBySalon(req.params.salonId);
+      res.json(staff);
+    } catch (error) {
+      console.error("Error fetching staff:", error);
+      res.status(500).json({ message: "Failed to fetch staff" });
     }
   });
 

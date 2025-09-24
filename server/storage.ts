@@ -19,7 +19,7 @@ import {
   type InsertStaffMember,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, count, sum } from "drizzle-orm";
+import { eq, and, desc, count, sum, gte, lte, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
@@ -46,6 +46,10 @@ export interface IStorage {
   getAllBookings(): Promise<Booking[]>;
   getBookingById(id: string): Promise<Booking | undefined>;
   updateBooking(id: string, updates: Partial<InsertBooking>): Promise<Booking>;
+  getTodaysBookings(salonId: string): Promise<Booking[]>;
+  getUpcomingBookings(salonId: string, days?: number): Promise<Booking[]>;
+  getBookingsByDateRange(salonId: string, startDate: Date, endDate: Date): Promise<Booking[]>;
+  getBookingsByStatus(salonId: string, status: string): Promise<Booking[]>;
   
   // Customer operations
   createCustomer(customer: InsertCustomer): Promise<Customer>;
@@ -68,6 +72,12 @@ export interface IStorage {
     totalBookings: number;
     totalRevenue: number;
     totalCustomers: number;
+  }>;
+  getDashboardStats(salonId: string): Promise<{
+    todaysBookings: number;
+    weeklyRevenue: number;
+    totalCustomers: number;
+    totalStaff: number;
   }>;
 }
 
@@ -188,6 +198,70 @@ export class DatabaseStorage implements IStorage {
     return updatedBooking;
   }
 
+  async getTodaysBookings(salonId: string): Promise<Booking[]> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    return await db
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          gte(bookings.appointmentDate, today),
+          lte(bookings.appointmentDate, tomorrow)
+        )
+      )
+      .orderBy(bookings.appointmentDate);
+  }
+
+  async getUpcomingBookings(salonId: string, days: number = 7): Promise<Booking[]> {
+    const now = new Date();
+    const future = new Date();
+    future.setDate(future.getDate() + days);
+    
+    return await db
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          gte(bookings.appointmentDate, now),
+          lte(bookings.appointmentDate, future)
+        )
+      )
+      .orderBy(bookings.appointmentDate);
+  }
+
+  async getBookingsByDateRange(salonId: string, startDate: Date, endDate: Date): Promise<Booking[]> {
+    return await db
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          gte(bookings.appointmentDate, startDate),
+          lte(bookings.appointmentDate, endDate)
+        )
+      )
+      .orderBy(bookings.appointmentDate);
+  }
+
+  async getBookingsByStatus(salonId: string, status: string): Promise<Booking[]> {
+    return await db
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          eq(bookings.status, status as any)
+        )
+      )
+      .orderBy(desc(bookings.appointmentDate));
+  }
+
   // Customer operations
   async createCustomer(customer: InsertCustomer): Promise<Customer> {
     const [newCustomer] = await db.insert(customers).values(customer).returning();
@@ -285,6 +359,64 @@ export class DatabaseStorage implements IStorage {
       totalBookings: bookingCount.count,
       totalRevenue: Number(revenueResult.total) || 0,
       totalCustomers: customerCount.count,
+    };
+  }
+
+  async getDashboardStats(salonId: string): Promise<{
+    todaysBookings: number;
+    weeklyRevenue: number;
+    totalCustomers: number;
+    totalStaff: number;
+  }> {
+    // Today's bookings count
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const [todaysBookingCount] = await db
+      .select({ count: count() })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          gte(bookings.appointmentDate, today),
+          lte(bookings.appointmentDate, tomorrow)
+        )
+      );
+    
+    // Weekly revenue
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    
+    const [weeklyRevenueResult] = await db
+      .select({ total: sum(bookings.totalPrice) })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          gte(bookings.appointmentDate, weekAgo),
+          eq(bookings.status, "completed")
+        )
+      );
+    
+    // Total customers
+    const [customerCount] = await db
+      .select({ count: count() })
+      .from(customers)
+      .where(eq(customers.salonId, salonId));
+    
+    // Total staff
+    const [staffCount] = await db
+      .select({ count: count() })
+      .from(staffMembers)
+      .where(and(eq(staffMembers.salonId, salonId), eq(staffMembers.isActive, true)));
+    
+    return {
+      todaysBookings: todaysBookingCount.count,
+      weeklyRevenue: Number(weeklyRevenueResult.total) || 0,
+      totalCustomers: customerCount.count,
+      totalStaff: staffCount.count,
     };
   }
 }
