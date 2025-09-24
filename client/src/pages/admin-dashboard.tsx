@@ -4,15 +4,23 @@ import { StatsCards } from "@/components/admin/stats-cards";
 import { RecentSalons } from "@/components/admin/recent-salons";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
 import { useState } from "react";
+import type { Salon } from "@shared/schema";
+
+interface PlatformStats {
+  totalSalons: number;
+  totalUsers: number;
+  totalBookings: number;
+  monthlyRevenue: number;
+}
 
 export default function AdminDashboard() {
   const [showOnboarding, setShowOnboarding] = useState(false);
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery<PlatformStats>({
     queryKey: ["/api/platform/stats"],
   });
 
-  const { data: salons, isLoading: salonsLoading } = useQuery({
+  const { data: salons, isLoading: salonsLoading } = useQuery<Salon[]>({
     queryKey: ["/api/salons"],
   });
 

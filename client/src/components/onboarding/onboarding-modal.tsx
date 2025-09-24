@@ -17,6 +17,13 @@ import { insertSalonSchema } from "@shared/schema";
 
 const onboardingSchema = insertSalonSchema.extend({
   services: z.array(z.string()).min(1, "Please select at least one service"),
+  // Override nullable fields to be required strings for the form
+  phone: z.string().optional(),
+  address: z.string().optional(), 
+  description: z.string().optional(),
+  subscriptionFee: z.string().optional(),
+  primaryColor: z.string().default("#f97316"),
+  secondaryColor: z.string().default("#f3f4f6"),
 });
 
 type OnboardingFormData = z.infer<typeof onboardingSchema>;
@@ -176,6 +183,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                             type="tel" 
                             placeholder="+44 1234 567890" 
                             {...field}
+                            value={field.value || ""}
                             data-testid="input-salon-phone"
                           />
                         </FormControl>
@@ -220,6 +228,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                             placeholder="Enter full address" 
                             className="h-20 resize-none"
                             {...field}
+                            value={field.value || ""}
                             data-testid="input-salon-address"
                           />
                         </FormControl>
@@ -239,6 +248,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                             placeholder="Brief description of the salon" 
                             className="h-20 resize-none"
                             {...field}
+                            value={field.value || ""}
                             data-testid="input-salon-description"
                           />
                         </FormControl>
@@ -304,6 +314,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                             step="0.01" 
                             placeholder="89.00" 
                             {...field}
+                            value={field.value || ""}
                             data-testid="input-subscription-fee"
                           />
                         </FormControl>
@@ -326,6 +337,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                             step="0.01" 
                             placeholder="5.00" 
                             {...field}
+                            value={field.value || ""}
                             data-testid="input-commission-rate"
                           />
                         </FormControl>
@@ -393,12 +405,14 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                               <Input 
                                 type="color" 
                                 {...field} 
+                                value={field.value || "#f97316"}
                                 className="w-16 h-10 p-1"
                                 data-testid="input-primary-color"
                               />
                               <Input 
                                 type="text" 
                                 {...field} 
+                                value={field.value || "#f97316"}
                                 placeholder="#f97316"
                                 data-testid="input-primary-color-text"
                               />
@@ -417,7 +431,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                       <div className="space-y-2">
                         <div 
                           className="w-full h-8 rounded text-white flex items-center justify-center text-sm font-medium"
-                          style={{ backgroundColor: form.watch("primaryColor") }}
+                          style={{ backgroundColor: form.watch("primaryColor") || "#f97316" }}
                         >
                           {form.watch("name") || "Salon Name"}
                         </div>
