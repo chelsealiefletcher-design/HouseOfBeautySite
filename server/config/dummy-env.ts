@@ -13,6 +13,9 @@ export const dummyEnvVars = {
   // Google Analytics dummy measurement ID
   VITE_GA_MEASUREMENT_ID: 'G-DUMMY12345',
   
+  // Session secret for authentication - rotated for security
+  SESSION_SECRET: '7ac05d2339f162af6181c4c27d89b0074ae7a334a6e3644fed05087db3c2dac5',
+  
   // Development-specific values
   NODE_ENV: 'development',
   APP_ENV: 'development'

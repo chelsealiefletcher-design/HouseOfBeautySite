@@ -4,3 +4,24 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Security: Cookie files and session data
+cookies.txt
+*_cookies.txt
+*.cookies
+session_cookies.*
+
+# Security: Environment and secret files
+.env
+.env.local
+.env.production
+.env.development
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Security: Auth and token files  
+*.token
+auth_*.json
+credentials.json
