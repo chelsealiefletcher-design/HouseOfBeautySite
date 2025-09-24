@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema } from "@shared/schema";
 import { z } from "zod";
-import { mockStripe } from "./services/mock-stripe";
-import { mockSendGrid } from "./services/mock-sendgrid";
+import { stripeService } from "./services/stripe-service";
+import { sendGridService } from "./services/sendgrid-service";
 import { isDevelopment } from "./devAuth";
 import { invalidatePublicSalonCache } from "./publicRoutes";
 import { 
@@ -478,7 +478,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currency: z.string().optional()
       }).parse(req.body);
 
-      const paymentIntent = await mockStripe.createPaymentIntent({ amount, currency });
+      const paymentIntent = await stripeService.createPaymentIntent({ amount, currency });
       res.json(paymentIntent);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -501,7 +501,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Simulate payment success
-      const success = await mockStripe.simulatePaymentSuccess(paymentIntentId);
+      const success = await stripeService.simulatePaymentSuccess(paymentIntentId);
       if (success) {
         // Update booking with payment intent and confirm status
         const updatedBooking = await storage.updateBooking(req.params.bookingId, {
@@ -528,7 +528,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: z.string().optional()
       }).parse(req.body);
 
-      const customer = await mockStripe.createCustomer({ email, name });
+      const customer = await stripeService.createCustomer({ email, name });
       res.json(customer);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -551,7 +551,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalPrice: z.number()
       }).parse(req.body);
 
-      const success = await mockSendGrid.sendBookingConfirmation(emailData);
+      const success = await sendGridService.sendBookingConfirmation(emailData);
       res.json({ success, message: "Booking confirmation email sent" });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -572,7 +572,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         appointmentTime: z.string()
       }).parse(req.body);
 
-      const success = await mockSendGrid.sendAppointmentReminder(emailData);
+      const success = await sendGridService.sendAppointmentReminder(emailData);
       res.json({ success, message: "Appointment reminder email sent" });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -593,7 +593,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         html: z.string().optional()
       }).parse(req.body);
 
-      const success = await mockSendGrid.sendEmail(emailData);
+      const success = await sendGridService.sendEmail(emailData);
       res.json({ success, message: "Email sent successfully" });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -607,7 +607,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email logs for testing/debugging
   app.get('/api/emails/logs', async (req, res) => {
     try {
-      const logs = mockSendGrid.getEmailLogs(50);
+      const logs = sendGridService.getEmailLogs(50);
       res.json(logs);
     } catch (error) {
       console.error("Error fetching email logs:", error);
@@ -627,7 +627,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Simulate payment success
         if (paymentIntentId) {
-          const success = await mockStripe.simulatePaymentSuccess(paymentIntentId);
+          const success = await stripeService.simulatePaymentSuccess(paymentIntentId);
           if (!success) {
             return res.status(404).json({ message: "Payment intent not found" });
           }

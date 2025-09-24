@@ -3,7 +3,7 @@ import { registerRoutes } from "./routes";
 import { publicRoutes } from "./publicRoutes";
 import { RESERVED_PATHS } from "./middleware/siteResolver";
 import { setupVite, serveStatic, log } from "./vite";
-import { setupDummyEnv } from "./config/dummy-env";
+import { environmentConfig } from "./config/environment";
 import { compressionMiddleware, securityHeaders } from "./middleware/performance";
 
 const app = express();
@@ -72,10 +72,8 @@ app.use((req, res, next) => {
 app.use('/', publicRoutes);
 
 (async () => {
-  // Setup dummy environment variables for development
-  if (process.env.NODE_ENV === 'development' || !process.env.NODE_ENV) {
-    setupDummyEnv();
-  }
+  // Environment configuration is now handled by the environment module
+  // No need for dummy environment setup - proper configuration with graceful degradation
 
   const server = await registerRoutes(app);
 
@@ -100,7 +98,7 @@ app.use('/', publicRoutes);
   // Other ports are firewalled. Default to 5000 if not specified.
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
-  const port = parseInt(process.env.PORT || '5000', 10);
+  const port = environmentConfig.port;
   server.listen({
     port,
     host: "0.0.0.0",
