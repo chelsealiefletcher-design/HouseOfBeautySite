@@ -7,17 +7,17 @@ import type { PageData } from "@/components/templates/TemplateRegistry";
 function resolvePath(slug: string, pageType: "home" | "services" | "about" | "booking" | "custom", pageSlug?: string): string {
   switch (pageType) {
     case "home":
-      return `/site/${slug}`;
+      return `/api/public/site/${slug}`;
     case "services":
-      return `/site/${slug}/services`;
+      return `/api/public/site/${slug}/services`;
     case "about":
-      return `/site/${slug}/about`;
+      return `/api/public/site/${slug}/about`;
     case "booking":
-      return `/site/${slug}/booking`;
+      return `/api/public/site/${slug}/booking`;
     case "custom":
-      return `/site/${slug}/${pageSlug}`;
+      return `/api/public/site/${slug}/page/${pageSlug}`;
     default:
-      return `/site/${slug}`;
+      return `/api/public/site/${slug}`;
   }
 }
 
@@ -166,7 +166,7 @@ export function usePublicSalonData(slug: string, pageType: "home" | "services" |
       if (pageType !== "home") {
         queryClient.prefetchQuery({
           queryKey: ["public-salon", slug, "home"],
-          queryFn: () => fetchPublicSalonData(`/site/${slug}`),
+          queryFn: () => fetchPublicSalonData(`/api/public/site/${slug}`),
           staleTime: 5 * 60 * 1000,
         });
       }
@@ -174,7 +174,7 @@ export function usePublicSalonData(slug: string, pageType: "home" | "services" |
       if (pageType !== "services") {
         queryClient.prefetchQuery({
           queryKey: ["public-salon", slug, "services"],
-          queryFn: () => fetchPublicSalonData(`/site/${slug}/services`),
+          queryFn: () => fetchPublicSalonData(`/api/public/site/${slug}/services`),
           staleTime: 5 * 60 * 1000,
         });
       }
@@ -182,7 +182,7 @@ export function usePublicSalonData(slug: string, pageType: "home" | "services" |
       if (pageType !== "booking") {
         queryClient.prefetchQuery({
           queryKey: ["public-salon", slug, "booking"],
-          queryFn: () => fetchPublicSalonData(`/site/${slug}/booking`),
+          queryFn: () => fetchPublicSalonData(`/api/public/site/${slug}/booking`),
           staleTime: 2 * 60 * 1000,
         });
       }
@@ -218,7 +218,7 @@ export function useCreatePublicBooking(slug: string) {
   
   const mutation = useMutation({
     mutationFn: async (bookingData: any) => {
-      return apiRequest(`/site/${slug}/booking`, {
+      return apiRequest(`/api/public/site/${slug}/booking`, {
         method: "POST",
         body: JSON.stringify(bookingData),
       });

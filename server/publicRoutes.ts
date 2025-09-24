@@ -155,7 +155,7 @@ const perSalonBookingRateLimit = createBookingRateLimit(5 * 60 * 1000, 3); // 3 
 
 // Apply comprehensive middleware to all public site routes
 // SECURITY NOTE: securityHeaders is applied globally in server/index.ts - removed from here to avoid duplication
-router.use('/site/:slug*', 
+router.use('/api/public/site/:slug*', 
   etagMiddleware,
   performanceMiddleware,
   publicRateLimit, 
@@ -224,10 +224,10 @@ function generateHTMLPage(seoData: any, salon: any, pageData: any = {}): string 
 }
 
 /**
- * GET /site/:slug.html - HTML version for SEO crawlers
+ * GET /api/public/site/:slug.html - HTML version for SEO crawlers
  * Returns HTML with injected meta tags for search engine optimization
  */
-router.get('/site/:slug.html', async (req: SiteRequest, res) => {
+router.get('/api/public/site/:slug.html', async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
@@ -375,10 +375,10 @@ async function buildBasePageData(salonId: string, salon: any, seoData: any, req?
 }
 
 /**
- * GET /site/:slug - Main salon website
+ * GET /api/public/site/:slug - Main salon website
  * Returns salon information and site configuration for the homepage
  */
-router.get('/site/:slug', async (req: SiteRequest, res) => {
+router.get('/api/public/site/:slug', async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
@@ -389,7 +389,7 @@ router.get('/site/:slug', async (req: SiteRequest, res) => {
     
     if (isCrawler) {
       // Redirect crawlers to HTML version
-      return res.redirect(301, `/site/${salon.slug}.html`);
+      return res.redirect(301, `/api/public/site/${salon.slug}.html`);
     }
 
     // Get base page data
@@ -421,10 +421,10 @@ router.get('/site/:slug', async (req: SiteRequest, res) => {
 });
 
 /**
- * GET /site/:slug/services - Services page
+ * GET /api/public/site/:slug/services - Services page
  * Returns all active services offered by the salon
  */
-router.get('/site/:slug/services', async (req: SiteRequest, res) => {
+router.get('/api/public/site/:slug/services', async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
@@ -489,10 +489,10 @@ router.get('/site/:slug/services', async (req: SiteRequest, res) => {
 });
 
 /**
- * GET /site/:slug/about - About page
+ * GET /api/public/site/:slug/about - About page
  * Returns salon information and about page content
  */
-router.get('/site/:slug/about', async (req: SiteRequest, res) => {
+router.get('/api/public/site/:slug/about', async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
@@ -530,10 +530,10 @@ router.get('/site/:slug/about', async (req: SiteRequest, res) => {
 });
 
 /**
- * GET /site/:slug/booking - Booking page
+ * GET /api/public/site/:slug/booking - Booking page
  * Returns services and available slots for booking
  */
-router.get('/site/:slug/booking', async (req: SiteRequest, res) => {
+router.get('/api/public/site/:slug/booking', async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
@@ -587,11 +587,11 @@ router.get('/site/:slug/booking', async (req: SiteRequest, res) => {
 });
 
 /**
- * POST /site/:slug/booking - Create secure booking with conflict checking
+ * POST /api/public/site/:slug/booking - Create secure booking with conflict checking
  * Creates a new booking for the salon with comprehensive security validation
  * and conflict checking to prevent double bookings
  */
-router.post('/site/:slug/booking', bookingRateLimit, perSalonBookingRateLimit, async (req: SiteRequest, res) => {
+router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingRateLimit, async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
@@ -743,10 +743,10 @@ router.post('/site/:slug/booking', bookingRateLimit, perSalonBookingRateLimit, a
 });
 
 /**
- * GET /site/:slug/page/:pageSlug - Custom page content
+ * GET /api/public/site/:slug/page/:pageSlug - Custom page content
  * Returns content for custom salon pages
  */
-router.get('/site/:slug/page/:pageSlug', async (req: SiteRequest, res) => {
+router.get('/api/public/site/:slug/page/:pageSlug', async (req: SiteRequest, res) => {
   try {
     const salon = req.salon!;
     const salonId = req.salonId!;
