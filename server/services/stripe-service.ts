@@ -88,13 +88,27 @@ class RealStripeService {
 
   async retrieveSubscription(subscriptionId: string): Promise<MockSubscription | null> {
     try {
-      const subscription = await this.stripe.subscriptions.retrieve(subscriptionId);
+      const subscription = await this.stripe.subscriptions.retrieve(subscriptionId, {
+        expand: ['items.data.price']
+      });
       console.log(`[STRIPE] Retrieved real subscription: ${subscriptionId}`);
       
       return {
         id: subscription.id,
         customer: subscription.customer,
-        status: subscription.status
+        status: subscription.status,
+        current_period_end: subscription.current_period_end,
+        items: {
+          data: subscription.items.data.map((item: any) => ({
+            price: {
+              id: item.price.id,
+              currency: item.price.currency,
+              recurring: {
+                interval: item.price.recurring?.interval
+              }
+            }
+          }))
+        }
       };
     } catch (error) {
       console.error('[STRIPE] Error retrieving subscription:', error);

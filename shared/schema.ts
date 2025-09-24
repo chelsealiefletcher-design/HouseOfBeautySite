@@ -34,6 +34,8 @@ export const paymentModelEnum = pgEnum("payment_model", ["subscription", "commis
 export const salonStatusEnum = pgEnum("salon_status", ["active", "pending", "suspended"]);
 export const bookingStatusEnum = pgEnum("booking_status", ["confirmed", "pending", "cancelled", "completed"]);
 export const pageTypeEnum = pgEnum("page_type", ["home", "services", "about", "booking", "custom"]);
+export const planTierEnum = pgEnum("plan_tier", ["basic", "professional", "enterprise"]);
+export const billingIntervalEnum = pgEnum("billing_interval", ["monthly", "annually"]);
 
 // User storage table (required for Replit Auth) 
 export const users = pgTable("users", {
@@ -183,6 +185,29 @@ export const salonPages = pgTable("salon_pages", {
   uniqueIndex("salon_pages_salon_slug_unique").on(table.salonId, table.slug),
   // Performance index for public queries
   index("salon_pages_salon_published_idx").on(table.salonId, table.isPublished),
+]);
+
+// Subscription Plans table - defines the pricing tiers and features
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  tier: planTierEnum("tier").notNull().unique(),
+  description: text("description").notNull(),
+  monthlyPrice: decimal("monthly_price", { precision: 10, scale: 2 }).notNull(),
+  annualPrice: decimal("annual_price", { precision: 10, scale: 2 }).notNull(),
+  stripePriceIdMonthly: varchar("stripe_price_id_monthly"),
+  stripePriceIdAnnual: varchar("stripe_price_id_annual"),
+  maxStaffMembers: integer("max_staff_members"), // null means unlimited
+  features: jsonb("features").notNull(), // array of features as JSON
+  isActive: boolean("is_active").default(true),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Performance index for active plans lookup
+  index("subscription_plans_active_idx").on(table.isActive, table.sortOrder),
+  // Index for tier-based queries
+  index("subscription_plans_tier_idx").on(table.tier),
 ]);
 
 // Relations
@@ -337,6 +362,12 @@ export const insertSalonPageSchema = createInsertSchema(salonPages).omit({
   updatedAt: true,
 });
 
+export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // SEO and Theme interfaces for SalonSite
 export const seoSchema = z.object({
   title: z.string().optional(),
@@ -413,6 +444,7 @@ export type Customer = typeof customers.$inferSelect;
 export type StaffMember = typeof staffMembers.$inferSelect;
 export type SalonSite = typeof salonSites.$inferSelect;
 export type SalonPage = typeof salonPages.$inferSelect;
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
 
 // Insert types
 export type UpsertUser = z.infer<typeof insertUserSchema>;
@@ -424,6 +456,7 @@ export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type InsertStaffMember = z.infer<typeof insertStaffMemberSchema>;
 export type InsertSalonSite = z.infer<typeof insertSalonSiteSchema>;
 export type InsertSalonPage = z.infer<typeof insertSalonPageSchema>;
+export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
 export type PublicBooking = z.infer<typeof publicBookingSchema>;
 
 // SEO and Theme types

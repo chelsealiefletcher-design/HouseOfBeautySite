@@ -6,12 +6,14 @@ import {
   staffMembers, 
   customers, 
   bookings,
+  subscriptionPlans,
   type InsertUser,
   type InsertSalon,
   type InsertService,
   type InsertStaffMember,
   type InsertCustomer,
-  type InsertBooking
+  type InsertBooking,
+  type InsertSubscriptionPlan
 } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -38,6 +40,7 @@ export async function seedDatabase() {
     await db.delete(services);
     await db.delete(salons);
     await db.delete(users);
+    await db.delete(subscriptionPlans);
 
     // 1. Create Super Admin User
     console.log("Creating super admin user...");
@@ -469,7 +472,6 @@ export async function seedDatabase() {
         // Create customer record
         const customer: InsertCustomer = {
           userId: createdCustomerUser.id,
-          salonId: salon.id,
           firstName: customerInfo.firstName,
           lastName: customerInfo.lastName,
           email: uniqueEmail,
@@ -558,6 +560,88 @@ export async function seedDatabase() {
       await db.insert(bookings).values(booking);
     }
 
+    // 7. Create Subscription Plans
+    console.log("Creating subscription plans...");
+    
+    const subscriptionPlansData: InsertSubscriptionPlan[] = [
+      {
+        name: "Basic",
+        tier: "basic",
+        description: "Perfect for small salons getting started",
+        monthlyPrice: "29.00",
+        annualPrice: "290.00",
+        stripePriceIdMonthly: "price_basic_monthly_gbp", // In production, use real Stripe price IDs
+        stripePriceIdAnnual: "price_basic_annual_gbp",   // In production, use real Stripe price IDs
+        maxStaffMembers: 3,
+        features: [
+          "Up to 3 staff members",
+          "Basic booking system", 
+          "Customer management",
+          "Email notifications",
+          "Standard support",
+          "Mobile app access",
+          "Basic analytics"
+        ],
+        isActive: true,
+        sortOrder: 1
+      },
+      {
+        name: "Professional",
+        tier: "professional",
+        description: "Everything you need to scale your business",
+        monthlyPrice: "79.00",
+        annualPrice: "790.00",
+        stripePriceIdMonthly: "price_professional_monthly_gbp", // In production, use real Stripe price IDs
+        stripePriceIdAnnual: "price_professional_annual_gbp",   // In production, use real Stripe price IDs
+        maxStaffMembers: 10,
+        features: [
+          "Up to 10 staff members",
+          "Advanced booking with calendar sync",
+          "Customer profiles and history",
+          "SMS & email notifications",
+          "Analytics dashboard",
+          "Priority support",
+          "Custom branding",
+          "Payment processing",
+          "Online booking widget",
+          "Staff scheduling",
+          "Customer loyalty program"
+        ],
+        isActive: true,
+        sortOrder: 2
+      },
+      {
+        name: "Enterprise",
+        tier: "enterprise",
+        description: "Advanced features for salon chains and large businesses",
+        monthlyPrice: "149.00",
+        annualPrice: "1490.00",
+        stripePriceIdMonthly: "price_enterprise_monthly_gbp", // In production, use real Stripe price IDs
+        stripePriceIdAnnual: "price_enterprise_annual_gbp",   // In production, use real Stripe price IDs
+        maxStaffMembers: null, // unlimited
+        features: [
+          "Unlimited staff members",
+          "Multi-location management",
+          "Advanced analytics and reporting",
+          "API access",
+          "White-label options",
+          "Dedicated account manager",
+          "Custom integrations",
+          "Advanced staff permissions",
+          "Bulk operations",
+          "Custom workflows",
+          "Priority phone support",
+          "99.9% uptime SLA"
+        ],
+        isActive: true,
+        sortOrder: 3
+      }
+    ];
+
+    for (const planData of subscriptionPlansData) {
+      await db.insert(subscriptionPlans).values(planData);
+    }
+
     console.log("✅ Database seeding completed successfully!");
     console.log(`Created:`);
     console.log(`- 1 Super Admin user`);
@@ -566,6 +650,7 @@ export async function seedDatabase() {
     console.log(`- ${allStaffMembers.length} Staff members`);
     console.log(`- ${createdCustomers.length} Customers`);
     console.log(`- ${numBookings} Bookings with various statuses`);
+    console.log(`- 3 Subscription plans (Basic, Professional, Enterprise)`);
 
   } catch (error) {
     console.error("❌ Error seeding database:", error);

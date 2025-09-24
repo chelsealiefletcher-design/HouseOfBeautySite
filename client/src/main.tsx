@@ -29,7 +29,6 @@ createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
       <App />
-      <Toaster />
     </ThemeProvider>
   </QueryClientProvider>
 );

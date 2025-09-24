@@ -13,6 +13,18 @@ export interface MockSubscription {
   id: string;
   customer: string;
   status: 'active' | 'inactive' | 'trialing' | 'past_due';
+  current_period_end?: number;
+  items?: {
+    data: Array<{
+      price: {
+        id: string;
+        currency: string;
+        recurring: {
+          interval: string;
+        };
+      };
+    }>;
+  };
   latest_invoice?: {
     payment_intent: {
       client_secret: string;
@@ -62,10 +74,27 @@ export class MockStripeService {
     const id = `sub_mock_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const clientSecret = `pi_mock_${Date.now()}_secret_mock`;
     
+    // Mock current period end (30 days from now for monthly, 365 for annual)
+    const now = Math.floor(Date.now() / 1000);
+    const isAnnual = params.items[0]?.price?.includes('annual') || params.items[0]?.price?.includes('year');
+    const periodEnd = now + (isAnnual ? 365 * 24 * 60 * 60 : 30 * 24 * 60 * 60);
+    
     const subscription: MockSubscription = {
       id,
       customer: params.customer,
       status: 'active',
+      current_period_end: periodEnd,
+      items: {
+        data: params.items.map(item => ({
+          price: {
+            id: item.price,
+            currency: 'gbp',
+            recurring: {
+              interval: isAnnual ? 'year' : 'month'
+            }
+          }
+        }))
+      },
       latest_invoice: {
         payment_intent: {
           client_secret: clientSecret
@@ -81,8 +110,32 @@ export class MockStripeService {
 
   async retrieveSubscription(subscriptionId: string): Promise<MockSubscription | null> {
     const subscription = this.subscriptions.get(subscriptionId);
-    console.log(`[MOCK STRIPE] Retrieved subscription: ${subscriptionId}`);
-    return subscription || null;
+    if (subscription) {
+      console.log(`[MOCK STRIPE] Retrieved subscription: ${subscriptionId}`);
+      return subscription;
+    }
+    
+    // If subscription not found in memory, create a mock one for testing
+    console.log(`[MOCK STRIPE] Subscription ${subscriptionId} not found, creating mock data`);
+    const mockSubscription: MockSubscription = {
+      id: subscriptionId,
+      customer: 'cus_mock_customer',
+      status: 'active',
+      current_period_end: Math.floor(Date.now() / 1000) + (30 * 24 * 60 * 60), // 30 days from now
+      items: {
+        data: [{
+          price: {
+            id: 'price_mock_professional_monthly',
+            currency: 'gbp',
+            recurring: {
+              interval: 'month'
+            }
+          }
+        }]
+      }
+    };
+    
+    return mockSubscription;
   }
 
   // Mock webhook for testing payment completion

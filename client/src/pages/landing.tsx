@@ -70,12 +70,12 @@ export default function Landing() {
                 variant="outline"
                 className="px-8 py-4 text-lg"
                 onClick={() => {
-                  trackEvent('click', 'cta', 'hero_book_demo');
-                  window.location.href = 'mailto:sales@beautyhub.com?subject=Demo Request&body=Hi, I would like to schedule a demo of BeautyHub for my salon. Please contact me to arrange a convenient time.';
+                  trackEvent('click', 'cta', 'hero_view_pricing');
+                  window.location.href = '/pricing';
                 }}
-                data-testid="button-book-demo"
+                data-testid="button-view-pricing"
               >
-                Book a Demo
+                View Pricing
               </Button>
             </div>
             
@@ -398,9 +398,22 @@ export default function Landing() {
               <h2 className="text-4xl font-bold text-foreground mb-6">
                 Simple, Transparent Pricing That Grows With You
               </h2>
-              <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
+              <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-6">
                 Choose the plan that fits your business size. All plans include 14-day free trial and can be cancelled anytime.
               </p>
+              <Button 
+                variant="outline" 
+                size="lg"
+                onClick={() => {
+                  trackEvent('click', 'landing', 'view_full_pricing');
+                  window.location.href = '/pricing';
+                }}
+                data-testid="button-view-full-pricing"
+                className="mb-8"
+              >
+                View Complete Pricing & Features
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </div>
             
             <div className="grid md:grid-cols-3 gap-8">

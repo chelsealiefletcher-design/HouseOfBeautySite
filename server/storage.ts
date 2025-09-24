@@ -7,6 +7,7 @@ import {
   staffMembers,
   salonSites,
   salonPages,
+  subscriptionPlans,
   type User,
   type UpsertUser,
   type Salon,
@@ -23,6 +24,8 @@ import {
   type InsertSalonSite,
   type SalonPage,
   type InsertSalonPage,
+  type SubscriptionPlan,
+  type InsertSubscriptionPlan,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, count, sum, gte, lte, sql } from "drizzle-orm";
@@ -30,6 +33,8 @@ import { eq, and, desc, count, sum, gte, lte, sql } from "drizzle-orm";
 export interface IStorage {
   // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByStripeSubscriptionId(subscriptionId: string): Promise<User | undefined>;
+  updateUserSubscriptionStatus(userId: string, subscriptionId: string | null): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   
   // Salon operations
@@ -88,6 +93,13 @@ export interface IStorage {
   updateSalonPage(salonId: string, id: string, updates: Partial<InsertSalonPage>): Promise<SalonPage>;
   deleteSalonPage(salonId: string, id: string): Promise<void>;
   
+  // Subscription Plan operations
+  getSubscriptionPlans(): Promise<SubscriptionPlan[]>;
+  getSubscriptionPlanById(id: string): Promise<SubscriptionPlan | undefined>;
+  getSubscriptionPlanByTier(tier: string): Promise<SubscriptionPlan | undefined>;
+  createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
+  updateSubscriptionPlan(id: string, updates: Partial<InsertSubscriptionPlan>): Promise<SubscriptionPlan>;
+  
   // Analytics
   getPlatformStats(): Promise<{
     totalSalons: number;
@@ -112,6 +124,28 @@ export class DatabaseStorage implements IStorage {
   // User operations (required for Replit Auth)
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByStripeSubscriptionId(subscriptionId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.stripeSubscriptionId, subscriptionId));
+    return user;
+  }
+
+  async updateUserSubscriptionStatus(userId: string, subscriptionId: string | null): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        stripeSubscriptionId: subscriptionId,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
     return user;
   }
 
@@ -705,6 +739,56 @@ export class DatabaseStorage implements IStorage {
     }
 
     return false;
+  }
+
+  // Subscription Plan operations
+  async getSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+    return await db
+      .select()
+      .from(subscriptionPlans)
+      .where(eq(subscriptionPlans.isActive, true))
+      .orderBy(subscriptionPlans.sortOrder);
+  }
+
+  async getSubscriptionPlanById(id: string): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db
+      .select()
+      .from(subscriptionPlans)
+      .where(eq(subscriptionPlans.id, id));
+    return plan;
+  }
+
+  async getSubscriptionPlanByTier(tier: string): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db
+      .select()
+      .from(subscriptionPlans)
+      .where(and(
+        eq(subscriptionPlans.tier, tier as "basic" | "professional" | "enterprise"),
+        eq(subscriptionPlans.isActive, true)
+      ));
+    return plan;
+  }
+
+  async createSubscriptionPlan(planData: InsertSubscriptionPlan): Promise<SubscriptionPlan> {
+    const [plan] = await db
+      .insert(subscriptionPlans)
+      .values([planData])
+      .returning();
+    return plan;
+  }
+
+  async updateSubscriptionPlan(id: string, updates: Partial<InsertSubscriptionPlan>): Promise<SubscriptionPlan> {
+    const [plan] = await db
+      .update(subscriptionPlans)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(subscriptionPlans.id, id))
+      .returning();
+    
+    if (!plan) {
+      throw new Error("Subscription plan not found");
+    }
+    
+    return plan;
   }
 }
 
