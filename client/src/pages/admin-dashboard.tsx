@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AppShell } from "@/components/layout/AppShell";
+import { ContextualAppShell } from "@/components/layout/ContextualAppShell";
 import { StatsCards } from "@/components/admin/stats-cards";
 import { RecentSalons } from "@/components/admin/recent-salons";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
@@ -41,7 +41,7 @@ export default function AdminDashboard() {
   });
 
   return (
-    <AppShell onAddSalon={() => setShowOnboarding(true)}>
+    <ContextualAppShell onAddSalon={() => setShowOnboarding(true)}>
       {/* Page Header */}
       <div className="bg-card border-b border-border">
         <div className="px-4 sm:px-6 py-4">
@@ -77,6 +77,6 @@ export default function AdminDashboard() {
       {showOnboarding && (
         <OnboardingModal onClose={() => setShowOnboarding(false)} />
       )}
-    </AppShell>
+    </ContextualAppShell>
   );
 }
