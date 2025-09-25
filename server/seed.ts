@@ -17,6 +17,7 @@ import {
 } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { DEV_USERS } from "./devAuth";
 
 // Helper function to generate random date within range
 function randomDateBetween(start: Date, end: Date): Date {
@@ -169,12 +170,17 @@ export async function seedDatabase() {
 
     // Create salon admins and salons
     const createdSalons = [];
-    for (const { salon, admin } of salonData) {
+    const devSalonAdmins = DEV_USERS.filter(u => u.role === "salon_admin");
+    
+    for (let i = 0; i < salonData.length; i++) {
+      const { salon, admin } = salonData[i];
+      // Use predefined dev user ID if available, otherwise generate one
+      const devAdmin = devSalonAdmins[i];
       const adminUser: InsertUser = {
-        id: nanoid(),
-        email: admin.email,
-        firstName: admin.firstName,
-        lastName: admin.lastName,
+        id: devAdmin ? devAdmin.id : nanoid(),
+        email: devAdmin ? devAdmin.email : admin.email,
+        firstName: devAdmin ? devAdmin.firstName : admin.firstName,
+        lastName: devAdmin ? devAdmin.lastName : admin.lastName,
         role: "salon_admin",
         profileImageUrl: admin.profileImageUrl,
       };
@@ -371,12 +377,16 @@ export async function seedDatabase() {
       }
     ];
 
-    for (const staff of staffData) {
+    // Get the predefined dev staff user ID
+    const devStaffUser = DEV_USERS.find(u => u.role === "staff_member");
+    
+    for (let i = 0; i < staffData.length; i++) {
+      const staff = staffData[i];
       const staffUser: InsertUser = {
-        id: nanoid(),
-        email: staff.user.email,
-        firstName: staff.user.firstName,
-        lastName: staff.user.lastName,
+        id: (i === 0 && devStaffUser) ? devStaffUser.id : nanoid(), // Use dev ID for first staff member
+        email: (i === 0 && devStaffUser) ? devStaffUser.email : staff.user.email,
+        firstName: (i === 0 && devStaffUser) ? devStaffUser.firstName : staff.user.firstName,
+        lastName: (i === 0 && devStaffUser) ? devStaffUser.lastName : staff.user.lastName,
         role: staff.user.role,
         profileImageUrl: staff.user.profileImageUrl,
         salonId: staff.salonId,
