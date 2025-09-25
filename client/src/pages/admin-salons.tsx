@@ -43,19 +43,47 @@ export default function AdminSalons() {
         body: JSON.stringify({ status }),
       });
     },
+    // Optimistic update - immediately update UI before server responds
+    onMutate: async ({ salonId, status }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/admin/salons'] });
+      
+      // Snapshot the previous value
+      const previousSalons = queryClient.getQueryData<SalonWithStats[]>(['/api/admin/salons']);
+      
+      // Optimistically update to the new value
+      queryClient.setQueryData<SalonWithStats[]>(['/api/admin/salons'], (old) => {
+        if (!old) return old;
+        return old.map(salon => 
+          salon.id === salonId 
+            ? { ...salon, status }
+            : salon
+        );
+      });
+      
+      // Return a context object with the snapshotted value
+      return { previousSalons };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/salons'] });
       toast({
         title: "Status Updated",
         description: "Salon status has been updated successfully.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: any, variables, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      if (context?.previousSalons) {
+        queryClient.setQueryData(['/api/admin/salons'], context.previousSalons);
+      }
       toast({
         title: "Update Failed",
         description: error.message || "Failed to update salon status.",
         variant: "destructive",
       });
+    },
+    // Always refetch after error or success to ensure we have latest data
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/salons'] });
     },
   });
 
@@ -182,7 +210,7 @@ export default function AdminSalons() {
           ) : (
             <div className="space-y-4">
               {filteredSalons.map((salon) => (
-                <Card key={salon.id} className="hover:shadow-md transition-shadow">
+                <Card key={salon.id} className="hover:shadow-lg transition-all duration-300 hover:scale-[1.02] hover:border-primary/20">
                   <div className="p-4 sm:p-6">
                     {/* Mobile Layout */}
                     <div className="block lg:hidden space-y-4">
@@ -203,7 +231,7 @@ export default function AdminSalons() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <h3 className="text-base sm:text-lg font-semibold text-foreground truncate">{salon.name}</h3>
-                            <Badge className={`${getStatusColor(salon.status)} text-xs flex-shrink-0`}>
+                            <Badge className={`${getStatusColor(salon.status)} text-xs flex-shrink-0 transition-all duration-300`}>
                               {salon.status}
                             </Badge>
                           </div>
@@ -261,9 +289,13 @@ export default function AdminSalons() {
                                 onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'active' })}
                                 disabled={updateSalonStatusMutation.isPending}
                                 data-testid={`button-approve-${salon.id}`}
-                                className="px-3"
+                                className="px-3 transition-all duration-200 hover:scale-105 active:scale-95"
                               >
-                                <CheckCircle className="h-4 w-4" />
+                                {updateSalonStatusMutation.isPending && updateSalonStatusMutation.variables?.salonId === salon.id && updateSalonStatusMutation.variables?.status === 'active' ? (
+                                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                                ) : (
+                                  <CheckCircle className="h-4 w-4" />
+                                )}
                               </Button>
                               <Button
                                 variant="destructive"
@@ -271,9 +303,13 @@ export default function AdminSalons() {
                                 onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
                                 disabled={updateSalonStatusMutation.isPending}
                                 data-testid={`button-reject-${salon.id}`}
-                                className="px-3"
+                                className="px-3 transition-all duration-200 hover:scale-105 active:scale-95"
                               >
-                                <XCircle className="h-4 w-4" />
+                                {updateSalonStatusMutation.isPending && updateSalonStatusMutation.variables?.salonId === salon.id && updateSalonStatusMutation.variables?.status === 'suspended' ? (
+                                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                                ) : (
+                                  <XCircle className="h-4 w-4" />
+                                )}
                               </Button>
                             </>
                           )}
@@ -285,9 +321,13 @@ export default function AdminSalons() {
                               onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
                               disabled={updateSalonStatusMutation.isPending}
                               data-testid={`button-suspend-${salon.id}`}
-                              className="px-3"
+                              className="px-3 transition-all duration-200 hover:scale-105 active:scale-95"
                             >
-                              <XCircle className="h-4 w-4" />
+                              {updateSalonStatusMutation.isPending && updateSalonStatusMutation.variables?.salonId === salon.id && updateSalonStatusMutation.variables?.status === 'suspended' ? (
+                                <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                              ) : (
+                                <XCircle className="h-4 w-4" />
+                              )}
                             </Button>
                           )}
                         </div>
@@ -312,7 +352,7 @@ export default function AdminSalons() {
                         <div className="space-y-1">
                           <div className="flex items-center space-x-3">
                             <h3 className="text-lg font-semibold text-foreground">{salon.name}</h3>
-                            <Badge className={getStatusColor(salon.status)}>
+                            <Badge className={`${getStatusColor(salon.status)} transition-all duration-300`}>
                               {salon.status}
                             </Badge>
                           </div>
@@ -367,8 +407,13 @@ export default function AdminSalons() {
                                 onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'active' })}
                                 disabled={updateSalonStatusMutation.isPending}
                                 data-testid={`button-approve-${salon.id}`}
+                                className="transition-all duration-200 hover:scale-105 active:scale-95"
                               >
-                                <CheckCircle className="h-4 w-4 mr-1" />
+                                {updateSalonStatusMutation.isPending && updateSalonStatusMutation.variables?.salonId === salon.id && updateSalonStatusMutation.variables?.status === 'active' ? (
+                                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-1" />
+                                ) : (
+                                  <CheckCircle className="h-4 w-4 mr-1" />
+                                )}
                                 Approve
                               </Button>
                               <Button
@@ -377,8 +422,13 @@ export default function AdminSalons() {
                                 onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
                                 disabled={updateSalonStatusMutation.isPending}
                                 data-testid={`button-reject-${salon.id}`}
+                                className="transition-all duration-200 hover:scale-105 active:scale-95"
                               >
-                                <XCircle className="h-4 w-4 mr-1" />
+                                {updateSalonStatusMutation.isPending && updateSalonStatusMutation.variables?.salonId === salon.id && updateSalonStatusMutation.variables?.status === 'suspended' ? (
+                                  <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-1" />
+                                ) : (
+                                  <XCircle className="h-4 w-4 mr-1" />
+                                )}
                                 Reject
                               </Button>
                             </>
@@ -391,8 +441,13 @@ export default function AdminSalons() {
                               onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
                               disabled={updateSalonStatusMutation.isPending}
                               data-testid={`button-suspend-${salon.id}`}
+                              className="transition-all duration-200 hover:scale-105 active:scale-95"
                             >
-                              <XCircle className="h-4 w-4 mr-1" />
+                              {updateSalonStatusMutation.isPending && updateSalonStatusMutation.variables?.salonId === salon.id && updateSalonStatusMutation.variables?.status === 'suspended' ? (
+                                <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-1" />
+                              ) : (
+                                <XCircle className="h-4 w-4 mr-1" />
+                              )}
                               Suspend
                             </Button>
                           )}
