@@ -281,7 +281,7 @@ export async function setupAuth(app: Express) {
       console.error('🔴 Login initiation failed:', error);
       res.status(500).json({ 
         message: "Authentication service unavailable",
-        error: isDevelopment() ? error.message : undefined
+        error: isDevelopment() ? (error instanceof Error ? error.message : String(error)) : undefined
       });
     }
   });

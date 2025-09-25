@@ -220,7 +220,7 @@ export function setupDevelopmentAuth(app: Express) {
       console.error('[DEV AUTH] 🔴 Development login failed:', error);
       res.status(500).json({ 
         message: 'Development login failed',
-        error: isDevelopment() ? error.message : 'Internal server error'
+        error: isDevelopment() ? (error instanceof Error ? error.message : String(error)) : 'Internal server error'
       });
     }
   });
@@ -248,7 +248,7 @@ export function setupDevelopmentAuth(app: Express) {
       console.error('[DEV AUTH] 🔴 Development logout failed:', error);
       res.status(500).json({ 
         message: 'Development logout failed',
-        error: isDevelopment() ? error.message : 'Internal server error'
+        error: isDevelopment() ? (error instanceof Error ? error.message : String(error)) : 'Internal server error'
       });
     }
   });

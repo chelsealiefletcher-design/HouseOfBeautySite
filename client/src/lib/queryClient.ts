@@ -94,13 +94,14 @@ if (typeof window !== 'undefined') {
     
     if (event?.type === 'updated' && event?.query) {
       const query = event.query;
-      if (query.state.dataUpdatedAt > 0) {
-        if (query.state.isFetching && query.state.data !== undefined) {
+      const state = query.state;
+      if (state.dataUpdatedAt > 0) {
+        if (state.fetchStatus === 'fetching' && state.data !== undefined) {
           queryMetrics.backgroundFetches++;
-        } else if (query.state.data !== undefined) {
+        } else if (state.data !== undefined) {
           queryMetrics.cacheHits++;
         }
-      } else if (query.state.isFetching) {
+      } else if (state.fetchStatus === 'fetching') {
         queryMetrics.cacheMisses++;
       }
     }

@@ -1,14 +1,5 @@
 import { Switch, Route } from "wouter";
-import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { FullPageLoading, NetworkStatus } from "@/components/ui/loading-states";
 import { useAuth } from "@/hooks/useAuth";
-import { useAnalytics } from "@/hooks/use-analytics";
-import { useEffect, useState } from "react";
-import { initGA } from "./lib/analytics";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Pricing from "@/pages/pricing";
@@ -29,12 +20,24 @@ import {
 } from "@/pages/public";
 
 function Router() {
+  const { user, isLoading, isAuthenticated } = useAuth();
+  
+  // Show loading state during authentication check
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center" data-testid="loading-state">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+          <p className="mt-2 text-sm text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Switch>
-      {/* Landing page for everyone */}
+      {/* Public routes - accessible to everyone */}
       <Route path="/" component={Landing} />
-      
-      {/* Pricing page */}
       <Route path="/pricing" component={Pricing} />
       
       {/* Public salon website routes */}
@@ -43,9 +46,34 @@ function Router() {
       <Route path="/site/:slug/about" component={PublicSalonAbout} />
       <Route path="/site/:slug/booking" component={PublicSalonBooking} />
       
-      {/* Development login */}
+      {/* Development login (only in development) */}
       {import.meta.env.DEV && (
         <Route path="/dev-login" component={DevLogin} />
+      )}
+      
+      {/* Protected routes - require authentication */}
+      {isAuthenticated && (
+        <>
+          {/* Super admin routes */}
+          {user?.role === "super_admin" && (
+            <Route path="/admin" component={AdminDashboard} />
+          )}
+          
+          {/* Salon admin routes */}
+          {user?.role === "salon_admin" && (
+            <>
+              <Route path="/onboarding" component={SalonOnboarding} />
+              <Route path="/dashboard" component={SalonDashboard} />
+              <Route path="/website" component={WebsiteDashboard} />
+              <Route path="/website/settings" component={WebsiteSettings} />
+              <Route path="/website/content" component={WebsiteContent} />
+            </>
+          )}
+          
+          {/* Subscription routes for all authenticated users */}
+          <Route path="/subscription/success" component={SubscriptionSuccess} />
+          <Route path="/subscription/cancel" component={SubscriptionCancel} />
+        </>
       )}
       
       {/* 404 page */}
@@ -55,11 +83,7 @@ function Router() {
 }
 
 function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <Router />
-    </QueryClientProvider>
-  );
+  return <Router />;
 }
 
 export default App;
