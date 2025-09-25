@@ -78,36 +78,16 @@ export const developmentAuthBypass: RequestHandler = async (req: any, res, next)
     return next();
   }
 
-  // Check if user is already authenticated via dev bypass
-  if (req.session?.devUser) {
-    if (isDevelopment()) {
-      console.log('[DEV AUTH] Found devUser in session:', req.session.devUser.id);
-    }
-    const user = await storage.getUser(req.session.devUser.id);
-    if (user) {
-      // Mock the OIDC user structure for compatibility
-      req.user = {
-        claims: {
-          sub: user.id,
-          email: user.email,
-          first_name: user.firstName,
-          last_name: user.lastName
-        },
-        expires_at: Math.floor(Date.now() / 1000) + 3600 // 1 hour from now
-      };
-      req.isAuthenticated = () => true;
-      return next();
-    }
-  }
-
-  // Check for dev user selection in headers or query params
-  const selectedUserId = req.headers['x-dev-user-id'] || req.query.devUserId;
-  if (selectedUserId && typeof selectedUserId === 'string') {
-    const devUser = DEV_USERS.find(u => u.id === selectedUserId);
-    if (devUser) {
-      const user = await storage.getUser(devUser.id);
+  try {
+    // Check if user is already authenticated via dev bypass
+    if (req.session?.devUser) {
+      if (isDevelopment()) {
+        console.log('[DEV AUTH] Found devUser in session:', req.session.devUser.id);
+      }
+      
+      const user = await storage.getUser(req.session.devUser.id);
       if (user) {
-        req.session.devUser = devUser;
+        // Mock the OIDC user structure for compatibility
         req.user = {
           claims: {
             sub: user.id,
@@ -119,7 +99,55 @@ export const developmentAuthBypass: RequestHandler = async (req: any, res, next)
         };
         req.isAuthenticated = () => true;
         return next();
+      } else {
+        // Clear invalid session
+        req.session.devUser = null;
+        if (isDevelopment()) {
+          console.warn('[DEV AUTH] User not found in database, clearing session');
+        }
       }
+    }
+
+    // Check for dev user selection in headers or query params
+    const selectedUserId = req.headers['x-dev-user-id'] || req.query.devUserId;
+    if (selectedUserId && typeof selectedUserId === 'string') {
+      const devUser = DEV_USERS.find(u => u.id === selectedUserId);
+      if (devUser) {
+        const user = await storage.getUser(devUser.id);
+        if (user) {
+          req.session.devUser = devUser;
+          req.user = {
+            claims: {
+              sub: user.id,
+              email: user.email,
+              first_name: user.firstName,
+              last_name: user.lastName
+            },
+            expires_at: Math.floor(Date.now() / 1000) + 3600 // 1 hour from now
+          };
+          req.isAuthenticated = () => true;
+          
+          if (isDevelopment()) {
+            console.log('[DEV AUTH] ✅ Set dev user from parameter:', user.email);
+          }
+          
+          return next();
+        } else {
+          if (isDevelopment()) {
+            console.warn('[DEV AUTH] ⚠️ Dev user not found in database:', selectedUserId);
+          }
+        }
+      } else {
+        if (isDevelopment()) {
+          console.warn('[DEV AUTH] ⚠️ Invalid dev user ID:', selectedUserId);
+        }
+      }
+    }
+  } catch (error) {
+    console.error('[DEV AUTH] 🔴 Error in development authentication bypass:', error);
+    // Clear any problematic session data
+    if (req.session) {
+      req.session.devUser = null;
     }
   }
 
@@ -140,39 +168,88 @@ export function setupDevelopmentAuth(app: Express) {
   });
 
   app.post('/api/dev/login', async (req, res) => {
-    const { userId } = req.body;
-    const devUser = DEV_USERS.find(u => u.id === userId);
-    
-    if (!devUser) {
-      return res.status(400).json({ message: 'Invalid development user ID' });
-    }
-
-    const user = await storage.getUser(devUser.id);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found in database' });
-    }
-
-    if (isDevelopment()) {
-      console.log('[DEV AUTH] Setting session devUser:', devUser.id);
-    }
-    req.session.devUser = devUser;
-    req.session.save((err) => {
-      if (err) {
-        console.error('Session save error:', err);
-        return res.status(500).json({ message: 'Session save failed' });
+    try {
+      const { userId } = req.body;
+      
+      if (!userId) {
+        return res.status(400).json({ message: 'User ID is required' });
       }
+      
+      const devUser = DEV_USERS.find(u => u.id === userId);
+      
+      if (!devUser) {
+        return res.status(400).json({ 
+          message: 'Invalid development user ID',
+          availableUsers: DEV_USERS.map(u => ({ id: u.id, email: u.email, role: u.role }))
+        });
+      }
+
+      const user = await storage.getUser(devUser.id);
+      if (!user) {
+        return res.status(404).json({ 
+          message: 'User not found in database. Please ensure database is seeded.',
+          userId: devUser.id
+        });
+      }
+
       if (isDevelopment()) {
-        console.log('[DEV AUTH] Session saved successfully, session ID:', req.sessionID);
+        console.log('[DEV AUTH] Setting session devUser:', devUser.id);
       }
-      res.json({ 
-        message: 'Development login successful', 
-        user: { id: user.id, email: user.email, role: user.role } 
+      
+      req.session.devUser = devUser;
+      req.session.save((err) => {
+        if (err) {
+          console.error('[DEV AUTH] Session save error:', err);
+          return res.status(500).json({ 
+            message: 'Session save failed',
+            error: err.message
+          });
+        }
+        
+        if (isDevelopment()) {
+          console.log('[DEV AUTH] ✅ Session saved successfully, session ID:', req.sessionID);
+        }
+        
+        res.json({ 
+          message: 'Development login successful', 
+          user: { id: user.id, email: user.email, role: user.role },
+          sessionId: req.sessionID
+        });
       });
-    });
+    } catch (error) {
+      console.error('[DEV AUTH] 🔴 Development login failed:', error);
+      res.status(500).json({ 
+        message: 'Development login failed',
+        error: isDevelopment() ? error.message : 'Internal server error'
+      });
+    }
   });
 
   app.post('/api/dev/logout', (req, res) => {
-    req.session.devUser = null;
-    res.json({ message: 'Development logout successful' });
+    try {
+      if (req.session) {
+        req.session.devUser = null;
+        req.session.save((err) => {
+          if (err) {
+            console.error('[DEV AUTH] Session save error during logout:', err);
+            return res.status(500).json({ message: 'Logout failed' });
+          }
+          
+          if (isDevelopment()) {
+            console.log('[DEV AUTH] ✅ Development logout successful');
+          }
+          
+          res.json({ message: 'Development logout successful' });
+        });
+      } else {
+        res.json({ message: 'No active session to logout' });
+      }
+    } catch (error) {
+      console.error('[DEV AUTH] 🔴 Development logout failed:', error);
+      res.status(500).json({ 
+        message: 'Development logout failed',
+        error: isDevelopment() ? error.message : 'Internal server error'
+      });
+    }
   });
 }
