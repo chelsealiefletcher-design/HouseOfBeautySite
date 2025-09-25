@@ -30,23 +30,26 @@ export function RecentSalons({ salons, isLoading }: RecentSalonsProps) {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
         <div className="lg:col-span-2">
           <Card>
-            <div className="px-6 py-4 border-b border-border">
+            <div className="px-4 sm:px-6 py-4 border-b border-border">
               <Skeleton className="h-6 w-48" />
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                <div key={i} className="p-4 bg-muted rounded-lg">
                   <div className="flex items-center space-x-3">
-                    <Skeleton className="w-12 h-12 rounded-lg" />
-                    <div>
+                    <Skeleton className="w-12 h-12 rounded-lg flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
                       <Skeleton className="h-4 w-32 mb-2" />
                       <Skeleton className="h-3 w-24" />
                     </div>
                   </div>
-                  <Skeleton className="h-8 w-20" />
+                  <div className="mt-3 flex justify-between items-center">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-8 w-20" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -58,18 +61,18 @@ export function RecentSalons({ salons, isLoading }: RecentSalonsProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
       <div className="lg:col-span-2">
         <Card>
-          <div className="px-6 py-4 border-b border-border">
+          <div className="px-4 sm:px-6 py-4 border-b border-border">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-foreground">Recently Added Salons</h3>
-              <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80">
+              <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80 hidden sm:flex">
                 View All
               </Button>
             </div>
           </div>
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {recentSalons.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground">No salons added yet</p>
@@ -80,64 +83,130 @@ export function RecentSalons({ salons, isLoading }: RecentSalonsProps) {
             ) : (
               <div className="space-y-4">
                 {recentSalons.map((salon) => (
-                  <div key={salon.id} className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                        <span className="text-primary font-medium">
-                          {salon.name.charAt(0)}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="font-medium text-foreground" data-testid={`text-salon-name-${salon.id}`}>
-                            {salon.name}
-                          </p>
-                          {salon.website?.published ? (
-                            <Badge 
-                              variant="secondary" 
-                              className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                              data-testid={`badge-website-status-${salon.id}`}
-                            >
-                              Website Live
-                            </Badge>
-                          ) : (
-                            <Badge 
-                              variant="secondary" 
-                              className="text-xs bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                              data-testid={`badge-website-status-${salon.id}`}
-                            >
-                              Website Draft
-                            </Badge>
-                          )}
+                  <div key={salon.id} className="p-4 bg-muted rounded-lg">
+                    {/* Mobile Layout */}
+                    <div className="block lg:hidden space-y-3">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                          <span className="text-primary font-medium">
+                            {salon.name.charAt(0)}
+                          </span>
                         </div>
-                        <p className="text-sm text-muted-foreground" data-testid={`text-salon-address-${salon.id}`}>
-                          {salon.address || 'Address not provided'}
-                        </p>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="font-medium text-foreground truncate" data-testid={`text-salon-name-${salon.id}`}>
+                              {salon.name}
+                            </p>
+                            {salon.website?.published ? (
+                              <Badge 
+                                variant="secondary" 
+                                className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 flex-shrink-0"
+                                data-testid={`badge-website-status-${salon.id}`}
+                              >
+                                Live
+                              </Badge>
+                            ) : (
+                              <Badge 
+                                variant="secondary" 
+                                className="text-xs bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 flex-shrink-0"
+                                data-testid={`badge-website-status-${salon.id}`}
+                              >
+                                Draft
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground truncate" data-testid={`text-salon-address-${salon.id}`}>
+                            {salon.address || 'Address not provided'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-foreground" data-testid={`text-salon-payment-${salon.id}`}>
+                            {salon.paymentModel === 'commission' ? 'Commission' : salon.paymentModel === 'subscription' ? `£${salon.subscriptionFee}/month` : 'Hybrid'}
+                          </p>
+                          <p className="text-xs text-muted-foreground" data-testid={`text-salon-status-${salon.id}`}>
+                            {salon.status === 'active' ? 'Active' : salon.status === 'pending' ? 'Pending Setup' : 'Suspended'}
+                          </p>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => window.open(`/site/${salon.slug}`, '_blank')}
+                            data-testid={`button-view-website-${salon.id}`}
+                            className="gap-1"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span className="hidden sm:inline">Website</span>
+                          </Button>
+                          <Button variant="ghost" size="sm" data-testid={`button-view-salon-${salon.id}`}>
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-3">
-                      <div className="text-right">
-                        <p className="text-sm font-medium text-foreground" data-testid={`text-salon-payment-${salon.id}`}>
-                          {salon.paymentModel === 'commission' ? 'Commission' : salon.paymentModel === 'subscription' ? `£${salon.subscriptionFee}/month` : 'Hybrid'}
-                        </p>
-                        <p className="text-xs text-muted-foreground" data-testid={`text-salon-status-${salon.id}`}>
-                          {salon.status === 'active' ? 'Active' : salon.status === 'pending' ? 'Pending Setup' : 'Suspended'}
-                        </p>
+                    
+                    {/* Desktop Layout */}
+                    <div className="hidden lg:flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                          <span className="text-primary font-medium">
+                            {salon.name.charAt(0)}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="font-medium text-foreground" data-testid={`text-salon-name-${salon.id}`}>
+                              {salon.name}
+                            </p>
+                            {salon.website?.published ? (
+                              <Badge 
+                                variant="secondary" 
+                                className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                                data-testid={`badge-website-status-${salon.id}`}
+                              >
+                                Website Live
+                              </Badge>
+                            ) : (
+                              <Badge 
+                                variant="secondary" 
+                                className="text-xs bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                data-testid={`badge-website-status-${salon.id}`}
+                              >
+                                Website Draft
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground" data-testid={`text-salon-address-${salon.id}`}>
+                            {salon.address || 'Address not provided'}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={() => window.open(`/site/${salon.slug}`, '_blank')}
-                          data-testid={`button-view-website-${salon.id}`}
-                          className="gap-1"
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                          Website
-                        </Button>
-                        <Button variant="ghost" size="sm" data-testid={`button-view-salon-${salon.id}`}>
-                          <Eye className="w-4 h-4" />
-                        </Button>
+                      <div className="flex items-center space-x-3">
+                        <div className="text-right">
+                          <p className="text-sm font-medium text-foreground" data-testid={`text-salon-payment-${salon.id}`}>
+                            {salon.paymentModel === 'commission' ? 'Commission' : salon.paymentModel === 'subscription' ? `£${salon.subscriptionFee}/month` : 'Hybrid'}
+                          </p>
+                          <p className="text-xs text-muted-foreground" data-testid={`text-salon-status-${salon.id}`}>
+                            {salon.status === 'active' ? 'Active' : salon.status === 'pending' ? 'Pending Setup' : 'Suspended'}
+                          </p>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => window.open(`/site/${salon.slug}`, '_blank')}
+                            data-testid={`button-view-website-${salon.id}`}
+                            className="gap-1"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            Website
+                          </Button>
+                          <Button variant="ghost" size="sm" data-testid={`button-view-salon-${salon.id}`}>
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
