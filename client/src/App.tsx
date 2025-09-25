@@ -20,24 +20,32 @@ import {
   PublicSalonBooking 
 } from "@/pages/public";
 
-function Router() {
-  const { user, isLoading, isAuthenticated } = useAuth();
-  
-  // Show loading state during authentication check
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center" data-testid="loading-state">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
-          <p className="mt-2 text-sm text-gray-600">Loading...</p>
-        </div>
+// Simple loading component
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="text-center" data-testid="loading-state">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+        <p className="mt-2 text-sm text-gray-600">Loading...</p>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
+// Main router component with resilient structure
+function AppRoutes() {
+  const authState = useAuth();
+  
+  // Handle loading state first
+  if (authState.isLoading) {
+    return <LoadingScreen />;
+  }
+  
+  const { user, isAuthenticated } = authState;
+  
   return (
     <Switch>
-      {/* Public routes - accessible to everyone */}
+      {/* Public routes */}
       <Route path="/" component={Landing} />
       <Route path="/pricing" component={Pricing} />
       
@@ -47,35 +55,69 @@ function Router() {
       <Route path="/site/:slug/about" component={PublicSalonAbout} />
       <Route path="/site/:slug/booking" component={PublicSalonBooking} />
       
-      {/* Development login (only in development) */}
-      {import.meta.env.DEV && (
-        <Route path="/dev-login" component={DevLogin} />
-      )}
+      {/* Development login - only in development */}
+      <Route path="/dev-login">
+        {import.meta.env.DEV ? <DevLogin /> : <NotFound />}
+      </Route>
       
-      {/* Protected routes - require authentication */}
-      {isAuthenticated && (
-        <>
-          {/* Super admin routes */}
-          {user?.role === "super_admin" && (
-            <Route path="/admin" component={AdminDashboard} />
-          )}
-          
-          {/* Salon admin routes */}
-          {user?.role === "salon_admin" && (
-            <>
-              <Route path="/onboarding" component={SalonOnboarding} />
-              <Route path="/dashboard" component={SalonDashboard} />
-              <Route path="/website" component={WebsiteDashboard} />
-              <Route path="/website/settings" component={WebsiteSettings} />
-              <Route path="/website/content" component={WebsiteContent} />
-            </>
-          )}
-          
-          {/* Subscription routes for all authenticated users */}
-          <Route path="/subscription/success" component={SubscriptionSuccess} />
-          <Route path="/subscription/cancel" component={SubscriptionCancel} />
-        </>
-      )}
+      {/* Super admin routes */}
+      <Route path="/admin">
+        {isAuthenticated && user?.role === "super_admin" ? (
+          <AdminDashboard />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      {/* Salon admin routes */}
+      <Route path="/onboarding">
+        {isAuthenticated && user?.role === "salon_admin" ? (
+          <SalonOnboarding />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      <Route path="/dashboard">
+        {isAuthenticated && user?.role === "salon_admin" ? (
+          <SalonDashboard />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      <Route path="/website">
+        {isAuthenticated && user?.role === "salon_admin" ? (
+          <WebsiteDashboard />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      <Route path="/website/settings">
+        {isAuthenticated && user?.role === "salon_admin" ? (
+          <WebsiteSettings />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      <Route path="/website/content">
+        {isAuthenticated && user?.role === "salon_admin" ? (
+          <WebsiteContent />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      {/* Subscription routes for authenticated users */}
+      <Route path="/subscription/success">
+        {isAuthenticated ? <SubscriptionSuccess /> : <NotFound />}
+      </Route>
+      
+      <Route path="/subscription/cancel">
+        {isAuthenticated ? <SubscriptionCancel /> : <NotFound />}
+      </Route>
       
       {/* 404 page */}
       <Route component={NotFound} />
@@ -83,10 +125,11 @@ function Router() {
   );
 }
 
+// Main App component with error boundary
 function App() {
   return (
     <ErrorBoundary>
-      <Router />
+      <AppRoutes />
     </ErrorBoundary>
   );
 }
