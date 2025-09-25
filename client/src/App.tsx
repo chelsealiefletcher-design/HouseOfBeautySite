@@ -1,6 +1,7 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Router } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { ContextSafetyWrapper } from "@/components/ContextSafetyWrapper";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Pricing from "@/pages/pricing";
@@ -128,9 +129,13 @@ function AppRoutes() {
 // Main App component with error boundary
 function App() {
   return (
-    <ErrorBoundary>
-      <AppRoutes />
-    </ErrorBoundary>
+    <Router>
+      <ErrorBoundary>
+        <ContextSafetyWrapper>
+          <AppRoutes />
+        </ContextSafetyWrapper>
+      </ErrorBoundary>
+    </Router>
   );
 }
 

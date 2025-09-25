@@ -41,7 +41,20 @@ function getRoleBadgeVariant(role: string) {
 }
 
 export default function DevLogin() {
-  const [, setLocation] = useLocation();
+  // Defensive approach for router context issues
+  let setLocation: (path: string) => void;
+  
+  try {
+    const [, setLoc] = useLocation();
+    setLocation = setLoc;
+  } catch (error) {
+    // Fallback if router context isn't available
+    console.warn("Router context error in DevLogin, using fallback:", error);
+    setLocation = (path: string) => {
+      // Fallback navigation using window.location
+      window.location.href = path;
+    };
+  }
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
