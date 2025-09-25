@@ -6,6 +6,22 @@ import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
 import { useState } from "react";
 import type { Salon } from "@shared/schema";
 
+// Transform Salon data to SalonWithWebsite format
+interface SalonWithWebsite {
+  id: string;
+  name: string;
+  slug: string;
+  address?: string;
+  paymentModel: string;
+  subscriptionFee?: number;
+  status: string;
+  website?: {
+    published: boolean;
+    templateKey: string;
+    lastUpdated: string;
+  } | null;
+}
+
 interface PlatformStats {
   totalSalons: number;
   totalUsers: number;
@@ -71,7 +87,21 @@ export default function AdminDashboard() {
         {/* Dashboard Content */}
         <main className="flex-1 overflow-y-auto p-6">
           <StatsCards stats={stats} isLoading={statsLoading} />
-          <RecentSalons salons={salons || []} isLoading={salonsLoading} />
+          <RecentSalons 
+            salons={
+              salons?.map((salon): SalonWithWebsite => ({
+                id: salon.id,
+                name: salon.name,
+                slug: salon.slug,
+                address: salon.address || undefined,
+                paymentModel: salon.paymentModel,
+                subscriptionFee: salon.subscriptionFee ? Number(salon.subscriptionFee) : undefined,
+                status: salon.status,
+                website: null // TODO: Implement website tracking
+              })) || []
+            } 
+            isLoading={salonsLoading} 
+          />
         </main>
       </div>
 

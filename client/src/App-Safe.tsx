@@ -8,6 +8,7 @@ import Pricing from "@/pages/pricing";
 import SubscriptionSuccess from "@/pages/subscription-success";
 import SubscriptionCancel from "@/pages/subscription-cancel";
 import AdminDashboard from "@/pages/admin-dashboard";
+import AdminSalons from "@/pages/admin-salons";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
 import DevLoginMinimal from "@/pages/dev-login-minimal";
@@ -124,6 +125,14 @@ function SafeAppRoutes() {
       <Route path="/admin">
         {isAuthenticated && user?.role === "super_admin" ? (
           <AdminDashboard />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      <Route path="/admin/salons">
+        {isAuthenticated && user?.role === "super_admin" ? (
+          <AdminSalons />
         ) : (
           <NotFound />
         )}

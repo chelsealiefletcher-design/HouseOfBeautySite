@@ -1,0 +1,362 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Sidebar } from "@/components/admin/sidebar";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { Search, Filter, MoreVertical, CheckCircle, XCircle, Eye, DollarSign, Users, Calendar } from "lucide-react";
+import type { Salon } from "@shared/schema";
+
+interface SalonWithStats extends Salon {
+  stats?: {
+    totalBookings: number;
+    monthlyRevenue: number;
+    activeStaff: number;
+    customerCount: number;
+  };
+}
+
+export default function AdminSalons() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedSalon, setSelectedSalon] = useState<SalonWithStats | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: salons, isLoading } = useQuery<SalonWithStats[]>({
+    queryKey: ['/api/admin/salons'],
+  });
+
+  const updateSalonStatusMutation = useMutation({
+    mutationFn: async ({ salonId, status }: { salonId: string; status: 'active' | 'suspended' | 'pending' }) => {
+      return await apiRequest(`/api/admin/salons/${salonId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/salons'] });
+      toast({
+        title: "Status Updated",
+        description: "Salon status has been updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to update salon status.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const filteredSalons = salons?.filter(salon => {
+    const matchesSearch = salon.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         salon.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || salon.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  }) || [];
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active': return 'bg-green-100 text-green-800';
+      case 'pending': return 'bg-yellow-100 text-yellow-800';
+      case 'suspended': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getPaymentModelDisplay = (model: string) => {
+    switch (model) {
+      case 'subscription': return 'Subscription';
+      case 'commission': return 'Commission';
+      case 'hybrid': return 'Hybrid';
+      default: return model;
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-background">
+      <Sidebar onAddSalon={() => {}} />
+      
+      <div className="flex-1 lg:ml-64">
+        {/* Header */}
+        <header className="bg-card border-b border-border">
+          <div className="px-6 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-semibold text-foreground" data-testid="text-salons-title">
+                  Salon Management
+                </h1>
+                <p className="text-muted-foreground mt-1">Manage and monitor all salons on the platform</p>
+              </div>
+              <Button data-testid="button-add-salon">
+                Add New Salon
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Filters */}
+        <div className="border-b border-border bg-card">
+          <div className="px-6 py-4">
+            <div className="flex items-center space-x-4">
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search salons..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                  data-testid="input-search-salons"
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-40" data-testid="select-status-filter">
+                  <Filter className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="suspended">Suspended</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        {/* Salon List */}
+        <main className="flex-1 overflow-y-auto p-6">
+          {isLoading ? (
+            <div className="space-y-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Card key={i} className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      <Skeleton className="w-16 h-16 rounded-lg" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-5 w-48" />
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-4 w-24" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-8 w-20" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : filteredSalons.length === 0 ? (
+            <Card className="p-12 text-center">
+              <div className="text-muted-foreground">
+                <h3 className="text-lg font-medium mb-2">No salons found</h3>
+                <p>No salons match your current filters.</p>
+              </div>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {filteredSalons.map((salon) => (
+                <Card key={salon.id} className="hover:shadow-md transition-shadow">
+                  <div className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        {/* Salon Logo */}
+                        <div className="w-16 h-16 rounded-lg bg-gradient-to-r from-primary to-primary/80 flex items-center justify-center">
+                          {salon.logoUrl ? (
+                            <img src={salon.logoUrl} alt={salon.name} className="w-full h-full object-cover rounded-lg" />
+                          ) : (
+                            <span className="text-primary-foreground font-bold text-xl">
+                              {salon.name.substring(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Salon Info */}
+                        <div className="space-y-1">
+                          <div className="flex items-center space-x-3">
+                            <h3 className="text-lg font-semibold text-foreground">{salon.name}</h3>
+                            <Badge className={getStatusColor(salon.status)}>
+                              {salon.status}
+                            </Badge>
+                          </div>
+                          <p className="text-muted-foreground text-sm">{salon.email}</p>
+                          <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                            <span>{getPaymentModelDisplay(salon.paymentModel)}</span>
+                            {salon.commissionRate && (
+                              <span>• {salon.commissionRate}% commission</span>
+                            )}
+                            {salon.address && <span>• {salon.address}</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Stats & Actions */}
+                      <div className="flex items-center space-x-4">
+                        {salon.stats && (
+                          <div className="grid grid-cols-2 gap-3 text-center text-sm">
+                            <div>
+                              <div className="font-semibold text-foreground">{salon.stats.totalBookings}</div>
+                              <div className="text-muted-foreground">Bookings</div>
+                            </div>
+                            <div>
+                              <div className="font-semibold text-foreground">£{salon.stats.monthlyRevenue.toLocaleString()}</div>
+                              <div className="text-muted-foreground">Revenue</div>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex items-center space-x-2">
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => setSelectedSalon(salon)}
+                                data-testid={`button-view-${salon.id}`}
+                              >
+                                <Eye className="h-4 w-4 mr-1" />
+                                View
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-4xl">
+                              <SalonDetailsModal salon={selectedSalon} />
+                            </DialogContent>
+                          </Dialog>
+
+                          {salon.status === 'pending' && (
+                            <>
+                              <Button
+                                size="sm"
+                                onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'active' })}
+                                disabled={updateSalonStatusMutation.isPending}
+                                data-testid={`button-approve-${salon.id}`}
+                              >
+                                <CheckCircle className="h-4 w-4 mr-1" />
+                                Approve
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
+                                disabled={updateSalonStatusMutation.isPending}
+                                data-testid={`button-reject-${salon.id}`}
+                              >
+                                <XCircle className="h-4 w-4 mr-1" />
+                                Reject
+                              </Button>
+                            </>
+                          )}
+
+                          {salon.status === 'active' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
+                              disabled={updateSalonStatusMutation.isPending}
+                              data-testid={`button-suspend-${salon.id}`}
+                            >
+                              <XCircle className="h-4 w-4 mr-1" />
+                              Suspend
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// Salon Details Modal Component
+function SalonDetailsModal({ salon }: { salon: SalonWithStats | null }) {
+  if (!salon) return null;
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="text-xl font-semibold">{salon.name}</DialogTitle>
+      </DialogHeader>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+        {/* Basic Info */}
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-medium text-foreground mb-2">Contact Information</h4>
+            <div className="space-y-2 text-sm">
+              <div><span className="text-muted-foreground">Email:</span> {salon.email}</div>
+              {salon.phone && <div><span className="text-muted-foreground">Phone:</span> {salon.phone}</div>}
+              {salon.address && <div><span className="text-muted-foreground">Address:</span> {salon.address}</div>}
+            </div>
+          </div>
+
+          <div>
+            <h4 className="font-medium text-foreground mb-2">Business Model</h4>
+            <div className="space-y-2 text-sm">
+              <div><span className="text-muted-foreground">Model:</span> {getPaymentModelDisplay(salon.paymentModel)}</div>
+              {salon.commissionRate && <div><span className="text-muted-foreground">Commission:</span> {salon.commissionRate}%</div>}
+              {salon.subscriptionFee && <div><span className="text-muted-foreground">Subscription:</span> £{salon.subscriptionFee}</div>}
+            </div>
+          </div>
+        </div>
+
+        {/* Stats */}
+        {salon.stats && (
+          <div className="space-y-4">
+            <h4 className="font-medium text-foreground mb-2">Performance Metrics</h4>
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="p-3 text-center">
+                <Calendar className="h-6 w-6 mx-auto mb-1 text-primary" />
+                <div className="font-semibold text-foreground">{salon.stats.totalBookings}</div>
+                <div className="text-xs text-muted-foreground">Total Bookings</div>
+              </Card>
+              <Card className="p-3 text-center">
+                <DollarSign className="h-6 w-6 mx-auto mb-1 text-green-600" />
+                <div className="font-semibold text-foreground">£{salon.stats.monthlyRevenue.toLocaleString()}</div>
+                <div className="text-xs text-muted-foreground">Monthly Revenue</div>
+              </Card>
+              <Card className="p-3 text-center">
+                <Users className="h-6 w-6 mx-auto mb-1 text-blue-600" />
+                <div className="font-semibold text-foreground">{salon.stats.activeStaff}</div>
+                <div className="text-xs text-muted-foreground">Active Staff</div>
+              </Card>
+              <Card className="p-3 text-center">
+                <Users className="h-6 w-6 mx-auto mb-1 text-purple-600" />
+                <div className="font-semibold text-foreground">{salon.stats.customerCount}</div>
+                <div className="text-xs text-muted-foreground">Customers</div>
+              </Card>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {salon.description && (
+        <div className="mt-6">
+          <h4 className="font-medium text-foreground mb-2">Description</h4>
+          <p className="text-sm text-muted-foreground">{salon.description}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function getPaymentModelDisplay(model: string) {
+  switch (model) {
+    case 'subscription': return 'Subscription';
+    case 'commission': return 'Commission';
+    case 'hybrid': return 'Hybrid';
+    default: return model;
+  }
+}
