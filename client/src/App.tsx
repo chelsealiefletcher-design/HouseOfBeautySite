@@ -2,9 +2,11 @@ import { Switch, Route, Router } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { ContextSafetyWrapper } from "@/components/ContextSafetyWrapper";
+import { ProtectedRoute, RoleRoute, MultiRoleRoute } from "@/components/auth/ProtectedRoute";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Pricing from "@/pages/pricing";
+import PostLogin from "@/pages/post-login";
 import SubscriptionSuccess from "@/pages/subscription-success";
 import SubscriptionCancel from "@/pages/subscription-cancel";
 import AdminDashboard from "@/pages/admin-dashboard";
@@ -35,14 +37,6 @@ function LoadingScreen() {
 
 // Main router component with resilient structure
 function AppRoutes() {
-  const authState = useAuth();
-  
-  // Handle loading state first
-  if (authState.isLoading) {
-    return <LoadingScreen />;
-  }
-  
-  const { user, isAuthenticated } = authState;
   
   return (
     <Switch>
@@ -56,6 +50,9 @@ function AppRoutes() {
       <Route path="/site/:slug/about" component={PublicSalonAbout} />
       <Route path="/site/:slug/booking" component={PublicSalonBooking} />
       
+      {/* Authentication flow */}
+      <Route path="/post-login" component={PostLogin} />
+      
       {/* Development login - only in development */}
       <Route path="/dev-login">
         {import.meta.env.DEV ? <DevLogin /> : <NotFound />}
@@ -63,61 +60,53 @@ function AppRoutes() {
       
       {/* Super admin routes */}
       <Route path="/admin">
-        {isAuthenticated && user?.role === "super_admin" ? (
+        <RoleRoute role="super_admin">
           <AdminDashboard />
-        ) : (
-          <NotFound />
-        )}
+        </RoleRoute>
       </Route>
       
-      {/* Salon admin routes */}
+      {/* Salon admin and staff routes */}
       <Route path="/onboarding">
-        {isAuthenticated && user?.role === "salon_admin" ? (
+        <RoleRoute role="salon_admin">
           <SalonOnboarding />
-        ) : (
-          <NotFound />
-        )}
+        </RoleRoute>
       </Route>
       
       <Route path="/dashboard">
-        {isAuthenticated && user?.role === "salon_admin" ? (
+        <MultiRoleRoute roles={["salon_admin", "staff_member"]}>
           <SalonDashboard />
-        ) : (
-          <NotFound />
-        )}
+        </MultiRoleRoute>
       </Route>
       
       <Route path="/website">
-        {isAuthenticated && user?.role === "salon_admin" ? (
+        <MultiRoleRoute roles={["salon_admin", "staff_member"]}>
           <WebsiteDashboard />
-        ) : (
-          <NotFound />
-        )}
+        </MultiRoleRoute>
       </Route>
       
       <Route path="/website/settings">
-        {isAuthenticated && user?.role === "salon_admin" ? (
+        <RoleRoute role="salon_admin">
           <WebsiteSettings />
-        ) : (
-          <NotFound />
-        )}
+        </RoleRoute>
       </Route>
       
       <Route path="/website/content">
-        {isAuthenticated && user?.role === "salon_admin" ? (
+        <MultiRoleRoute roles={["salon_admin", "staff_member"]}>
           <WebsiteContent />
-        ) : (
-          <NotFound />
-        )}
+        </MultiRoleRoute>
       </Route>
       
       {/* Subscription routes for authenticated users */}
       <Route path="/subscription/success">
-        {isAuthenticated ? <SubscriptionSuccess /> : <NotFound />}
+        <ProtectedRoute>
+          <SubscriptionSuccess />
+        </ProtectedRoute>
       </Route>
       
       <Route path="/subscription/cancel">
-        {isAuthenticated ? <SubscriptionCancel /> : <NotFound />}
+        <ProtectedRoute>
+          <SubscriptionCancel />
+        </ProtectedRoute>
       </Route>
       
       {/* 404 page */}

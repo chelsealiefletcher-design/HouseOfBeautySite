@@ -7,10 +7,11 @@ import { AlertTriangle, ArrowLeft } from 'lucide-react';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredRole?: 'super_admin' | 'salon_admin' | 'staff_member' | 'customer';
+  requiredRoles?: ('super_admin' | 'salon_admin' | 'staff_member' | 'customer')[];
   fallback?: React.ReactNode;
 }
 
-export function ProtectedRoute({ children, requiredRole, fallback }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, requiredRole, requiredRoles, fallback }: ProtectedRouteProps) {
   const { user, isLoading, isAuthenticated } = useAuth();
   const [location] = useLocation();
 
@@ -33,8 +34,16 @@ export function ProtectedRoute({ children, requiredRole, fallback }: ProtectedRo
     );
   }
 
+  // Determine required roles - either single role or array of roles
+  const allowedRoles = requiredRoles || (requiredRole ? [requiredRole] : []);
+  const hasRequiredRole = allowedRoles.length === 0 || allowedRoles.includes(user.role as any);
+
   // Check role-based access if required
-  if (requiredRole && user.role !== requiredRole) {
+  if (allowedRoles.length > 0 && !hasRequiredRole) {
+    // Render fallback if provided and role doesn't match
+    if (fallback) {
+      return <>{fallback}</>;
+    }
     // Show 403 page for role mismatch
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -48,9 +57,11 @@ export function ProtectedRoute({ children, requiredRole, fallback }: ProtectedRo
           <CardContent className="space-y-4 text-center">
             <p className="text-muted-foreground">
               You don't have permission to access this page. 
-              {requiredRole && (
+              {allowedRoles.length > 0 && (
                 <span className="block mt-2 text-sm">
-                  Required role: <span className="font-medium">{requiredRole.replace('_', ' ')}</span>
+                  Required role{allowedRoles.length > 1 ? 's' : ''}: <span className="font-medium">
+                    {allowedRoles.map(role => role.replace('_', ' ')).join(', ')}
+                  </span>
                 </span>
               )}
             </p>
@@ -77,10 +88,6 @@ export function ProtectedRoute({ children, requiredRole, fallback }: ProtectedRo
     );
   }
 
-  // Render fallback if provided and role doesn't match
-  if (fallback && requiredRole && user.role !== requiredRole) {
-    return <>{fallback}</>;
-  }
 
   // Render children if all checks pass
   return <>{children}</>;
@@ -94,6 +101,19 @@ export function RoleRoute({ children, role, fallback }: {
 }) {
   return (
     <ProtectedRoute requiredRole={role} fallback={fallback}>
+      {children}
+    </ProtectedRoute>
+  );
+}
+
+// Convenience component for multiple role protection
+export function MultiRoleRoute({ children, roles, fallback }: { 
+  children: React.ReactNode; 
+  roles: ('super_admin' | 'salon_admin' | 'staff_member' | 'customer')[];
+  fallback?: React.ReactNode;
+}) {
+  return (
+    <ProtectedRoute requiredRoles={roles} fallback={fallback}>
       {children}
     </ProtectedRoute>
   );
