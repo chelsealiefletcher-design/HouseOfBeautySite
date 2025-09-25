@@ -10,7 +10,7 @@ import SubscriptionCancel from "@/pages/subscription-cancel";
 import AdminDashboard from "@/pages/admin-dashboard";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
-import DevLoginSafe from "@/pages/dev-login-safe";
+import DevLoginMinimal from "@/pages/dev-login-minimal";
 import WebsiteDashboard from "@/pages/website-dashboard";
 import WebsiteSettings from "@/pages/website-settings";
 import WebsiteContent from "@/pages/website-content";
@@ -117,7 +117,7 @@ function SafeAppRoutes() {
       
       {/* Development login */}
       <Route path="/dev-login">
-        {import.meta.env.DEV ? <DevLoginSafe /> : <NotFound />}
+        {import.meta.env.DEV ? <DevLoginMinimal /> : <NotFound />}
       </Route>
       
       {/* Super admin routes */}

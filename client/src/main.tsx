@@ -11,18 +11,26 @@ import "./index.css";
 // Initialize analytics
 initGA();
 
-// Register service worker for offline caching and performance
+// Register service worker only in production to avoid stale cache issues in development
 if ('serviceWorker' in navigator) {
-  salonServiceWorker.register().then((result) => {
-    if (result.success) {
-      console.log('✅ Service Worker registered for offline caching');
-      
-      // Setup offline/online handling
-      salonServiceWorker.setupOfflineHandling();
-    } else {
-      console.warn('⚠️ Service Worker registration failed:', result.error);
-    }
-  });
+  if (import.meta.env.PROD) {
+    salonServiceWorker.register().then((result) => {
+      if (result.success) {
+        console.log('✅ Service Worker registered for offline caching');
+        
+        // Setup offline/online handling
+        salonServiceWorker.setupOfflineHandling();
+      } else {
+        console.warn('⚠️ Service Worker registration failed:', result.error);
+      }
+    });
+  } else {
+    // In development, unregister any existing service workers to prevent stale caches
+    navigator.serviceWorker.getRegistrations().then(registrations => {
+      registrations.forEach(registration => registration.unregister());
+      console.log('🔧 Development mode: Service workers unregistered to prevent cache conflicts');
+    });
+  }
 }
 
 // Ensure DOM is fully loaded before React initialization
