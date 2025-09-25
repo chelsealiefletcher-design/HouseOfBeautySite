@@ -1,0 +1,376 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Link, useLocation } from "wouter";
+import { 
+  Menu, 
+  Search, 
+  Bell, 
+  Settings, 
+  Moon, 
+  Sun, 
+  User, 
+  LogOut,
+  Home,
+  Building2,
+  Users,
+  DollarSign,
+  Globe,
+  BarChart3,
+  Plus
+} from "lucide-react";
+
+interface AppShellProps {
+  children: React.ReactNode;
+  onAddSalon?: () => void;
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  badge?: number;
+  testId: string;
+}
+
+export function AppShell({ children, onAddSalon }: AppShellProps) {
+  const { user } = useAuth();
+  const [location] = useLocation();
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Navigation items
+  const navItems: NavItem[] = [
+    {
+      href: "/admin",
+      label: "Dashboard",
+      icon: <Home className="h-5 w-5" />,
+      testId: "link-dashboard"
+    },
+    {
+      href: "/admin/salons",
+      label: "Salons",
+      icon: <Building2 className="h-5 w-5" />,
+      badge: 24,
+      testId: "link-salons"
+    },
+    {
+      href: "/admin/users",
+      label: "Users",
+      icon: <Users className="h-5 w-5" />,
+      testId: "link-users"
+    },
+    {
+      href: "/admin/financials",
+      label: "Financials",
+      icon: <DollarSign className="h-5 w-5" />,
+      testId: "link-financials"
+    },
+    {
+      href: "/admin/website",
+      label: "Websites",
+      icon: <Globe className="h-5 w-5" />,
+      testId: "link-website"
+    },
+    {
+      href: "/admin/reports",
+      label: "Reports",
+      icon: <BarChart3 className="h-5 w-5" />,
+      testId: "link-reports"
+    }
+  ];
+
+  // Dark mode toggle
+  useEffect(() => {
+    const isDark = localStorage.getItem('darkMode') === 'true';
+    setIsDarkMode(isDark);
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    }
+  }, []);
+
+  const toggleDarkMode = () => {
+    const newMode = !isDarkMode;
+    setIsDarkMode(newMode);
+    localStorage.setItem('darkMode', newMode.toString());
+    if (newMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  };
+
+  // Check if current path matches nav item
+  const isActiveRoute = (href: string) => {
+    if (href === "/admin") {
+      return location === "/admin";
+    }
+    return location.startsWith(href);
+  };
+
+  // Generate breadcrumbs
+  const getBreadcrumbs = () => {
+    const segments = location.split('/').filter(Boolean);
+    const breadcrumbs = [{ label: 'Admin', href: '/admin' }];
+    
+    if (segments.length > 1) {
+      segments.slice(1).forEach((segment, index) => {
+        const href = '/' + segments.slice(0, index + 2).join('/');
+        const label = segment.charAt(0).toUpperCase() + segment.slice(1);
+        breadcrumbs.push({ label, href });
+      });
+    }
+    
+    return breadcrumbs;
+  };
+
+  const breadcrumbs = getBreadcrumbs();
+
+  // Sidebar content component
+  const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
+    <div className="flex flex-col h-full">
+      {/* Logo Section */}
+      <div className="flex items-center flex-shrink-0 px-6 py-6 border-b border-border">
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 bg-gradient-to-r from-primary to-chart-1 rounded-lg flex items-center justify-center">
+            <span className="text-primary-foreground font-bold text-lg">B</span>
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold text-foreground" data-testid="text-platform-name">
+              BeautyHub
+            </h1>
+            <p className="text-xs text-muted-foreground">Platform Admin</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation Menu */}
+      <nav className="flex-1 px-4 py-4 space-y-1">
+        <div className="space-y-1">
+          {navItems.map((item) => (
+            <Link 
+              key={item.href}
+              href={item.href}
+              className={`group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                isActiveRoute(item.href)
+                  ? 'bg-accent text-accent-foreground' 
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}
+              data-testid={item.testId}
+              onClick={() => mobile && setIsMobileMenuOpen(false)}
+            >
+              {item.icon}
+              <span className="ml-3">{item.label}</span>
+              {item.badge && (
+                <span className="ml-auto bg-primary text-primary-foreground rounded-full px-2 py-1 text-xs font-medium">
+                  {item.badge}
+                </span>
+              )}
+            </Link>
+          ))}
+        </div>
+
+        {/* Quick Actions */}
+        <div className="pt-6">
+          <div className="px-3 pb-2">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Quick Actions
+            </h3>
+          </div>
+          <div className="space-y-1">
+            {onAddSalon && (
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-accent h-auto py-2 px-3"
+                onClick={() => {
+                  onAddSalon();
+                  mobile && setIsMobileMenuOpen(false);
+                }}
+                data-testid="button-add-salon"
+              >
+                <Plus className="h-4 w-4 mr-3" />
+                Add New Salon
+              </Button>
+            )}
+            
+            <Link 
+              href="/admin/settings"
+              className="text-muted-foreground hover:text-foreground hover:bg-accent group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors"
+              data-testid="link-settings"
+              onClick={() => mobile && setIsMobileMenuOpen(false)}
+            >
+              <Settings className="h-4 w-4 mr-3" />
+              Settings
+            </Link>
+          </div>
+        </div>
+      </nav>
+
+      {/* User Profile */}
+      <div className="flex-shrink-0 flex border-t border-border p-4">
+        <div className="flex items-center w-full">
+          <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+            <span className="text-primary-foreground text-sm font-medium">
+              {user?.firstName?.charAt(0) || 'SA'}
+            </span>
+          </div>
+          <div className="ml-3 flex-1 min-w-0">
+            <p className="text-sm font-medium text-foreground truncate" data-testid="text-user-role">
+              Super Admin
+            </p>
+            <p className="text-xs text-muted-foreground truncate" data-testid="text-user-email">
+              {user?.email || 'admin@beautyhub.com'}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:z-50">
+        <div className="flex flex-col flex-grow bg-card border-r border-border">
+          <SidebarContent />
+        </div>
+      </div>
+
+      {/* Mobile Sidebar */}
+      <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+        <SheetContent side="left" className="p-0 w-64">
+          <SidebarContent mobile />
+        </SheetContent>
+      </Sheet>
+
+      {/* Main Content Area */}
+      <div className="lg:ml-64 min-h-screen flex flex-col">
+        {/* Topbar */}
+        <header className="sticky top-0 z-40 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 border-b border-border">
+          <div className="px-4 sm:px-6">
+            <div className="flex items-center justify-between h-16">
+              {/* Left side */}
+              <div className="flex items-center space-x-4">
+                {/* Mobile menu button */}
+                <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+                  <SheetTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="lg:hidden"
+                      aria-label="Open navigation menu"
+                      data-testid="button-mobile-menu"
+                    >
+                      <Menu className="h-5 w-5" />
+                    </Button>
+                  </SheetTrigger>
+                </Sheet>
+
+                {/* Breadcrumbs */}
+                <nav aria-label="Breadcrumb" className="hidden sm:flex items-center space-x-2 text-sm">
+                  {breadcrumbs.map((crumb, index) => (
+                    <div key={crumb.href} className="flex items-center">
+                      {index > 0 && <span className="mx-2 text-muted-foreground">/</span>}
+                      {index === breadcrumbs.length - 1 ? (
+                        <span className="font-medium text-foreground">{crumb.label}</span>
+                      ) : (
+                        <Link 
+                          href={crumb.href}
+                          className="text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          {crumb.label}
+                        </Link>
+                      )}
+                    </div>
+                  ))}
+                </nav>
+              </div>
+
+              {/* Right side */}
+              <div className="flex items-center space-x-3">
+                {/* Search */}
+                <div className="relative hidden sm:block">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    type="text" 
+                    placeholder="Search..."
+                    className="w-64 pl-9 bg-background"
+                    data-testid="input-global-search"
+                  />
+                </div>
+
+                {/* Theme toggle */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleDarkMode}
+                  aria-label="Toggle dark mode"
+                  data-testid="button-theme-toggle"
+                >
+                  {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </Button>
+
+                {/* Notifications */}
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  className="relative"
+                  aria-label="Open notifications"
+                  data-testid="button-notifications"
+                >
+                  <Bell className="h-4 w-4" />
+                  <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-destructive"></span>
+                </Button>
+
+                {/* User menu */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      data-testid="button-user-menu"
+                    >
+                      <div className="w-7 h-7 bg-primary rounded-full flex items-center justify-center">
+                        <span className="text-primary-foreground text-xs font-medium">
+                          {user?.firstName?.charAt(0) || 'SA'}
+                        </span>
+                      </div>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <div className="px-2 py-1.5">
+                      <p className="text-sm font-medium">{user?.firstName} {user?.lastName}</p>
+                      <p className="text-xs text-muted-foreground">{user?.email}</p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                      <User className="mr-2 h-4 w-4" />
+                      Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Settings className="mr-2 h-4 w-4" />
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-destructive">
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

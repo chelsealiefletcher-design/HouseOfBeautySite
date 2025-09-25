@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Sidebar } from "@/components/admin/sidebar";
+import { AppShell } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/card";
+import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ export default function AdminSalons() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedSalon, setSelectedSalon] = useState<SalonWithStats | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -82,59 +84,59 @@ export default function AdminSalons() {
   };
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar onAddSalon={() => {}} />
-      
-      <div className="flex-1 lg:ml-64">
-        {/* Header */}
-        <header className="bg-card border-b border-border">
-          <div className="px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground" data-testid="text-salons-title">
-                  Salon Management
-                </h1>
-                <p className="text-muted-foreground mt-1">Manage and monitor all salons on the platform</p>
-              </div>
-              <Button data-testid="button-add-salon">
-                Add New Salon
-              </Button>
+    <AppShell onAddSalon={() => setShowOnboarding(true)}>
+      {/* Page Header */}
+      <div className="bg-card border-b border-border">
+        <div className="px-4 sm:px-6 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground" data-testid="text-salons-title">
+                Salon Management
+              </h1>
+              <p className="text-muted-foreground mt-1">Manage and monitor all salons on the platform</p>
             </div>
-          </div>
-        </header>
-
-        {/* Filters */}
-        <div className="border-b border-border bg-card">
-          <div className="px-6 py-4">
-            <div className="flex items-center space-x-4">
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search salons..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                  data-testid="input-search-salons"
-                />
-              </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-40" data-testid="select-status-filter">
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="suspended">Suspended</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <Button 
+              onClick={() => setShowOnboarding(true)}
+              data-testid="button-add-salon"
+            >
+              Add New Salon
+            </Button>
           </div>
         </div>
+      </div>
 
-        {/* Salon List */}
-        <main className="flex-1 overflow-y-auto p-6">
+      {/* Filters */}
+      <div className="border-b border-border bg-card">
+        <div className="px-4 sm:px-6 py-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search salons..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+                data-testid="input-search-salons"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full sm:w-40" data-testid="select-status-filter">
+                <Filter className="h-4 w-4 mr-2" />
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="suspended">Suspended</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      {/* Salon List */}
+      <div className="p-4 sm:p-6">
           {isLoading ? (
             <div className="space-y-4">
               {[1, 2, 3, 4, 5].map((i) => (
@@ -274,9 +276,12 @@ export default function AdminSalons() {
               ))}
             </div>
           )}
-        </main>
       </div>
-    </div>
+
+      {showOnboarding && (
+        <OnboardingModal onClose={() => setShowOnboarding(false)} />
+      )}
+    </AppShell>
   );
 }
 
