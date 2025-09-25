@@ -1,5 +1,6 @@
 import { Switch, Route } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Pricing from "@/pages/pricing";
@@ -83,7 +84,11 @@ function Router() {
 }
 
 function App() {
-  return <Router />;
+  return (
+    <ErrorBoundary>
+      <Router />
+    </ErrorBoundary>
+  );
 }
 
 export default App;

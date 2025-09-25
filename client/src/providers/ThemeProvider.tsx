@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 
 // Theme interface definitions
 export interface ThemeColors {
@@ -188,7 +188,7 @@ function generateCSSVariables(theme: ThemeConfig): Record<string, string> {
 }
 
 interface ThemeProviderProps {
-  children: React.ReactNode;
+  children: ReactNode;
   initialTheme?: Partial<ThemeConfig>;
   className?: string;
 }
@@ -271,7 +271,7 @@ export function ThemeProvider({ children, initialTheme, className = "" }: ThemeP
 
 // Utility component for applying theme styles
 interface ThemedProps {
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: "primary" | "secondary" | "accent";
   className?: string;
 }

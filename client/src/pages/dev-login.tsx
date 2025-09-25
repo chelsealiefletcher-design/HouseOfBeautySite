@@ -116,11 +116,9 @@ export default function DevLogin() {
               data-testid={`dev-user-${user.id}`}
             >
               <div className="flex items-center space-x-4">
-                <Avatar>
-                  <AvatarFallback className={getRoleColor(user.role)}>
-                    {user.firstName[0]}{user.lastName[0]}
-                  </AvatarFallback>
-                </Avatar>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold ${getRoleColor(user.role)}`}>
+                  {user.firstName[0]}{user.lastName[0]}
+                </div>
                 <div>
                   <div className="font-semibold" data-testid={`text-name-${user.id}`}>
                     {user.firstName} {user.lastName}
