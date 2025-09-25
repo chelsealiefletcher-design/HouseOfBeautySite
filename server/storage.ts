@@ -611,6 +611,25 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  async getSalonMonthlyRevenue(salonId: string): Promise<number> {
+    const currentMonth = new Date();
+    currentMonth.setDate(1);
+    currentMonth.setHours(0, 0, 0, 0);
+    
+    const [revenueResult] = await db
+      .select({ total: sum(bookings.totalPrice) })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          gte(bookings.appointmentDate, currentMonth),
+          eq(bookings.status, "completed")
+        )
+      );
+
+    return Number(revenueResult.total) || 0;
+  }
+
   async getDashboardStats(salonId: string): Promise<{
     todaysBookings: number;
     weeklyRevenue: number;

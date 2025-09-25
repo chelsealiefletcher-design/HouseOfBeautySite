@@ -49,6 +49,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin salon management endpoints
+  app.get('/api/admin/salons', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salons = await storage.getSalons();
+      
+      // Get stats for each salon
+      const salonsWithStats = await Promise.all(
+        salons.map(async (salon) => {
+          // Get salon-specific stats using existing methods
+          const salonStats = await storage.getSalonStats(salon.id);
+          const dashboardStats = await storage.getDashboardStats(salon.id);
+          const monthlyRevenue = await storage.getSalonMonthlyRevenue(salon.id);
+          
+          return {
+            ...salon,
+            stats: {
+              totalBookings: salonStats.totalBookings,
+              monthlyRevenue,
+              activeStaff: dashboardStats.totalStaff,
+              customerCount: salonStats.totalCustomers,
+            },
+          };
+        })
+      );
+      
+      res.json(salonsWithStats);
+    } catch (error) {
+      console.error("Error fetching admin salons:", error);
+      res.status(500).json({ message: "Failed to fetch admin salons" });
+    }
+  });
+
+  app.patch('/api/admin/salons/:salonId/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId } = req.params;
+      const { status } = req.body;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      if (!['active', 'pending', 'suspended'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+
+      const updatedSalon = await storage.updateSalon(salonId, { status });
+      res.json(updatedSalon);
+    } catch (error) {
+      console.error("Error updating salon status:", error);
+      res.status(500).json({ message: "Failed to update salon status" });
+    }
+  });
+
   // Salon routes
   app.get('/api/salons', isAuthenticated, async (req: any, res) => {
     try {
