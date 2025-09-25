@@ -28,6 +28,7 @@ export default function AdminSalons() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedSalon, setSelectedSalon] = useState<SalonWithStats | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -108,7 +109,23 @@ export default function AdminSalons() {
       {/* Filters */}
       <div className="border-b border-border bg-card">
         <div className="px-4 sm:px-6 py-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+          {/* Mobile Filter Toggle */}
+          <div className="flex lg:hidden items-center justify-between mb-4">
+            <span className="text-sm font-medium text-foreground">Search & Filter</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowFilters(!showFilters)}
+              aria-label="Toggle filters"
+              data-testid="button-toggle-filters"
+            >
+              <Filter className="h-4 w-4 mr-2" />
+              {showFilters ? 'Hide' : 'Show'} Filters
+            </Button>
+          </div>
+          
+          {/* Filter Content */}
+          <div className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-4 ${!showFilters ? 'hidden lg:flex' : ''}`}>
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -166,8 +183,119 @@ export default function AdminSalons() {
             <div className="space-y-4">
               {filteredSalons.map((salon) => (
                 <Card key={salon.id} className="hover:shadow-md transition-shadow">
-                  <div className="p-6">
-                    <div className="flex items-center justify-between">
+                  <div className="p-4 sm:p-6">
+                    {/* Mobile Layout */}
+                    <div className="block lg:hidden space-y-4">
+                      {/* Header Row */}
+                      <div className="flex items-start space-x-3">
+                        {/* Salon Logo */}
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-gradient-to-r from-primary to-primary/80 flex items-center justify-center flex-shrink-0">
+                          {salon.logoUrl ? (
+                            <img src={salon.logoUrl} alt={salon.name} className="w-full h-full object-cover rounded-lg" />
+                          ) : (
+                            <span className="text-primary-foreground font-bold text-sm sm:text-base">
+                              {salon.name.substring(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        
+                        {/* Salon Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="text-base sm:text-lg font-semibold text-foreground truncate">{salon.name}</h3>
+                            <Badge className={`${getStatusColor(salon.status)} text-xs flex-shrink-0`}>
+                              {salon.status}
+                            </Badge>
+                          </div>
+                          <p className="text-muted-foreground text-sm truncate">{salon.email}</p>
+                          <p className="text-muted-foreground text-xs sm:text-sm">
+                            {getPaymentModelDisplay(salon.paymentModel)}
+                            {salon.commissionRate && ` • ${salon.commissionRate}%`}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {/* Stats Row */}
+                      {salon.stats && (
+                        <div className="grid grid-cols-3 gap-4 py-3 px-2 bg-muted rounded-lg">
+                          <div className="text-center">
+                            <div className="font-semibold text-foreground text-sm">{salon.stats.totalBookings}</div>
+                            <div className="text-muted-foreground text-xs">Bookings</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="font-semibold text-foreground text-sm">£{salon.stats.monthlyRevenue.toLocaleString()}</div>
+                            <div className="text-muted-foreground text-xs">Revenue</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="font-semibold text-foreground text-sm">{salon.stats.activeStaff || 0}</div>
+                            <div className="text-muted-foreground text-xs">Staff</div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Actions Row */}
+                      <div className="flex items-center justify-between pt-2">
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => setSelectedSalon(salon)}
+                              data-testid={`button-view-${salon.id}`}
+                              className="flex-1 mr-2"
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-4xl">
+                            <SalonDetailsModal salon={selectedSalon} />
+                          </DialogContent>
+                        </Dialog>
+                        
+                        <div className="flex space-x-2">
+                          {salon.status === 'pending' && (
+                            <>
+                              <Button
+                                size="sm"
+                                onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'active' })}
+                                disabled={updateSalonStatusMutation.isPending}
+                                data-testid={`button-approve-${salon.id}`}
+                                className="px-3"
+                              >
+                                <CheckCircle className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
+                                disabled={updateSalonStatusMutation.isPending}
+                                data-testid={`button-reject-${salon.id}`}
+                                className="px-3"
+                              >
+                                <XCircle className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
+                          
+                          {salon.status === 'active' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => updateSalonStatusMutation.mutate({ salonId: salon.id, status: 'suspended' })}
+                              disabled={updateSalonStatusMutation.isPending}
+                              data-testid={`button-suspend-${salon.id}`}
+                              className="px-3"
+                            >
+                              <XCircle className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Desktop Layout */}
+                    <div className="hidden lg:flex items-center justify-between">
                       <div className="flex items-center space-x-4">
                         {/* Salon Logo */}
                         <div className="w-16 h-16 rounded-lg bg-gradient-to-r from-primary to-primary/80 flex items-center justify-center">
