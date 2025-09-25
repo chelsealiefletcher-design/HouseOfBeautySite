@@ -16,7 +16,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { insertSalonSchema } from "@shared/schema";
 
 const onboardingSchema = insertSalonSchema.extend({
-  services: z.array(z.string()).min(1, "Please select at least one service"),
+  services: z.array(z.string()).optional(),
   // Override nullable fields to be required strings for the form
   phone: z.string().optional(),
   address: z.string().optional(), 
@@ -58,8 +58,10 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
 
   const createSalonMutation = useMutation({
     mutationFn: async (data: OnboardingFormData) => {
-      const { services, ...salonData } = data;
-      const response = await apiRequest("POST", "/api/salons", salonData);
+      const response = await apiRequest("/api/salons", {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -68,6 +70,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         description: "Salon has been created successfully!",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/salons"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/salons"] });
       queryClient.invalidateQueries({ queryKey: ["/api/platform/stats"] });
       onClose();
     },

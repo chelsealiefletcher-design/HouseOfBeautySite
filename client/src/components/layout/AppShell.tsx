@@ -189,7 +189,7 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
                   onAddSalon();
                   mobile && setIsMobileMenuOpen(false);
                 }}
-                data-testid="button-add-salon"
+                data-testid="button-add-salon-quick"
               >
                 <Plus className="h-4 w-4 mr-3" />
                 Add New Salon
