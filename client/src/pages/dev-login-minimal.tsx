@@ -28,8 +28,14 @@ export default function DevLoginMinimal() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // Fetch dev users using direct API call
+  // Fetch dev users using direct API call - only in development
   useEffect(() => {
+    // Guard against running in production
+    if (import.meta.env.PROD) {
+      setIsLoading(false);
+      return;
+    }
+
     const fetchDevUsers = async () => {
       try {
         const res = await fetch('/api/dev/users', { credentials: 'include' });
@@ -49,6 +55,25 @@ export default function DevLoginMinimal() {
     fetchDevUsers();
   }, []);
 
+  // Role-based redirect logic - uses actual routes that exist
+  const getRedirectPath = (role: string, salonId?: string) => {
+    switch (role) {
+      case 'super_admin':
+        return '/admin';
+      case 'salon_admin':
+        // For salon admins, check if they need onboarding or go to dashboard
+        // For now, default to onboarding - we'll add logic later to check completion status
+        return '/onboarding';
+      case 'staff_member':
+        // Staff members use salon dashboard (no dedicated staff dashboard yet)
+        return '/dashboard';
+      case 'customer':
+        return '/'; // Customers stay on public site
+      default:
+        return '/';
+    }
+  };
+
   // Safe login function using direct API call
   const handleLogin = async (userId: string) => {
     setIsLoggingIn(true);
@@ -64,9 +89,23 @@ export default function DevLoginMinimal() {
       });
 
       if (res.ok) {
-        alert("Development Login Successful: You are now logged in as a development user.");
-        // Navigate to home page
-        window.location.href = '/';
+        // Fetch authoritative user data from server instead of using client state
+        const authRes = await fetch('/api/auth/user', { credentials: 'include' });
+        
+        if (authRes.ok) {
+          const user = await authRes.json();
+          const redirectPath = getRedirectPath(user.role, user.salonId);
+          
+          // Safe role display handling
+          const roleDisplay = user.role ? user.role.replace('_', ' ') : 'user';
+          alert(`Development Login Successful: Redirecting to ${roleDisplay} dashboard...`);
+          
+          // Use window.location for navigation (wouter navigation requires context)
+          window.location.href = redirectPath;
+        } else {
+          alert("Login successful but unable to fetch user data. Redirecting to home...");
+          window.location.href = '/';
+        }
       } else {
         const errorData = await res.json();
         alert(`Login Failed: ${errorData.message || "Failed to login as development user."}`);
