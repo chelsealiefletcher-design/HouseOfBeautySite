@@ -248,10 +248,14 @@ export async function setupAuth(app: Express) {
     try {
       const strategy = `replitauth:${req.hostname}`;
       
+      // Store redirect URL in session for post-login redirect
+      const redirectUrl = (req.query.redirect as string) || '/post-login';
+      (req.session as any).redirectAfterLogin = redirectUrl;
+      
       // Check if development bypass should handle this
       if (shouldAllowDevBypass()) {
         console.log('[AUTH] Development mode - redirecting to dev login');
-        return res.redirect('/dev-login?from=api-login');
+        return res.redirect(`/dev-login?from=api-login&redirect=${encodeURIComponent(redirectUrl)}`);
       }
       
       // Verify the strategy exists for this domain
@@ -301,7 +305,7 @@ export async function setupAuth(app: Express) {
     }
     
     passport.authenticate(strategy, {
-      successReturnToOrRedirect: "/",
+      successRedirect: (req.session as any).redirectAfterLogin || '/post-login',
       failureRedirect: "/api/login?error=auth_failed",
     })(req, res, (err: any) => {
       if (err) {
@@ -325,12 +329,26 @@ export async function setupAuth(app: Express) {
         console.log('[AUTH CALLBACK] ✅ Authentication successful');
       }
       
-      next();
+      // Manual redirect with cleanup
+      const redirectUrl = (req.session as any).redirectAfterLogin || '/post-login';
+      delete (req.session as any).redirectAfterLogin; // Clean up session
+      res.redirect(redirectUrl);
     });
   });
 
   app.get("/api/logout", (req, res) => {
+    // Clear dev session if present
+    if (req.session.devUser) {
+      req.session.devUser = null;
+    }
+    
     req.logout(() => {
+      if (shouldAllowDevBypass()) {
+        // In development, just redirect to home
+        return res.redirect('/');
+      }
+      
+      // In production, use OIDC logout
       res.redirect(
         client.buildEndSessionUrl(config, {
           client_id: process.env.REPL_ID!,
