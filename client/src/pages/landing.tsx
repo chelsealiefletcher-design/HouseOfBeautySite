@@ -27,12 +27,52 @@ import {
   UserCheck,
   Building2,
   Target,
-  Gauge
+  Gauge,
+  LogIn
 } from "lucide-react";
 
 export default function Landing() {
   return (
     <div className="min-h-screen bg-background">
+      {/* Navigation Header */}
+      <nav className="absolute top-0 left-0 right-0 z-50 py-4 px-6">
+        <div className="container mx-auto">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-8 w-8 text-primary" />
+              <span className="text-2xl font-bold text-foreground">BeautyHub</span>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => {
+                  trackEvent('click', 'nav', 'view_pricing');
+                  window.location.href = '/pricing';
+                }}
+                data-testid="button-nav-pricing"
+                className="text-foreground hover:text-primary"
+              >
+                Pricing
+              </Button>
+              
+              <Button 
+                size="sm"
+                onClick={() => {
+                  trackEvent('click', 'nav', 'sign_in');
+                  window.location.href = '/api/login?redirect=/post-login';
+                }}
+                data-testid="button-nav-signin"
+                className="gap-2"
+              >
+                <LogIn className="h-4 w-4" />
+                Sign In
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5 py-20 lg:py-32">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=2000&q=80')] bg-cover bg-center opacity-10"></div>
@@ -58,7 +98,7 @@ export default function Landing() {
                 className="px-8 py-4 text-lg font-semibold"
                 onClick={() => {
                   trackEvent('click', 'cta', 'hero_start_trial');
-                  window.location.href = '/api/login';
+                  window.location.href = '/api/login?redirect=/post-login';
                 }}
                 data-testid="button-start-trial"
               >
@@ -191,7 +231,7 @@ export default function Landing() {
                     size="lg"
                     onClick={() => {
                       trackEvent('click', 'cta', 'solution_get_started');
-                      window.location.href = '/api/login';
+                      window.location.href = '/api/login?redirect=/post-login';
                     }}
                     data-testid="button-solution-cta"
                   >
@@ -454,7 +494,7 @@ export default function Landing() {
                     variant="outline" 
                     onClick={() => {
                       trackEvent('click', 'pricing', 'starter_plan_trial');
-                      window.location.href = '/api/login?plan=starter';
+                      window.location.href = '/api/login?plan=starter&redirect=/post-login';
                     }}
                     data-testid="button-starter-trial"
                   >
@@ -506,7 +546,7 @@ export default function Landing() {
                     className="w-full" 
                     onClick={() => {
                       trackEvent('click', 'pricing', 'professional_plan_trial');
-                      window.location.href = '/api/login?plan=professional';
+                      window.location.href = '/api/login?plan=professional&redirect=/post-login';
                     }}
                     data-testid="button-professional-trial"
                   >
@@ -556,7 +596,7 @@ export default function Landing() {
                     variant="outline" 
                     onClick={() => {
                       trackEvent('click', 'pricing', 'enterprise_plan_trial');
-                      window.location.href = '/api/login?plan=enterprise';
+                      window.location.href = '/api/login?plan=enterprise&redirect=/post-login';
                     }}
                     data-testid="button-enterprise-trial"
                   >
@@ -781,7 +821,7 @@ export default function Landing() {
                 className="px-8 py-4 text-lg font-semibold"
                 onClick={() => {
                   trackEvent('click', 'cta', 'final_start_trial');
-                  window.location.href = '/api/login';
+                  window.location.href = '/api/login?redirect=/post-login';
                 }}
                 data-testid="button-final-trial"
               >

@@ -191,7 +191,7 @@ export default function Pricing() {
   const handleSelectPlan = async (plan: SubscriptionPlan) => {
     if (!isAuthenticated) {
       trackEvent('click', 'pricing', `${plan.tier}_plan_login_required`);
-      window.location.href = '/api/login';
+      window.location.href = '/api/login?redirect=/post-login';
       return;
     }
 
@@ -609,7 +609,7 @@ export default function Pricing() {
                 className="px-8 py-4 text-lg font-semibold"
                 onClick={() => {
                   trackEvent('click', 'pricing', 'bottom_cta_trial');
-                  window.location.href = '/api/login';
+                  window.location.href = '/api/login?redirect=/post-login';
                 }}
                 data-testid="button-bottom-cta-trial"
               >
@@ -717,7 +717,7 @@ export default function Pricing() {
                   size="lg"
                   onClick={() => {
                     trackEvent('click', 'roi_calculator', 'start_trial');
-                    window.location.href = '/api/login';
+                    window.location.href = '/api/login?redirect=/post-login';
                   }}
                   data-testid="button-roi-start-trial"
                 >
