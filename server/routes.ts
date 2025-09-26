@@ -131,7 +131,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const validatedData = insertSalonSchema.parse(req.body);
+      // Convert empty strings to null for numeric fields
+      const processedBody = {
+        ...req.body,
+        subscriptionFee: req.body.subscriptionFee === "" ? null : req.body.subscriptionFee,
+        commissionRate: req.body.commissionRate === "" ? null : req.body.commissionRate,
+      };
+
+      const validatedData = insertSalonSchema.parse(processedBody);
       
       // SLUG VALIDATION: Prevent reserved paths from being used as salon slugs
       if (validatedData.slug && !validateSlugNotReserved(validatedData.slug)) {
