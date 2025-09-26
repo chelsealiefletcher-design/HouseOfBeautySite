@@ -100,6 +100,10 @@ export interface IStorage {
   createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
   updateSubscriptionPlan(id: string, updates: Partial<InsertSubscriptionPlan>): Promise<SubscriptionPlan>;
   
+  // Onboarding operations
+  getSalonByOnboardingToken(token: string): Promise<Salon | undefined>;
+  completeOnboarding(salonId: string): Promise<Salon>;
+  
   // Analytics
   getPlatformStats(): Promise<{
     totalSalons: number;
@@ -195,6 +199,38 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSalon(id: string): Promise<void> {
     await db.delete(salons).where(eq(salons.id, id));
+  }
+
+  // Onboarding operations
+  async getSalonByOnboardingToken(token: string): Promise<Salon | undefined> {
+    const [salon] = await db
+      .select()
+      .from(salons)
+      .where(and(
+        eq(salons.onboardingToken, token),
+        eq(salons.onboardingCompleted, false),
+        gt(salons.onboardingExpiresAt, new Date())
+      ));
+    return salon;
+  }
+
+  async completeOnboarding(salonId: string): Promise<Salon> {
+    const [salon] = await db
+      .update(salons)
+      .set({
+        onboardingCompleted: true,
+        onboardingToken: null,
+        onboardingExpiresAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(salons.id, salonId))
+      .returning();
+    
+    if (!salon) {
+      throw new Error("Salon not found");
+    }
+    
+    return salon;
   }
 
   // Service operations

@@ -64,15 +64,19 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
       });
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
-        title: "Success",
-        description: "Salon has been created successfully!",
+        title: "Salon Created Successfully! 🎉",
+        description: "The salon has been added to the platform. A one-time onboarding link will be generated for the salon owner.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/salons"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/salons"] });
       queryClient.invalidateQueries({ queryKey: ["/api/platform/stats"] });
-      onClose();
+      
+      // Auto-close after showing success for 2 seconds
+      setTimeout(() => {
+        onClose();
+      }, 2000);
     },
     onError: (error: Error) => {
       toast({

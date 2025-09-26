@@ -131,11 +131,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
+      // Generate unique onboarding token
+      const onboardingToken = `obt_${Math.random().toString(36).substring(2, 15)}${Date.now().toString(36)}`;
+      const onboardingExpiresAt = new Date();
+      onboardingExpiresAt.setDate(onboardingExpiresAt.getDate() + 7); // 7 days from now
+      
       // Convert empty strings to null for numeric fields
       const processedBody = {
         ...req.body,
         subscriptionFee: req.body.subscriptionFee === "" ? null : req.body.subscriptionFee,
         commissionRate: req.body.commissionRate === "" ? null : req.body.commissionRate,
+        onboardingToken,
+        onboardingCompleted: false,
+        onboardingExpiresAt,
       };
 
       const validatedData = insertSalonSchema.parse(processedBody);
@@ -159,7 +167,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Invalidate public cache for the new salon
       invalidatePublicSalonCache(salon.slug);
       
-      res.status(201).json(salon);
+      res.status(201).json({
+        ...salon,
+        onboardingUrl: `${req.protocol}://${req.get('host')}/onboarding/${onboardingToken}`
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Validation error", errors: error.errors });
@@ -1233,6 +1244,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error handling payment failed:', error);
     }
   }
+
+  // Onboarding token validation and login
+  app.get('/api/onboarding/:token', async (req: any, res) => {
+    try {
+      const token = req.params.token;
+      const salon = await storage.getSalonByOnboardingToken(token);
+      
+      if (!salon) {
+        return res.status(404).json({ 
+          message: "Invalid or expired onboarding token. Please contact support.",
+          error: "INVALID_TOKEN"
+        });
+      }
+      
+      // Token is valid, return salon info for onboarding
+      res.json({
+        salonId: salon.id,
+        salonName: salon.name,
+        salonSlug: salon.slug,
+        email: salon.email,
+        onboardingToken: token,
+        valid: true,
+      });
+    } catch (error) {
+      console.error("Error validating onboarding token:", error);
+      res.status(500).json({ message: "Failed to validate onboarding token" });
+    }
+  });
+
+  // Complete onboarding process
+  app.post('/api/onboarding/:token/complete', async (req: any, res) => {
+    try {
+      const token = req.params.token;
+      const salon = await storage.getSalonByOnboardingToken(token);
+      
+      if (!salon) {
+        return res.status(404).json({ 
+          message: "Invalid or expired onboarding token.",
+          error: "INVALID_TOKEN"
+        });
+      }
+      
+      // Complete onboarding
+      const updatedSalon = await storage.completeOnboarding(salon.id);
+      
+      // Create or update user session for the salon owner
+      req.session.devUser = salon.ownerId;
+      req.session.save((err: any) => {
+        if (err) {
+          console.error("Error saving session:", err);
+        } else {
+          console.log(`[ONBOARDING] Session created for salon owner: ${salon.ownerId}`);
+        }
+      });
+      
+      res.json({
+        message: "Onboarding completed successfully!",
+        salon: updatedSalon,
+        redirectUrl: "/salon-dashboard"
+      });
+    } catch (error) {
+      console.error("Error completing onboarding:", error);
+      res.status(500).json({ message: "Failed to complete onboarding" });
+    }
+  });
 
   // Check subscription status
   app.get('/api/subscription-status', isAuthenticated, async (req: any, res) => {
