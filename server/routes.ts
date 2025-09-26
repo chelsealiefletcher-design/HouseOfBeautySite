@@ -313,6 +313,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put('/api/salons/:salonId/services/:serviceId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate that service belongs to this salon
+      const serviceExists = await storage.validateServiceBelongsToSalon(req.params.serviceId, req.params.salonId);
+      if (!serviceExists) {
+        return res.status(404).json({ message: "Service not found" });
+      }
+
+      const validatedData = insertServiceSchema.partial().parse(req.body);
+      const service = await storage.updateService(req.params.serviceId, validatedData);
+      
+      // CACHE INVALIDATION: Service changes affect salon's public cache
+      invalidatePublicSalonCache(salon.slug);
+      
+      res.json(service);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error updating service:", error);
+      res.status(500).json({ message: "Failed to update service" });
+    }
+  });
+
+  app.delete('/api/salons/:salonId/services/:serviceId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.salonId);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate that service belongs to this salon
+      const serviceExists = await storage.validateServiceBelongsToSalon(req.params.serviceId, req.params.salonId);
+      if (!serviceExists) {
+        return res.status(404).json({ message: "Service not found" });
+      }
+
+      await storage.deleteService(req.params.serviceId);
+      
+      // CACHE INVALIDATION: Service changes affect salon's public cache
+      invalidatePublicSalonCache(salon.slug);
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting service:", error);
+      res.status(500).json({ message: "Failed to delete service" });
+    }
+  });
+
   // Bookings routes
   app.get('/api/salons/:salonId/bookings', isAuthenticated, async (req: any, res) => {
     try {
@@ -540,14 +608,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Staff routes
   app.get('/api/salons/:salonId/staff', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      const salon = await storage.getSalonById(req.params.salonId);
-      
-      if (!salon) {
-        return res.status(404).json({ message: "Salon not found" });
-      }
-
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -556,6 +618,174 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching staff:", error);
       res.status(500).json({ message: "Failed to fetch staff" });
+    }
+  });
+
+  // Create/invite new staff member
+  app.post('/api/salons/:salonId/staff', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const { email, firstName, lastName, specialties, workingHours } = req.body;
+      
+      // Validate required fields
+      if (!email || !firstName || !lastName) {
+        return res.status(400).json({ message: "Email, first name, and last name are required" });
+      }
+
+      // Create or update the user with staff_member role
+      const staffUser = await storage.upsertUser({
+        email,
+        firstName,
+        lastName,
+        role: "staff_member",
+        salonId: req.params.salonId,
+      });
+
+      // Create staff member record
+      const staffMember = await storage.createStaffMember({
+        userId: staffUser.id,
+        salonId: req.params.salonId,
+        specialties: specialties || [],
+        workingHours: workingHours || {},
+        isActive: true,
+      });
+
+      // Return the staff member with user details
+      const newStaff = await storage.getStaffBySalon(req.params.salonId);
+      const createdStaff = newStaff.find(s => s.id === staffMember.id);
+
+      res.status(201).json(createdStaff);
+    } catch (error) {
+      console.error("Error creating staff member:", error);
+      res.status(500).json({ message: "Failed to create staff member" });
+    }
+  });
+
+  // Update staff member
+  app.put('/api/salons/:salonId/staff/:staffId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const { specialties, workingHours, isActive } = req.body;
+      
+      // Validate that staff member belongs to this salon
+      const isValid = await storage.validateStaffBelongsToSalon(req.params.staffId, req.params.salonId);
+      if (!isValid) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      const updatedStaffMember = await storage.updateStaffMember(req.params.staffId, {
+        specialties,
+        workingHours,
+        isActive,
+      });
+
+      // Get updated staff member with user details
+      const staff = await storage.getStaffBySalon(req.params.salonId);
+      const updatedStaff = staff.find(s => s.id === updatedStaffMember.id);
+
+      res.json(updatedStaff);
+    } catch (error) {
+      console.error("Error updating staff member:", error);
+      res.status(500).json({ message: "Failed to update staff member" });
+    }
+  });
+
+  // Remove staff member (deactivate)
+  app.delete('/api/salons/:salonId/staff/:staffId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate that staff member belongs to this salon
+      const isValid = await storage.validateStaffBelongsToSalon(req.params.staffId, req.params.salonId);
+      if (!isValid) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      // Deactivate staff member instead of deleting
+      await storage.updateStaffMember(req.params.staffId, {
+        isActive: false,
+      });
+
+      res.json({ message: "Staff member removed successfully" });
+    } catch (error) {
+      console.error("Error removing staff member:", error);
+      res.status(500).json({ message: "Failed to remove staff member" });
+    }
+  });
+
+  // Get current staff member's profile
+  app.get('/api/staff/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user || user.role !== 'staff_member') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const staffMember = await storage.getStaffMemberById(user.id);
+      if (!staffMember) {
+        return res.status(404).json({ message: "Staff profile not found" });
+      }
+
+      res.json({
+        ...staffMember,
+        user: {
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          profileImageUrl: user.profileImageUrl,
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching staff profile:", error);
+      res.status(500).json({ message: "Failed to fetch staff profile" });
+    }
+  });
+
+  // Update current staff member's profile
+  app.put('/api/staff/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user || user.role !== 'staff_member') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const { firstName, lastName, specialties, workingHours } = req.body;
+
+      // Update user details
+      if (firstName || lastName) {
+        await storage.upsertUser({
+          email: user.email,
+          firstName: firstName || user.firstName,
+          lastName: lastName || user.lastName,
+          role: user.role,
+          salonId: user.salonId,
+        });
+      }
+
+      // Update staff member details
+      const staffMember = await storage.getStaffMemberById(user.id);
+      if (staffMember) {
+        await storage.updateStaffMember(staffMember.id, {
+          specialties,
+          workingHours,
+        });
+      }
+
+      res.json({ message: "Profile updated successfully" });
+    } catch (error) {
+      console.error("Error updating staff profile:", error);
+      res.status(500).json({ message: "Failed to update staff profile" });
     }
   });
 
@@ -1079,8 +1309,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Update user with subscription ID
-      await storage.updateUser(user.id, {
-        id: user.id,
+      await storage.upsertUser({
         email: user.email!,
         firstName: user.firstName,
         lastName: user.lastName,
@@ -1306,7 +1535,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create or update the admin user
       const adminUser = await storage.upsertUser({
-        id: salon.ownerId,
         email: adminEmail,
         firstName: adminFirstName,
         lastName: adminLastName,

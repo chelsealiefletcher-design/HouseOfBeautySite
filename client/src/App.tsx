@@ -16,6 +16,8 @@ import DevLogin from "@/pages/dev-login";
 import WebsiteDashboard from "@/pages/website-dashboard";
 import WebsiteSettings from "@/pages/website-settings";
 import WebsiteContent from "@/pages/website-content";
+import StaffManagement from "@/pages/staff-management";
+import ServicesManagement from "@/pages/services-management";
 import { 
   PublicSalonHome, 
   PublicSalonServices, 
@@ -97,6 +99,18 @@ function AppRoutes() {
         <MultiRoleRoute roles={["salon_admin", "staff_member"]}>
           <WebsiteContent />
         </MultiRoleRoute>
+      </Route>
+
+      <Route path="/staff">
+        <RoleRoute role="salon_admin">
+          <StaffManagement />
+        </RoleRoute>
+      </Route>
+
+      <Route path="/services">
+        <RoleRoute role="salon_admin">
+          <ServicesManagement />
+        </RoleRoute>
       </Route>
       
       {/* Subscription routes for authenticated users */}

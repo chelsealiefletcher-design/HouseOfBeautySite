@@ -42,46 +42,86 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Navigation items
-  const navItems: NavItem[] = [
-    {
-      href: "/admin",
-      label: "Dashboard",
-      icon: <Home className="h-5 w-5" />,
-      testId: "link-dashboard"
-    },
-    {
-      href: "/admin/salons",
-      label: "Salons",
-      icon: <Building2 className="h-5 w-5" />,
-      badge: 24,
-      testId: "link-salons"
-    },
-    {
-      href: "/admin/users",
-      label: "Users",
-      icon: <Users className="h-5 w-5" />,
-      testId: "link-users"
-    },
-    {
-      href: "/admin/financials",
-      label: "Financials",
-      icon: <DollarSign className="h-5 w-5" />,
-      testId: "link-financials"
-    },
-    {
-      href: "/admin/website",
-      label: "Websites",
-      icon: <Globe className="h-5 w-5" />,
-      testId: "link-website"
-    },
-    {
-      href: "/admin/reports",
-      label: "Reports",
-      icon: <BarChart3 className="h-5 w-5" />,
-      testId: "link-reports"
+  // Navigation items based on user role
+  const getNavItems = (): NavItem[] => {
+    if (user?.role === 'super_admin') {
+      return [
+        {
+          href: "/admin",
+          label: "Dashboard",
+          icon: <Home className="h-5 w-5" />,
+          testId: "link-dashboard"
+        },
+        {
+          href: "/admin/salons",
+          label: "Salons",
+          icon: <Building2 className="h-5 w-5" />,
+          badge: 24,
+          testId: "link-salons"
+        },
+        {
+          href: "/admin/users",
+          label: "Users",
+          icon: <Users className="h-5 w-5" />,
+          testId: "link-users"
+        },
+        {
+          href: "/admin/financials",
+          label: "Financials",
+          icon: <DollarSign className="h-5 w-5" />,
+          testId: "link-financials"
+        },
+        {
+          href: "/admin/website",
+          label: "Websites",
+          icon: <Globe className="h-5 w-5" />,
+          testId: "link-website"
+        },
+        {
+          href: "/admin/reports",
+          label: "Reports",
+          icon: <BarChart3 className="h-5 w-5" />,
+          testId: "link-reports"
+        }
+      ];
+    } else if (user?.role === 'salon_admin') {
+      return [
+        {
+          href: "/dashboard",
+          label: "Dashboard",
+          icon: <Home className="h-5 w-5" />,
+          testId: "link-salon-dashboard"
+        },
+        {
+          href: "/staff",
+          label: "Staff",
+          icon: <Users className="h-5 w-5" />,
+          testId: "link-staff-management"
+        },
+        {
+          href: "/services",
+          label: "Services",
+          icon: <Building2 className="h-5 w-5" />,
+          testId: "link-services-management"
+        },
+        {
+          href: "/website",
+          label: "Website",
+          icon: <Globe className="h-5 w-5" />,
+          testId: "link-salon-website"
+        },
+        {
+          href: "/reports",
+          label: "Reports",
+          icon: <BarChart3 className="h-5 w-5" />,
+          testId: "link-salon-reports"
+        }
+      ];
     }
-  ];
+    return [];
+  };
+
+  const navItems = getNavItems();
 
   // Dark mode toggle
   useEffect(() => {
@@ -111,10 +151,16 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
     return location.startsWith(href);
   };
 
-  // Generate breadcrumbs
-  const getBreadcrumbs = () => {
+  // Generate breadcrumbs based on user role
+  const getBreadcrumbs = (): { label: string; href: string }[] => {
     const segments = location.split('/').filter(Boolean);
-    const breadcrumbs = [{ label: 'Admin', href: '/admin' }];
+    let breadcrumbs: { label: string; href: string }[] = [];
+    
+    if (user?.role === 'super_admin') {
+      breadcrumbs = [{ label: 'Admin', href: '/admin' }];
+    } else if (user?.role === 'salon_admin') {
+      breadcrumbs = [{ label: 'Salon', href: '/dashboard' }];
+    }
     
     if (segments.length > 1) {
       segments.slice(1).forEach((segment, index) => {
@@ -142,7 +188,9 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
             <h1 className="text-lg font-semibold text-foreground" data-testid="text-platform-name">
               BeautyHub
             </h1>
-            <p className="text-xs text-muted-foreground">Platform Admin</p>
+            <p className="text-xs text-muted-foreground">
+              {user?.role === 'super_admin' ? 'Platform Admin' : 'Salon Admin'}
+            </p>
           </div>
         </div>
       </div>
@@ -219,7 +267,7 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
           </div>
           <div className="ml-3 flex-1 min-w-0">
             <p className="text-sm font-medium text-foreground truncate" data-testid="text-user-role">
-              Super Admin
+              {user?.role === 'super_admin' ? 'Super Admin' : 'Salon Admin'}
             </p>
             <p className="text-xs text-muted-foreground truncate" data-testid="text-user-email">
               {user?.email || 'admin@beautyhub.com'}
