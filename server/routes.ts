@@ -131,8 +131,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Generate unique onboarding token
-      const onboardingToken = `obt_${Math.random().toString(36).substring(2, 15)}${Date.now().toString(36)}`;
+      // Generate crypto-secure onboarding token
+      const onboardingToken = `obt_${require('crypto').randomBytes(32).toString('base64url')}`;
       const onboardingExpiresAt = new Date();
       onboardingExpiresAt.setDate(onboardingExpiresAt.getDate() + 7); // 7 days from now
       
@@ -1277,6 +1277,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/onboarding/:token/complete', async (req: any, res) => {
     try {
       const token = req.params.token;
+      const { businessName, description, phone, address, adminFirstName, adminLastName, adminEmail, adminPassword } = req.body;
+      
       const salon = await storage.getSalonByOnboardingToken(token);
       
       if (!salon) {
@@ -1286,23 +1288,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Verify admin email matches the salon's original email (security check)
+      if (adminEmail !== salon.email) {
+        return res.status(400).json({
+          message: "Admin email must match the original salon email.",
+          error: "EMAIL_MISMATCH"
+        });
+      }
+      
+      // Update salon with business information
+      await storage.updateSalon(salon.id, {
+        name: businessName,
+        description,
+        phone,
+        address,
+      });
+      
+      // Create or update the admin user
+      const adminUser = await storage.upsertUser({
+        id: salon.ownerId,
+        email: adminEmail,
+        firstName: adminFirstName,
+        lastName: adminLastName,
+        role: "salon_admin" as const,
+        salonId: salon.id,
+      });
+      
       // Complete onboarding
       const updatedSalon = await storage.completeOnboarding(salon.id);
       
-      // Create or update user session for the salon owner
+      // Create session for the admin user
       req.session.devUser = salon.ownerId;
       req.session.save((err: any) => {
         if (err) {
           console.error("Error saving session:", err);
         } else {
-          console.log(`[ONBOARDING] Session created for salon owner: ${salon.ownerId}`);
+          console.log(`[ONBOARDING] Session created for salon admin: ${salon.ownerId}`);
         }
       });
       
       res.json({
         message: "Onboarding completed successfully!",
         salon: updatedSalon,
-        redirectUrl: "/salon-dashboard"
+        user: adminUser,
+        redirectUrl: "/dashboard"
       });
     } catch (error) {
       console.error("Error completing onboarding:", error);

@@ -53,6 +53,9 @@ function AppRoutes() {
       {/* Authentication flow */}
       <Route path="/post-login" component={PostLogin} />
       
+      {/* Onboarding token flow - no authentication required */}
+      <Route path="/onboarding/:token" component={SalonOnboarding} />
+      
       {/* Development login - only in development */}
       <Route path="/dev-login">
         {import.meta.env.DEV ? <DevLogin /> : <NotFound />}
