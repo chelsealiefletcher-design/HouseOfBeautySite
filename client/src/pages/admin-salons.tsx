@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Filter, MoreVertical, CheckCircle, XCircle, Eye, DollarSign, Users, Calendar } from "lucide-react";
+import { Search, Filter, MoreVertical, CheckCircle, XCircle, Eye, DollarSign, Users, Calendar, Copy, ExternalLink } from "lucide-react";
 import type { Salon } from "@shared/schema";
 
 interface SalonWithStats extends Salon {
@@ -470,7 +470,34 @@ export default function AdminSalons() {
 
 // Salon Details Modal Component
 function SalonDetailsModal({ salon }: { salon: SalonWithStats | null }) {
+  const { toast } = useToast();
+  
   if (!salon) return null;
+
+  const copyOnboardingLink = () => {
+    if (!salon.onboardingToken) return;
+    
+    const onboardingUrl = `${window.location.origin}/onboarding/${salon.onboardingToken}`;
+    navigator.clipboard.writeText(onboardingUrl).then(() => {
+      toast({
+        title: "Link Copied!",
+        description: "Onboarding link has been copied to clipboard",
+      });
+    }).catch(() => {
+      toast({
+        title: "Error",
+        description: "Failed to copy link to clipboard",
+        variant: "destructive",
+      });
+    });
+  };
+
+  const openOnboardingLink = () => {
+    if (!salon.onboardingToken) return;
+    
+    const onboardingUrl = `${window.location.origin}/onboarding/${salon.onboardingToken}`;
+    window.open(onboardingUrl, '_blank');
+  };
 
   return (
     <>
@@ -479,6 +506,53 @@ function SalonDetailsModal({ salon }: { salon: SalonWithStats | null }) {
       </DialogHeader>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+        {/* Onboarding Status & Link */}
+        {!salon.onboardingCompleted && salon.onboardingToken && (
+          <div className="md:col-span-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
+            <h4 className="font-medium text-foreground mb-2 flex items-center">
+              <ExternalLink className="h-4 w-4 mr-2 text-amber-600" />
+              Onboarding Required
+            </h4>
+            <p className="text-sm text-muted-foreground mb-3">
+              This salon hasn't completed their setup yet. Share the onboarding link below with the salon owner.
+            </p>
+            <div className="flex items-center space-x-2">
+              <Button
+                size="sm"
+                onClick={copyOnboardingLink}
+                data-testid={`button-copy-onboarding-${salon.id}`}
+              >
+                <Copy className="h-4 w-4 mr-1" />
+                Copy Link
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={openOnboardingLink}
+                data-testid={`button-open-onboarding-${salon.id}`}
+              >
+                <ExternalLink className="h-4 w-4 mr-1" />
+                Open Link
+              </Button>
+            </div>
+            <div className="mt-2 text-xs text-muted-foreground">
+              Link expires: {salon.onboardingExpiresAt ? new Date(salon.onboardingExpiresAt).toLocaleDateString() : 'Never'}
+            </div>
+          </div>
+        )}
+
+        {salon.onboardingCompleted && (
+          <div className="md:col-span-2 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+            <h4 className="font-medium text-foreground mb-2 flex items-center">
+              <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+              Onboarding Complete
+            </h4>
+            <p className="text-sm text-muted-foreground">
+              This salon has successfully completed their onboarding process and is ready to use the platform.
+            </p>
+          </div>
+        )}
+
         {/* Basic Info */}
         <div className="space-y-4">
           <div>
