@@ -164,6 +164,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Validation error", errors: error.errors });
       }
+      
+      // Handle duplicate slug error specifically
+      if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
+        const pgError = error as any;
+        if (pgError.constraint === 'salons_slug_unique') {
+          return res.status(400).json({ 
+            message: "A salon with this domain name already exists. Please choose a different name or domain.",
+            error: "DUPLICATE_SLUG"
+          });
+        }
+      }
+      
       console.error("Error creating salon:", error);
       res.status(500).json({ message: "Failed to create salon" });
     }
