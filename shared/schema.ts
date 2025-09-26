@@ -73,7 +73,7 @@ export const salons = pgTable("salons", {
   status: salonStatusEnum("status").notNull().default("pending"),
   settings: jsonb("settings"),
   // Onboarding fields
-  onboardingToken: varchar("onboarding_token", { length: 255 }).unique(),
+  onboardingToken: varchar("onboarding_token", { length: 255 }),
   onboardingCompleted: boolean("onboarding_completed").default(false),
   onboardingExpiresAt: timestamp("onboarding_expires_at"),
   createdAt: timestamp("created_at").defaultNow(),
