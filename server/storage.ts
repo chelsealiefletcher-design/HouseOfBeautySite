@@ -28,7 +28,7 @@ import {
   type InsertSubscriptionPlan,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, count, sum, gte, lte, sql } from "drizzle-orm";
+import { eq, and, desc, count, sum, gte, lte, sql, gt } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
