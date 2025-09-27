@@ -56,14 +56,17 @@ export default function DevLoginMinimal() {
   }, []);
 
   // Role-based redirect logic - uses actual routes that exist
-  const getRedirectPath = (role: string, salonId?: string) => {
+  const getRedirectPath = (role: string, user: any) => {
     switch (role) {
       case 'super_admin':
         return '/admin';
       case 'salon_admin':
-        // For salon admins, check if they need onboarding or go to dashboard
-        // For now, default to onboarding - we'll add logic later to check completion status
-        return '/onboarding';
+        // For salon admins, check if their salon has completed onboarding
+        if (user.salon && user.salon.onboarding_completed) {
+          return '/dashboard'; // Go to salon dashboard if onboarding is complete
+        } else {
+          return '/onboarding'; // Go to onboarding if not complete
+        }
       case 'staff_member':
         // Staff members use salon dashboard (no dedicated staff dashboard yet)
         return '/dashboard';
@@ -94,7 +97,7 @@ export default function DevLoginMinimal() {
         
         if (authRes.ok) {
           const user = await authRes.json();
-          const redirectPath = getRedirectPath(user.role, user.salonId);
+          const redirectPath = getRedirectPath(user.role, user);
           
           // Safe role display handling
           const roleDisplay = user.role ? user.role.replace('_', ' ') : 'user';

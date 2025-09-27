@@ -26,6 +26,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
+      
+      // For salon admins, include salon onboarding status for dev login redirect logic
+      if (user && user.role === 'salon_admin' && user.salon_id) {
+        const salon = await storage.getSalon(user.salon_id);
+        if (salon) {
+          user.salon = {
+            id: salon.id,
+            name: salon.name,
+            slug: salon.slug,
+            onboarding_completed: salon.onboarding_completed
+          };
+        }
+      }
+      
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);

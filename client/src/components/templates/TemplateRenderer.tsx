@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ThemeProvider, type ThemeConfig } from "@/providers/ThemeProvider";
-import { TemplateRegistry } from "./TemplateRegistry";
+import { TemplateRegistry } from "./index"; // Import from index to ensure templates are registered
 import { DefaultSection } from "./DefaultSection";
 import type { PageData, PageSection, TemplateConfig } from "./TemplateRegistry";
 
