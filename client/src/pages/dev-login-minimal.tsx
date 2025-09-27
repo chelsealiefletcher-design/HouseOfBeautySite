@@ -61,12 +61,8 @@ export default function DevLoginMinimal() {
       case 'super_admin':
         return '/admin';
       case 'salon_admin':
-        // For salon admins, check if their salon has completed onboarding
-        if (user.salon && user.salon.onboarding_completed) {
-          return '/dashboard'; // Go to salon dashboard if onboarding is complete
-        } else {
-          return '/onboarding'; // Go to onboarding if not complete
-        }
+        // For salon admins, always go to dashboard - it will handle incomplete onboarding state
+        return '/dashboard';
       case 'staff_member':
         // Staff members use salon dashboard (no dedicated staff dashboard yet)
         return '/dashboard';

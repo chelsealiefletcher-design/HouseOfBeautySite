@@ -28,10 +28,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       
       // For salon admins, include salon onboarding status for dev login redirect logic
-      if (user && user.role === 'salon_admin' && user.salon_id) {
-        const salon = await storage.getSalon(user.salon_id);
+      if (user && user.role === 'salon_admin' && user.salonId) {
+        const salons = await storage.getSalons();
+        const salon = salons.find(s => s.id === user.salonId);
         if (salon) {
-          user.salon = {
+          (user as any).salon = {
             id: salon.id,
             name: salon.name,
             slug: salon.slug,
