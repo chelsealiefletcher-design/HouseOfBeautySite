@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +16,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import type { StaffMember as BaseStaffMember } from "@shared/schema";
 import {
   Users,
   Plus,
@@ -32,18 +34,12 @@ import {
   MoreVertical,
 } from "lucide-react";
 
-interface StaffMember {
-  id: string;
-  userId: string;
-  salonId: string;
-  specialties: string[];
-  workingHours: Record<string, any>;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+// Extended StaffMember type that includes joined user data
+interface StaffMember extends BaseStaffMember {
   user: {
     firstName: string;
     lastName: string;
+    email: string;
     profileImageUrl?: string;
   };
 }
@@ -475,22 +471,39 @@ function StaffDetailsModal({
 }) {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"profile" | "schedule">("profile");
+  const [isEditing, setIsEditing] = useState(false);
+
+  const editStaffSchema = z.object({
+    specialties: z.string(),
+    isActive: z.boolean(),
+  });
+
+  const editForm = useForm({
+    resolver: zodResolver(editStaffSchema),
+    defaultValues: {
+      specialties: staff.specialties.join(", "),
+      isActive: staff.isActive,
+    },
+  });
 
   const updateStaffMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: z.infer<typeof editStaffSchema>) => {
       const response = await apiRequest(`/api/salons/${salonId}/staff/${staff.id}`, {
         method: "PUT",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          specialties: data.specialties ? data.specialties.split(",").map(s => s.trim()) : [],
+          isActive: data.isActive,
+        }),
       });
       return response.json();
     },
     onSuccess: () => {
       toast({
-        title: "Staff Updated",
+        title: "Staff Updated! ✅",
         description: "Staff member details have been updated successfully.",
       });
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff`] });
-      onClose();
+      setIsEditing(false);
     },
     onError: (error: Error) => {
       toast({
@@ -507,6 +520,31 @@ function StaffDetailsModal({
         <DialogTitle className="text-xl">
           {staff.user.firstName} {staff.user.lastName}
         </DialogTitle>
+        <div className="flex gap-2">
+          {!isEditing ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+              data-testid="button-edit-staff"
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              Edit Details
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsEditing(false);
+                editForm.reset();
+              }}
+              data-testid="button-cancel-edit-staff"
+            >
+              Cancel
+            </Button>
+          )}
+        </div>
       </DialogHeader>
       
       <div className="space-y-6">
@@ -537,7 +575,7 @@ function StaffDetailsModal({
         </div>
 
         {/* Tab Content */}
-        {activeTab === "profile" && (
+        {activeTab === "profile" && !isEditing && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -548,6 +586,11 @@ function StaffDetailsModal({
                 <label className="text-sm font-medium">Last Name</label>
                 <p className="mt-1 text-sm text-muted-foreground">{staff.user.lastName}</p>
               </div>
+            </div>
+            
+            <div>
+              <label className="text-sm font-medium">Email</label>
+              <p className="mt-1 text-sm text-muted-foreground">{staff.user.email}</p>
             </div>
             
             <div>
@@ -564,7 +607,104 @@ function StaffDetailsModal({
                 )}
               </div>
             </div>
+
+            <div>
+              <label className="text-sm font-medium">Status</label>
+              <p className="mt-1 text-sm">
+                <Badge variant={staff.isActive ? "default" : "secondary"}>
+                  {staff.isActive ? "Active" : "Inactive"}
+                </Badge>
+              </p>
+            </div>
           </div>
+        )}
+
+        {activeTab === "profile" && isEditing && (
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit((data) => updateStaffMutation.mutate(data))} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">First Name</label>
+                  <p className="mt-1 text-sm">{staff.user.firstName}</p>
+                  <p className="text-xs text-muted-foreground">Contact admin to change</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Last Name</label>
+                  <p className="mt-1 text-sm">{staff.user.lastName}</p>
+                  <p className="text-xs text-muted-foreground">Contact admin to change</p>
+                </div>
+              </div>
+              
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Email</label>
+                <p className="mt-1 text-sm">{staff.user.email}</p>
+                <p className="text-xs text-muted-foreground">Contact admin to change</p>
+              </div>
+              
+              <FormField
+                control={editForm.control}
+                name="specialties"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Specialties (comma-separated)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        {...field} 
+                        placeholder="e.g. Hair Styling, Manicure, Massage"
+                        data-testid="input-edit-staff-specialties"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Active Status</FormLabel>
+                      <FormDescription>
+                        Active staff members can accept bookings and appear in the public roster.
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-staff-active"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex gap-3 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setIsEditing(false);
+                    editForm.reset();
+                  }}
+                  data-testid="button-cancel-edit"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="flex-1"
+                  disabled={updateStaffMutation.isPending}
+                  data-testid="button-save-staff"
+                >
+                  {updateStaffMutation.isPending ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </Form>
         )}
 
         {activeTab === "schedule" && (
