@@ -616,11 +616,11 @@ function StaffDetailsModal({
 
             <div>
               <label className="text-sm font-medium">Status</label>
-              <p className="mt-1 text-sm">
+              <div className="mt-1">
                 <Badge variant={staff.isActive ? "default" : "secondary"}>
                   {staff.isActive ? "Active" : "Inactive"}
                 </Badge>
-              </p>
+              </div>
             </div>
           </div>
         )}
