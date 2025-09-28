@@ -1047,9 +1047,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         workingHours: availabilityData,
       });
 
+      console.log("✅ Staff availability updated successfully:", availabilityData);
       res.json(availabilityData);
     } catch (error) {
-      console.error("Error updating staff availability:", error);
+      console.error("❌ Error updating staff availability:", error);
       res.status(500).json({ message: "Failed to update staff availability" });
     }
   });

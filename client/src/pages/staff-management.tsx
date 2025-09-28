@@ -886,6 +886,8 @@ function StaffAvailabilityManager({
     timeOff: []
   };
 
+  console.log("🔍 Current availability state:", currentAvailability, "Is loading:", isLoadingAvailability);
+
   return (
     <div className="space-y-6">
       {/* Header */}
