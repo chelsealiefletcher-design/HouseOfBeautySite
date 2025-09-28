@@ -318,7 +318,7 @@ async function buildBasePageData(salonId: string, salon: any, seoData: any, req?
   const featuredServices = allServices.filter(service => service.isActive).slice(0, 6);
   const activeStaff = staff.filter(member => member.isActive);
 
-  return {
+  const baseData = {
     salon: {
       id: salon.id,
       name: salon.name,
@@ -651,6 +651,157 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
         error: "Appointment time cannot be in the past. Please select a future date and time.",
         details: { code: "PAST_APPOINTMENT_TIME" }
       });
+    }
+
+    // Get salon scheduling settings for validation
+    const salonSettings = (salon.settings as any) || {};
+    const schedulingSettings = salonSettings.scheduling || {};
+    
+    // Import default settings if no custom settings exist
+    const { defaultSalonSchedulingSettings } = await import("@shared/schema");
+    
+    // Deep merge settings to preserve per-day defaults
+    const activeSettings = {
+      ...defaultSalonSchedulingSettings,
+      ...schedulingSettings,
+      businessHours: {
+        ...defaultSalonSchedulingSettings.businessHours
+      }
+    };
+    
+    // Merge business hours per day to avoid overwriting defaults
+    if (schedulingSettings.businessHours) {
+      Object.keys(schedulingSettings.businessHours).forEach(day => {
+        activeSettings.businessHours[day] = {
+          ...defaultSalonSchedulingSettings.businessHours[day],
+          ...schedulingSettings.businessHours[day]
+        };
+      });
+    }
+
+    // SCHEDULING VALIDATION: Check business hours
+    const appointmentDay = appointmentDateTime.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const dayName = dayNames[appointmentDay];
+    const dayHours = activeSettings.businessHours[dayName];
+
+    if (!dayHours.isOpen) {
+      return res.status(400).json({
+        success: false,
+        error: "This salon is closed on the selected day. Please choose a different date.",
+        details: { code: "SALON_CLOSED" }
+      });
+    }
+
+    // Check if appointment time is within business hours
+    const appointmentTime = appointmentDateTime.getHours() * 60 + appointmentDateTime.getMinutes();
+    
+    // Input validation: Ensure times are properly formatted
+    if (!dayHours.openTime || !dayHours.closeTime || 
+        !dayHours.openTime.match(/^\d{1,2}:\d{2}$/) || 
+        !dayHours.closeTime.match(/^\d{1,2}:\d{2}$/)) {
+      return res.status(500).json({
+        success: false,
+        error: "Salon business hours are not properly configured. Please contact the salon.",
+        details: { code: "INVALID_BUSINESS_HOURS_CONFIG" }
+      });
+    }
+    
+    const [openHour, openMin] = dayHours.openTime.split(':').map(Number);
+    const [closeHour, closeMin] = dayHours.closeTime.split(':').map(Number);
+    
+    // Validate parsed times
+    if (isNaN(openHour) || isNaN(openMin) || isNaN(closeHour) || isNaN(closeMin) ||
+        openHour < 0 || openHour > 23 || closeHour < 0 || closeHour > 23 ||
+        openMin < 0 || openMin > 59 || closeMin < 0 || closeMin > 59) {
+      return res.status(500).json({
+        success: false,
+        error: "Salon business hours are not properly configured. Please contact the salon.",
+        details: { code: "INVALID_BUSINESS_HOURS_CONFIG" }
+      });
+    }
+    
+    const openTimeMinutes = openHour * 60 + openMin;
+    const closeTimeMinutes = closeHour * 60 + closeMin;
+
+    if (appointmentTime < openTimeMinutes || appointmentTime >= closeTimeMinutes) {
+      return res.status(400).json({
+        success: false,
+        error: `This salon is only open from ${dayHours.openTime} to ${dayHours.closeTime} on ${dayName}s. Please select a time within business hours.`,
+        details: { code: "OUTSIDE_BUSINESS_HOURS" }
+      });
+    }
+
+    // SCHEDULING VALIDATION: Check if appointment end time is within business hours
+    const appointmentEndTime = appointmentTime + requestedService.duration;
+    if (appointmentEndTime > closeTimeMinutes) {
+      return res.status(400).json({
+        success: false,
+        error: `This appointment would end after closing time. Please select an earlier time to allow for the full service duration.`,
+        details: { code: "APPOINTMENT_ENDS_AFTER_CLOSE" }
+      });
+    }
+
+    // SCHEDULING VALIDATION: Buffer time validation
+    const bufferBefore = activeSettings.bufferBeforeMinutes || 0;
+    const bufferAfter = activeSettings.bufferAfterMinutes || 0;
+    
+    // Validate buffer values are non-negative and reasonable
+    if (bufferBefore < 0 || bufferAfter < 0 || bufferBefore > 240 || bufferAfter > 240) {
+      return res.status(500).json({
+        success: false,
+        error: "Salon buffer time settings are invalid. Please contact the salon.",
+        details: { code: "INVALID_BUFFER_CONFIG" }
+      });
+    }
+    
+    // Check if appointment with buffer fits within business hours
+    const appointmentStartWithBuffer = appointmentTime - bufferBefore;
+    const appointmentEndWithBuffer = appointmentEndTime + bufferAfter;
+    
+    if (appointmentStartWithBuffer < openTimeMinutes) {
+      return res.status(400).json({
+        success: false,
+        error: `This appointment time requires a ${bufferBefore}-minute buffer before the service, which would start before opening time. Please select a later time.`,
+        details: { code: "BUFFER_BEFORE_VIOLATION" }
+      });
+    }
+    
+    if (appointmentEndWithBuffer > closeTimeMinutes) {
+      return res.status(400).json({
+        success: false,
+        error: `This appointment requires a ${bufferAfter}-minute buffer after the service, which would extend past closing time. Please select an earlier time.`,
+        details: { code: "BUFFER_AFTER_VIOLATION" }
+      });
+    }
+
+    // SCHEDULING VALIDATION: Lead time validation
+    const leadTimeMinutes = activeSettings.leadTime;
+    const leadTimeBuffer = new Date(now.getTime() + leadTimeMinutes * 60 * 1000);
+    if (appointmentDateTime < leadTimeBuffer) {
+      const leadTimeHours = Math.floor(leadTimeMinutes / 60);
+      const leadTimeMins = leadTimeMinutes % 60;
+      const leadTimeDisplay = leadTimeHours > 0 
+        ? `${leadTimeHours} hour${leadTimeHours > 1 ? 's' : ''}${leadTimeMins > 0 ? ` and ${leadTimeMins} minutes` : ''}`
+        : `${leadTimeMins} minutes`;
+      
+      return res.status(400).json({
+        success: false,
+        error: `Appointments must be booked at least ${leadTimeDisplay} in advance. Please select a later time.`,
+        details: { code: "LEAD_TIME_NOT_MET" }
+      });
+    }
+
+    // SCHEDULING VALIDATION: Booking window validation
+    if (activeSettings.bookingWindow > 0) {
+      const maxBookingDate = new Date(now.getTime() + activeSettings.bookingWindow * 24 * 60 * 60 * 1000);
+      if (appointmentDateTime > maxBookingDate) {
+        return res.status(400).json({
+          success: false,
+          error: `Appointments can only be booked up to ${activeSettings.bookingWindow} days in advance. Please select an earlier date.`,
+          details: { code: "BOOKING_WINDOW_EXCEEDED" }
+        });
+      }
     }
 
     // Check for existing customer or create new one
