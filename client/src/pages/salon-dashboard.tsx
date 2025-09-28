@@ -60,24 +60,24 @@ export default function SalonDashboard() {
   const salonName = salon?.name || "Your Salon";
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
+      <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 bg-gradient-to-r from-primary/5 via-primary/3 to-accent/5 rounded-2xl p-6 border border-primary/10">
+          <div className="mb-4 lg:mb-0">
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
               {user?.firstName ? `Welcome back, ${user.firstName}!` : 'Salon Dashboard'}
             </h1>
-            <p className="text-muted-foreground mt-2">
-              {salonName} - {format(new Date(), "EEEE, MMMM do, yyyy")}
+            <p className="text-muted-foreground mt-2 text-lg">
+              {salonName} • {format(new Date(), "EEEE, MMMM do, yyyy")}
             </p>
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <BookingForm 
               salonId={salonId}
               trigger={
-                <Button data-testid="button-create-booking">
+                <Button size="lg" className="shadow-lg hover:shadow-xl transition-all duration-200" data-testid="button-create-booking">
                   <Plus className="h-4 w-4 mr-2" />
                   New Booking
                 </Button>
@@ -86,6 +86,8 @@ export default function SalonDashboard() {
             <Button 
               onClick={() => window.location.href = '/api/logout'}
               variant="outline"
+              size="lg"
+              className="hover:bg-destructive hover:text-destructive-foreground transition-colors"
               data-testid="button-logout"
             >
               Logout
@@ -94,11 +96,13 @@ export default function SalonDashboard() {
         </div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardHeader className="pb-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+          <Card className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50/50 to-background dark:from-blue-950/20">
+            <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
+                <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                  <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                </div>
                 Today's Bookings
               </CardTitle>
             </CardHeader>
@@ -106,17 +110,20 @@ export default function SalonDashboard() {
               {statsLoading ? (
                 <Skeleton className="h-8 w-16" />
               ) : (
-                <div className="text-2xl font-bold text-foreground" data-testid="stat-todays-bookings">
+                <div className="text-3xl font-bold text-blue-600 dark:text-blue-400" data-testid="stat-todays-bookings">
                   {stats?.todaysBookings || 0}
                 </div>
               )}
+              <p className="text-xs text-muted-foreground mt-1">Appointments scheduled</p>
             </CardContent>
           </Card>
           
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-green-500 bg-gradient-to-br from-green-50/50 to-background dark:from-green-950/20">
+            <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <CreditCard className="h-4 w-4" />
+                <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                  <CreditCard className="h-4 w-4 text-green-600 dark:text-green-400" />
+                </div>
                 Weekly Revenue
               </CardTitle>
             </CardHeader>
@@ -124,17 +131,20 @@ export default function SalonDashboard() {
               {statsLoading ? (
                 <Skeleton className="h-8 w-20" />
               ) : (
-                <div className="text-2xl font-bold text-foreground" data-testid="stat-weekly-revenue">
+                <div className="text-3xl font-bold text-green-600 dark:text-green-400" data-testid="stat-weekly-revenue">
                   £{stats?.weeklyRevenue?.toFixed(2) || '0.00'}
                 </div>
               )}
+              <p className="text-xs text-muted-foreground mt-1">Past 7 days</p>
             </CardContent>
           </Card>
           
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50/50 to-background dark:from-purple-950/20">
+            <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Users className="h-4 w-4" />
+                <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                  <Users className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                </div>
                 Total Customers
               </CardTitle>
             </CardHeader>
@@ -142,17 +152,20 @@ export default function SalonDashboard() {
               {statsLoading ? (
                 <Skeleton className="h-8 w-16" />
               ) : (
-                <div className="text-2xl font-bold text-foreground" data-testid="stat-total-customers">
+                <div className="text-3xl font-bold text-purple-600 dark:text-purple-400" data-testid="stat-total-customers">
                   {stats?.totalCustomers || 0}
                 </div>
               )}
+              <p className="text-xs text-muted-foreground mt-1">Active clients</p>
             </CardContent>
           </Card>
           
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50/50 to-background dark:from-orange-950/20">
+            <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Clock className="h-4 w-4" />
+                <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+                  <Clock className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                </div>
                 Staff Members
               </CardTitle>
             </CardHeader>
@@ -160,30 +173,47 @@ export default function SalonDashboard() {
               {statsLoading ? (
                 <Skeleton className="h-8 w-16" />
               ) : (
-                <div className="text-2xl font-bold text-foreground" data-testid="stat-total-staff">
+                <div className="text-3xl font-bold text-orange-600 dark:text-orange-400" data-testid="stat-total-staff">
                   {stats?.totalStaff || 0}
                 </div>
               )}
+              <p className="text-xs text-muted-foreground mt-1">Team members</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="overview" data-testid="tab-overview">
+          <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-12 bg-muted/30 backdrop-blur-sm border border-border/50">
+            <TabsTrigger 
+              value="overview" 
+              data-testid="tab-overview"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
+            >
               <BarChart3 className="h-4 w-4 mr-2" />
               Overview
             </TabsTrigger>
-            <TabsTrigger value="bookings" data-testid="tab-bookings">
+            <TabsTrigger 
+              value="bookings" 
+              data-testid="tab-bookings"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
+            >
               <Calendar className="h-4 w-4 mr-2" />
               Bookings
             </TabsTrigger>
-            <TabsTrigger value="calendar" data-testid="tab-calendar">
+            <TabsTrigger 
+              value="calendar" 
+              data-testid="tab-calendar"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
+            >
               <Clock className="h-4 w-4 mr-2" />
               Calendar
             </TabsTrigger>
-            <TabsTrigger value="today" data-testid="tab-today">
+            <TabsTrigger 
+              value="today" 
+              data-testid="tab-today"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
+            >
               <Users className="h-4 w-4 mr-2" />
               Today
             </TabsTrigger>
@@ -202,43 +232,98 @@ export default function SalonDashboard() {
               </div>
 
               {/* Quick Actions */}
-              <div>
-                <Card>
+              <div className="space-y-6">
+                <Card className="bg-gradient-to-br from-primary/5 to-accent/5 border border-primary/20">
                   <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
+                    <CardTitle className="flex items-center gap-2">
+                      <div className="p-2 bg-primary/10 rounded-lg">
+                        <Plus className="h-5 w-5 text-primary" />
+                      </div>
+                      Quick Actions
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <BookingForm 
                       salonId={salonId}
                       trigger={
-                        <Button className="w-full justify-start" variant="outline" data-testid="action-add-booking">
-                          <Plus className="h-4 w-4 mr-2" />
-                          Add New Booking
+                        <Button className="w-full justify-start h-12 text-left bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-md hover:shadow-lg transition-all duration-200" data-testid="action-add-booking">
+                          <Plus className="h-5 w-5 mr-3" />
+                          <div>
+                            <div className="font-medium">Add New Booking</div>
+                            <div className="text-xs opacity-90">Schedule an appointment</div>
+                          </div>
                         </Button>
                       }
                     />
                     <Button 
-                      className="w-full justify-start" 
+                      className="w-full justify-start h-12 text-left hover:bg-accent/80 transition-colors" 
                       variant="outline"
                       onClick={() => setActiveTab("bookings")}
                       data-testid="action-view-bookings"
                     >
-                      <Calendar className="h-4 w-4 mr-2" />
-                      View All Bookings
+                      <Calendar className="h-5 w-5 mr-3" />
+                      <div>
+                        <div className="font-medium">View All Bookings</div>
+                        <div className="text-xs text-muted-foreground">Manage appointments</div>
+                      </div>
                     </Button>
                     <Button 
-                      className="w-full justify-start" 
+                      className="w-full justify-start h-12 text-left hover:bg-accent/80 transition-colors" 
                       variant="outline"
                       onClick={() => setActiveTab("calendar")}
                       data-testid="action-view-calendar"
                     >
-                      <Clock className="h-4 w-4 mr-2" />
-                      Calendar View
+                      <Clock className="h-5 w-5 mr-3" />
+                      <div>
+                        <div className="font-medium">Calendar View</div>
+                        <div className="text-xs text-muted-foreground">Schedule overview</div>
+                      </div>
                     </Button>
-                    <Button className="w-full justify-start" variant="outline" disabled>
-                      <BarChart3 className="h-4 w-4 mr-2" />
-                      View Reports
+                    <Button className="w-full justify-start h-12 text-left opacity-60 cursor-not-allowed" variant="outline" disabled>
+                      <BarChart3 className="h-5 w-5 mr-3" />
+                      <div>
+                        <div className="font-medium">View Reports</div>
+                        <div className="text-xs text-muted-foreground">Coming soon</div>
+                      </div>
                     </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Today's Appointments Summary */}
+                <Card className="bg-gradient-to-br from-muted/30 to-background">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                        <Calendar className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      Today's Schedule
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {bookingsLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-3/4" />
+                      </div>
+                    ) : todaysBookings?.length > 0 ? (
+                      <div className="space-y-2">
+                        <p className="text-sm text-muted-foreground">
+                          {todaysBookings.length} appointment{todaysBookings.length !== 1 ? 's' : ''} scheduled
+                        </p>
+                        <Button 
+                          onClick={() => setActiveTab("today")}
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full"
+                        >
+                          View Today's Details
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No appointments scheduled for today
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               </div>

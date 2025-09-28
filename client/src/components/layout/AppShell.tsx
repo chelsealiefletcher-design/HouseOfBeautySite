@@ -179,16 +179,16 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
   const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
     <div className="flex flex-col h-full">
       {/* Logo Section */}
-      <div className="flex items-center flex-shrink-0 px-6 py-6 border-b border-border">
+      <div className="flex items-center flex-shrink-0 px-6 py-6 border-b border-border bg-gradient-to-r from-primary/5 to-accent/5">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-gradient-to-r from-primary to-chart-1 rounded-lg flex items-center justify-center">
-            <span className="text-primary-foreground font-bold text-lg">B</span>
+          <div className="w-10 h-10 bg-gradient-to-br from-primary via-primary/90 to-accent rounded-xl flex items-center justify-center shadow-lg">
+            <span className="text-primary-foreground font-bold text-xl">B</span>
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-foreground" data-testid="text-platform-name">
+            <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent" data-testid="text-platform-name">
               BeautyHub
             </h1>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground font-medium">
               {user?.role === 'super_admin' ? 'Platform Admin' : 'Salon Admin'}
             </p>
           </div>
@@ -197,23 +197,29 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
 
       {/* Navigation Menu */}
       <nav className="flex-1 px-4 py-4 space-y-1">
-        <div className="space-y-1">
+        <div className="space-y-2">
           {navItems.map((item) => (
             <Link 
               key={item.href}
               href={item.href}
-              className={`group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+              className={`group flex items-center px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 ${
                 isActiveRoute(item.href)
-                  ? 'bg-accent text-accent-foreground' 
-                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                  ? 'bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-lg shadow-primary/25 scale-[1.02]' 
+                  : 'text-muted-foreground hover:text-foreground hover:bg-gradient-to-r hover:from-accent/50 hover:to-accent/30 hover:scale-[1.01]'
               }`}
               data-testid={item.testId}
               onClick={() => mobile && setIsMobileMenuOpen(false)}
             >
-              {item.icon}
+              <div className={`p-1 rounded-lg ${
+                isActiveRoute(item.href)
+                  ? 'bg-primary-foreground/20'
+                  : 'group-hover:bg-accent/50'
+              }`}>
+                {item.icon}
+              </div>
               <span className="ml-3">{item.label}</span>
               {item.badge && (
-                <span className="ml-auto bg-primary text-primary-foreground rounded-full px-2 py-1 text-xs font-medium">
+                <span className="ml-auto bg-destructive text-destructive-foreground rounded-full px-2 py-1 text-xs font-bold shadow-sm">
                   {item.badge}
                 </span>
               )}
