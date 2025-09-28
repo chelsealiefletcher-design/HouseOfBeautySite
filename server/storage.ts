@@ -230,6 +230,30 @@ export class DatabaseStorage implements IStorage {
       throw new Error("Salon not found");
     }
     
+    // Auto-provision salon owner as staff member (for solo salon owners who provide services)
+    if (salon.ownerId) {
+      // Check if owner is already a staff member
+      const existingStaffMember = await db
+        .select({ id: staffMembers.id })
+        .from(staffMembers)
+        .where(and(
+          eq(staffMembers.userId, salon.ownerId),
+          eq(staffMembers.salonId, salonId)
+        ))
+        .limit(1);
+      
+      // Only create if not already exists
+      if (!existingStaffMember.length) {
+        await db.insert(staffMembers).values({
+          userId: salon.ownerId,
+          salonId: salonId,
+          specialties: [], // Can be updated later
+          workingHours: null, // Will default to salon business hours
+          isActive: true,
+        });
+      }
+    }
+    
     return salon;
   }
 
