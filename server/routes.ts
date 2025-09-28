@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema, insertSubscriptionPlanSchema } from "@shared/schema";
+import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema, insertSubscriptionPlanSchema, salonSchedulingSettingsSchema, defaultSalonSchedulingSettings } from "@shared/schema";
 import { z } from "zod";
 import { stripeService } from "./services/stripe-service";
 import { sendGridService } from "./services/sendgrid-service";
@@ -267,6 +267,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error updating salon:", error);
       res.status(500).json({ message: "Failed to update salon" });
+    }
+  });
+
+  // Salon Scheduling routes
+  app.get('/api/salons/:id/scheduling', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.id);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check access permissions
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get existing scheduling settings or return defaults
+      const settings = salon.settings as any;
+      const schedulingSettings = settings?.scheduling || defaultSalonSchedulingSettings;
+
+      res.json(schedulingSettings);
+    } catch (error) {
+      console.error("Error fetching salon scheduling settings:", error);
+      res.status(500).json({ message: "Failed to fetch scheduling settings" });
+    }
+  });
+
+  app.put('/api/salons/:id/scheduling', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      const salon = await storage.getSalonById(req.params.id);
+      
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check permissions (only owner can update scheduling)
+      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate the scheduling settings
+      const validatedScheduling = salonSchedulingSettingsSchema.parse(req.body);
+      
+      // Update salon settings with new scheduling
+      const currentSettings = (salon.settings as any) || {};
+      const updatedSettings = {
+        ...currentSettings,
+        scheduling: validatedScheduling
+      };
+      
+      const updatedSalon = await storage.updateSalon(req.params.id, {
+        settings: updatedSettings
+      });
+      
+      // Invalidate public cache for the updated salon
+      invalidatePublicSalonCache(updatedSalon.slug);
+      
+      res.json(validatedScheduling);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error updating salon scheduling settings:", error);
+      res.status(500).json({ message: "Failed to update scheduling settings" });
     }
   });
 

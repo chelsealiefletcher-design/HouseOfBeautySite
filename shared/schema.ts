@@ -439,6 +439,71 @@ export const publicBookingSchema = z.object({
   }),
 });
 
+// Salon Scheduling Settings Schema
+export const timeSlotSchema = z.object({
+  open: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
+  close: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
+}).refine(data => data.open < data.close, "Opening time must be before closing time");
+
+export const breakSlotSchema = z.object({
+  start: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
+  end: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
+}).refine(data => data.start < data.end, "Break start time must be before end time");
+
+export const holidaySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format"),
+  closed: z.boolean(),
+  hours: z.array(timeSlotSchema).optional(),
+});
+
+export const salonSchedulingSettingsSchema = z.object({
+  timezone: z.string().min(1, "Timezone is required"), // IANA timezone
+  businessHours: z.record(
+    z.string().regex(/^[0-6]$/, "Day must be 0-6 (Sunday-Saturday)"),
+    z.array(timeSlotSchema)
+  ),
+  breaks: z.record(
+    z.string().regex(/^[0-6]$/, "Day must be 0-6 (Sunday-Saturday)"),
+    z.array(breakSlotSchema)
+  ).optional(),
+  leadTimeMinutes: z.number().int().min(0, "Lead time must be non-negative"),
+  bookingWindow: z.object({
+    minMinutesFromNow: z.number().int().min(0).optional(),
+    maxDaysFromNow: z.number().int().min(1, "Booking window must be at least 1 day"),
+  }),
+  buffers: z.object({
+    beforeMinutes: z.number().int().min(0).max(60, "Buffer cannot exceed 60 minutes"),
+    afterMinutes: z.number().int().min(0).max(60, "Buffer cannot exceed 60 minutes"),
+  }),
+  earliestLatest: z.object({
+    earliest: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
+    latest: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
+  }).refine(data => data.earliest < data.latest, "Earliest time must be before latest time").optional(),
+  holidays: z.array(holidaySchema).optional(),
+});
+
+// Default salon scheduling settings
+export const defaultSalonSchedulingSettings: z.infer<typeof salonSchedulingSettingsSchema> = {
+  timezone: "Europe/London", // Default to UK timezone
+  businessHours: {
+    "1": [{ open: "09:00", close: "17:00" }], // Monday
+    "2": [{ open: "09:00", close: "17:00" }], // Tuesday
+    "3": [{ open: "09:00", close: "17:00" }], // Wednesday
+    "4": [{ open: "09:00", close: "17:00" }], // Thursday
+    "5": [{ open: "09:00", close: "17:00" }], // Friday
+    "0": [], // Sunday - closed
+    "6": [], // Saturday - closed
+  },
+  leadTimeMinutes: 120, // 2 hours lead time
+  bookingWindow: {
+    maxDaysFromNow: 30, // Can book up to 30 days ahead
+  },
+  buffers: {
+    beforeMinutes: 5,
+    afterMinutes: 5,
+  },
+};
+
 // Select types
 export type User = typeof users.$inferSelect;
 export type Salon = typeof salons.$inferSelect;
@@ -469,3 +534,9 @@ export type ThemeData = z.infer<typeof themeSchema>;
 export type NavigationData = z.infer<typeof navigationSchema>;
 export type FooterData = z.infer<typeof footerSchema>;
 export type UpdateSalonSite = z.infer<typeof updateSalonSiteSchema>;
+
+// Salon Scheduling types
+export type SalonSchedulingSettings = z.infer<typeof salonSchedulingSettingsSchema>;
+export type TimeSlot = z.infer<typeof timeSlotSchema>;
+export type BreakSlot = z.infer<typeof breakSlotSchema>;
+export type Holiday = z.infer<typeof holidaySchema>;
