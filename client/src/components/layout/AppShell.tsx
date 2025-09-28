@@ -192,16 +192,6 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
               {user?.role === 'super_admin' ? 'Platform Admin' : 'Salon Admin'}
             </p>
           </div>
-          {mobile && (
-            <SheetClose className="flex-shrink-0">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <span className="sr-only">Close</span>
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </Button>
-            </SheetClose>
-          )}
         </div>
       </div>
 

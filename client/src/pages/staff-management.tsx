@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -221,6 +222,7 @@ export default function StaffManagement() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-11 sm:h-10"
+              aria-label="Search staff members by name or specialties"
               data-testid="input-search-staff"
             />
           </div>
@@ -288,6 +290,7 @@ export default function StaffManagement() {
                         setShowStaffDetails(true);
                       }}
                       className="h-8 w-8 p-0 hover:bg-accent/80 flex-shrink-0"
+                      aria-label={`View details for ${member.user.firstName} ${member.user.lastName}`}
                       data-testid={`button-view-staff-${member.id}`}
                     >
                       <MoreVertical className="h-4 w-4" />
@@ -347,16 +350,38 @@ export default function StaffManagement() {
                       <span className="hidden sm:inline">Edit</span>
                       <span className="sm:hidden">Edit</span>
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-9 px-3"
-                      onClick={() => removeStaffMutation.mutate(member.id)}
-                      disabled={removeStaffMutation.isPending}
-                      data-testid={`button-remove-staff-${member.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-9 px-3"
+                          disabled={removeStaffMutation.isPending}
+                          aria-label={`Remove ${member.user.firstName} ${member.user.lastName} from staff`}
+                          data-testid={`button-remove-staff-${member.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Remove Staff Member?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to remove {member.user.firstName} {member.user.lastName} from your staff? This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel data-testid={`button-cancel-remove-${member.id}`}>Cancel</AlertDialogCancel>
+                          <AlertDialogAction 
+                            onClick={() => removeStaffMutation.mutate(member.id)}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            data-testid={`button-confirm-remove-${member.id}`}
+                          >
+                            Remove Staff
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </CardContent>
               </Card>
