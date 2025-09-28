@@ -225,109 +225,12 @@ export default function SalonDashboard() {
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-4 sm:space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-              {/* Today's Schedule */}
-              <div className="lg:col-span-2">
-                <BookingList 
-                  salonId={salonId}
-                  view="today"
-                  showFilters={false}
-                />
-              </div>
-
-              {/* Quick Actions */}
-              <div className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Plus className="h-5 w-5" />
-                      Quick Actions
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <BookingForm 
-                      salonId={salonId}
-                      trigger={
-                        <Button className="w-full justify-start h-12 text-left" data-testid="action-add-booking">
-                          <Plus className="h-5 w-5 mr-3" />
-                          <div>
-                            <div className="font-medium">Add New Booking</div>
-                            <div className="text-xs opacity-90">Schedule an appointment</div>
-                          </div>
-                        </Button>
-                      }
-                    />
-                    <Button 
-                      className="w-full justify-start h-12 text-left" 
-                      variant="outline"
-                      onClick={() => setActiveTab("bookings")}
-                      data-testid="action-view-bookings"
-                    >
-                      <Calendar className="h-5 w-5 mr-3" />
-                      <div>
-                        <div className="font-medium">View All Bookings</div>
-                        <div className="text-xs text-muted-foreground">Manage appointments</div>
-                      </div>
-                    </Button>
-                    <Button 
-                      className="w-full justify-start h-12 text-left" 
-                      variant="outline"
-                      onClick={() => setActiveTab("calendar")}
-                      data-testid="action-view-calendar"
-                    >
-                      <Clock className="h-5 w-5 mr-3" />
-                      <div>
-                        <div className="font-medium">Calendar View</div>
-                        <div className="text-xs text-muted-foreground">Schedule overview</div>
-                      </div>
-                    </Button>
-                    <Button className="w-full justify-start h-12 text-left opacity-60 cursor-not-allowed" variant="outline" disabled>
-                      <BarChart3 className="h-5 w-5 mr-3" />
-                      <div>
-                        <div className="font-medium">View Reports</div>
-                        <div className="text-xs text-muted-foreground">Coming soon</div>
-                      </div>
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                {/* Today's Appointments Summary */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Calendar className="h-5 w-5" />
-                      Today's Schedule
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {bookingsLoading ? (
-                      <div className="space-y-2">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-3/4" />
-                      </div>
-                    ) : todaysBookings?.length > 0 ? (
-                      <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                          {todaysBookings.length} appointment{todaysBookings.length !== 1 ? 's' : ''} scheduled
-                        </p>
-                        <Button 
-                          onClick={() => setActiveTab("bookings")}
-                          variant="outline" 
-                          size="sm" 
-                          className="w-full"
-                        >
-                          View Today's Details
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        No appointments scheduled for today
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
+            {/* Today's Schedule */}
+            <BookingList 
+              salonId={salonId}
+              view="today"
+              showFilters={false}
+            />
           </TabsContent>
 
           {/* All Bookings Tab */}
@@ -341,7 +244,7 @@ export default function SalonDashboard() {
 
           {/* Services Tab */}
           <TabsContent value="services">
-            <ServicesManagement salonId={salonId} />
+            <ServicesManagement />
           </TabsContent>
 
           {/* Staff Tab */}
