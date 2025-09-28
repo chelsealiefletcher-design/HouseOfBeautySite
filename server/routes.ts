@@ -907,7 +907,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log(`🔐 [${routeId}] Step 1: Getting user (${Date.now() - startTime}ms)`);
       const userStartTime = Date.now();
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const userId = req.session.devUser || req.user?.claims?.sub;
+      console.log(`🔑 [${routeId}] Looking for user with ID:`, userId, 'from session.devUser:', req.session.devUser, 'from user.claims.sub:', req.user?.claims?.sub);
+      const user = await storage.getUser(userId);
       console.log(`👤 [${routeId}] User retrieved in ${Date.now() - userStartTime}ms:`, user ? user.id : 'null');
       
       if (!user) {
