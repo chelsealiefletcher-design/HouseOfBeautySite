@@ -18,6 +18,7 @@ import WebsiteSettings from "@/pages/website-settings";
 import WebsiteContent from "@/pages/website-content";
 import StaffManagement from "@/pages/staff-management";
 import ServicesManagement from "@/pages/services-management";
+import SalonSettings from "@/pages/salon-settings";
 import { 
   PublicSalonHome, 
   PublicSalonServices, 
@@ -110,6 +111,12 @@ function AppRoutes() {
       <Route path="/services">
         <RoleRoute role="salon_admin">
           <ServicesManagement />
+        </RoleRoute>
+      </Route>
+
+      <Route path="/settings">
+        <RoleRoute role="salon_admin">
+          <SalonSettings />
         </RoleRoute>
       </Route>
       
