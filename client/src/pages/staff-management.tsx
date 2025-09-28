@@ -34,6 +34,10 @@ import {
   Settings,
   UserPlus,
   MoreVertical,
+  CheckCircle,
+  AlertCircle,
+  Loader2,
+  Clock3,
 } from "lucide-react";
 
 // Extended StaffMember type that includes joined user data
@@ -816,6 +820,7 @@ function StaffAvailabilityManager({
   // Local state for optimistic updates and debouncing
   const [localAvailability, setLocalAvailability] = useState<StaffAvailability | null>(null);
   const [debouncedUpdate, setDebouncedUpdate] = useState<NodeJS.Timeout | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'pending' | 'saving' | 'saved' | 'error'>('idle');
 
   // Fetch staff availability
   const { data: availability, isLoading: isLoadingAvailability } = useQuery<StaffAvailability>({
@@ -850,20 +855,26 @@ function StaffAvailabilityManager({
       return response.json();
     },
     onSuccess: (result) => {
+      setSaveStatus('saved');
       toast({
-        title: "Availability Updated! ⏰",
-        description: "Staff member's working schedule has been updated.",
+        title: "Schedule Saved! ⏰",
+        description: "Custom schedule has been saved successfully.",
       });
       // Update local state with server response and refresh cache
       setLocalAvailability(result);
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
+      // Clear saved status after 2 seconds
+      setTimeout(() => setSaveStatus('idle'), 2000);
     },
     onError: (error: Error) => {
+      setSaveStatus('error');
       toast({
-        title: "Error",
-        description: error.message || "Failed to update availability",
+        title: "Save Failed",
+        description: error.message || "Failed to save custom schedule. Please try again.",
         variant: "destructive",
       });
+      // Clear error status after 3 seconds
+      setTimeout(() => setSaveStatus('idle'), 3000);
     },
   });
 
@@ -876,9 +887,11 @@ function StaffAvailabilityManager({
 
     // Update local state immediately for UI responsiveness
     setLocalAvailability(newAvailability);
+    setSaveStatus('pending');
 
     // Schedule API call with debounce
     const timer = setTimeout(() => {
+      setSaveStatus('saving');
       updateAvailabilityMutation.mutate(newAvailability);
       setDebouncedUpdate(null);
     }, 500); // 500ms debounce
@@ -982,9 +995,39 @@ function StaffAvailabilityManager({
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h3 className="text-lg font-semibold mb-2">Schedule Management</h3>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-lg font-semibold">Schedule Management</h3>
+          
+          {/* Save Status Indicator */}
+          <div className="flex items-center gap-2">
+            {saveStatus === 'pending' && (
+              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400" data-testid="status-pending">
+                <Clock3 className="h-4 w-4 animate-pulse" />
+                <span className="text-sm font-medium">Changes pending...</span>
+              </div>
+            )}
+            {saveStatus === 'saving' && (
+              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400" data-testid="status-saving">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-sm font-medium">Saving schedule...</span>
+              </div>
+            )}
+            {saveStatus === 'saved' && (
+              <div className="flex items-center gap-2 text-green-600 dark:text-green-400" data-testid="status-saved">
+                <CheckCircle className="h-4 w-4" />
+                <span className="text-sm font-medium">Schedule saved!</span>
+              </div>
+            )}
+            {saveStatus === 'error' && (
+              <div className="flex items-center gap-2 text-red-600 dark:text-red-400" data-testid="status-error">
+                <AlertCircle className="h-4 w-4" />
+                <span className="text-sm font-medium">Save failed</span>
+              </div>
+            )}
+          </div>
+        </div>
         <p className="text-muted-foreground">
-          Manage {staffName}'s working hours, breaks, and time off
+          Manage {staffName}'s working hours, breaks, and time off. Changes are saved automatically.
         </p>
       </div>
 
