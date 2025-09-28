@@ -61,25 +61,30 @@ export default function SalonDashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
-      <div className="max-w-7xl mx-auto p-6">
+      <div className="max-w-7xl mx-auto p-3 sm:p-4 lg:p-6">
         {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-8 bg-gradient-to-r from-primary/5 via-primary/3 to-accent/5 rounded-2xl p-6 border border-primary/10">
-          <div className="mb-4 lg:mb-0">
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center justify-between mb-8 bg-gradient-to-r from-primary/5 via-primary/3 to-accent/5 rounded-2xl p-4 sm:p-6 border border-primary/10">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent leading-tight">
               {user?.firstName ? `Welcome back, ${user.firstName}!` : 'Salon Dashboard'}
             </h1>
-            <p className="text-muted-foreground mt-2 text-lg">
+            <p className="text-muted-foreground mt-2 text-sm sm:text-base lg:text-lg truncate">
               {salonName} • {format(new Date(), "EEEE, MMMM do, yyyy")}
             </p>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3">
             <BookingForm 
               salonId={salonId}
               trigger={
-                <Button size="lg" className="shadow-lg hover:shadow-xl transition-all duration-200" data-testid="button-create-booking">
+                <Button 
+                  size="lg" 
+                  className="shadow-lg hover:shadow-xl transition-all duration-200 w-full sm:w-auto" 
+                  data-testid="button-create-booking"
+                >
                   <Plus className="h-4 w-4 mr-2" />
-                  New Booking
+                  <span className="hidden sm:inline">New Booking</span>
+                  <span className="sm:hidden">Add Booking</span>
                 </Button>
               }
             />
@@ -87,7 +92,7 @@ export default function SalonDashboard() {
               onClick={() => window.location.href = '/api/logout'}
               variant="outline"
               size="lg"
-              className="hover:bg-destructive hover:text-destructive-foreground transition-colors"
+              className="hover:bg-destructive hover:text-destructive-foreground transition-colors w-full sm:w-auto"
               data-testid="button-logout"
             >
               Logout
@@ -220,8 +225,8 @@ export default function SalonDashboard() {
           </TabsList>
 
           {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <TabsContent value="overview" className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               {/* Today's Schedule */}
               <div className="lg:col-span-2">
                 <BookingList 

@@ -304,8 +304,8 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
       <div className="lg:ml-64 min-h-screen flex flex-col">
         {/* Topbar */}
         <header className="sticky top-0 z-40 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 border-b border-border">
-          <div className="px-4 sm:px-6">
-            <div className="flex items-center justify-between h-16">
+          <div className="px-3 sm:px-4 lg:px-6">
+            <div className="flex items-center justify-between h-14 sm:h-16">
               {/* Left side */}
               <div className="flex items-center space-x-4">
                 {/* Mobile menu button */}
@@ -314,11 +314,11 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      className="lg:hidden"
+                      className="lg:hidden h-10 w-10 p-0"
                       aria-label="Open navigation menu"
                       data-testid="button-mobile-menu"
                     >
-                      <Menu className="h-5 w-5" />
+                      <Menu className="h-6 w-6" />
                     </Button>
                   </SheetTrigger>
                 </Sheet>
