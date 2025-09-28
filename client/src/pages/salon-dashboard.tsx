@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
@@ -9,11 +9,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Calendar, Users, CreditCard, Clock, Plus, AlertCircle } from "lucide-react";
 import { BookingList } from "@/components/booking/booking-list";
 import { BookingForm } from "@/components/booking/booking-form";
+import { BookingCalendar } from "@/components/booking/booking-calendar";
+import ServicesManagement from "@/pages/services-management";
+import StaffManagement from "@/pages/staff-management";
+import { WebsiteManagement } from "@/components/website/website-management";
+import SalonSettings from "@/pages/salon-settings";
 import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 
 export default function SalonDashboard() {
   const { user } = useAuth();
+  const [activeSection, setActiveSection] = useState("overview");
 
   // Get user's salon ID
   const salonId = user?.salonId;
@@ -58,7 +64,10 @@ export default function SalonDashboard() {
   const salonName = salon?.name || "Your Salon";
 
   return (
-    <AppShell>
+    <AppShell 
+      activeSection={activeSection}
+      onSectionChange={setActiveSection}
+    >
       <div className="p-3 sm:p-4 lg:p-6 space-y-6">
         {/* Welcome Header */}
         <div className="rounded-lg border bg-card p-4 sm:p-6">

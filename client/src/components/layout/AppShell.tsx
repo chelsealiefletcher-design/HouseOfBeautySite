@@ -29,17 +29,22 @@ import {
 interface AppShellProps {
   children: React.ReactNode;
   onAddSalon?: () => void;
+  // For salon dashboard content switching
+  activeSection?: string;
+  onSectionChange?: (section: string) => void;
 }
 
 interface NavItem {
-  href: string;
+  href?: string;
+  section?: string;
   label: string;
   icon: React.ReactNode;
   badge?: number;
   testId: string;
+  onClick?: () => void;
 }
 
-export function AppShell({ children, onAddSalon }: AppShellProps) {
+export function AppShell({ children, onAddSalon, activeSection, onSectionChange }: AppShellProps) {
   const { user } = useAuth();
   const [location] = useLocation();
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -90,46 +95,53 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
     } else if (user?.role === 'salon_admin') {
       return [
         {
-          href: "/dashboard",
+          section: "overview",
           label: "Dashboard",
           icon: <Home className="h-5 w-5" />,
-          testId: "link-salon-dashboard"
+          testId: "link-salon-dashboard",
+          onClick: () => onSectionChange?.("overview")
         },
         {
-          href: "/bookings",
+          section: "bookings",
           label: "Bookings",
           icon: <Calendar className="h-5 w-5" />,
-          testId: "link-salon-bookings"
+          testId: "link-salon-bookings",
+          onClick: () => onSectionChange?.("bookings")
         },
         {
-          href: "/services",
+          section: "services",
           label: "Services",
           icon: <Scissors className="h-5 w-5" />,
-          testId: "link-salon-services"
+          testId: "link-salon-services",
+          onClick: () => onSectionChange?.("services")
         },
         {
-          href: "/staff",
+          section: "staff",
           label: "Staff",
           icon: <Users className="h-5 w-5" />,
-          testId: "link-salon-staff"
+          testId: "link-salon-staff",
+          onClick: () => onSectionChange?.("staff")
         },
         {
-          href: "/website",
+          section: "website",
           label: "Website",
           icon: <Globe className="h-5 w-5" />,
-          testId: "link-salon-website"
+          testId: "link-salon-website",
+          onClick: () => onSectionChange?.("website")
         },
         {
-          href: "/calendar",
+          section: "calendar",
           label: "Calendar",
           icon: <Clock className="h-5 w-5" />,
-          testId: "link-salon-calendar"
+          testId: "link-salon-calendar",
+          onClick: () => onSectionChange?.("calendar")
         },
         {
-          href: "/settings",
+          section: "settings",
           label: "Settings",
           icon: <Settings className="h-5 w-5" />,
-          testId: "link-salon-settings"
+          testId: "link-salon-settings",
+          onClick: () => onSectionChange?.("settings")
         }
       ];
     }
@@ -159,7 +171,8 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
   };
 
   // Check if current path matches nav item
-  const isActiveRoute = (href: string) => {
+  const isActiveRoute = (href?: string) => {
+    if (!href) return false;
     if (href === "/admin") {
       return location === "/admin";
     }
@@ -213,33 +226,62 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
       {/* Navigation Menu */}
       <nav className="flex-1 px-3 sm:px-4 py-4 space-y-1 overflow-y-auto">
         <div className="space-y-1 sm:space-y-2">
-          {navItems.map((item) => (
-            <Link 
-              key={item.href}
-              href={item.href}
-              className={`group flex items-center px-3 sm:px-4 py-3 sm:py-3 text-sm font-medium rounded-xl transition-all duration-200 min-h-[44px] ${
-                isActiveRoute(item.href)
-                  ? 'bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-lg shadow-primary/25' 
-                  : 'text-muted-foreground hover:text-foreground hover:bg-gradient-to-r hover:from-accent/50 hover:to-accent/30'
-              }`}
-              data-testid={item.testId}
-              onClick={() => mobile && setIsMobileMenuOpen(false)}
-            >
-              <div className={`p-1.5 rounded-lg flex-shrink-0 ${
-                isActiveRoute(item.href)
-                  ? 'bg-primary-foreground/20'
-                  : 'group-hover:bg-accent/50'
-              }`}>
-                {item.icon}
-              </div>
-              <span className="ml-3 truncate">{item.label}</span>
-              {item.badge && (
-                <span className="ml-auto bg-destructive text-destructive-foreground rounded-full px-2 py-1 text-xs font-bold shadow-sm flex-shrink-0">
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const isActive = item.href ? isActiveRoute(item.href) : (activeSection === item.section);
+            const commonClassName = `group flex items-center px-3 sm:px-4 py-3 sm:py-3 text-sm font-medium rounded-xl transition-all duration-200 min-h-[44px] ${
+              isActive
+                ? 'bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-lg shadow-primary/25' 
+                : 'text-muted-foreground hover:text-foreground hover:bg-gradient-to-r hover:from-accent/50 hover:to-accent/30'
+            }`;
+            
+            const content = (
+              <>
+                <div className={`p-1.5 rounded-lg flex-shrink-0 ${
+                  isActive
+                    ? 'bg-primary-foreground/20'
+                    : 'group-hover:bg-accent/50'
+                }`}>
+                  {item.icon}
+                </div>
+                <span className="ml-3 truncate">{item.label}</span>
+                {item.badge && (
+                  <span className="ml-auto bg-destructive text-destructive-foreground rounded-full px-2 py-1 text-xs font-bold shadow-sm flex-shrink-0">
+                    {item.badge}
+                  </span>
+                )}
+              </>
+            );
+
+            if (item.href) {
+              // Link-based navigation for super admin
+              return (
+                <Link 
+                  key={item.href || item.testId}
+                  href={item.href}
+                  className={commonClassName}
+                  data-testid={item.testId}
+                  onClick={() => mobile && setIsMobileMenuOpen(false)}
+                >
+                  {content}
+                </Link>
+              );
+            } else {
+              // Button-based navigation for salon admin
+              return (
+                <button
+                  key={item.section || item.testId}
+                  className={commonClassName}
+                  data-testid={item.testId}
+                  onClick={() => {
+                    item.onClick?.();
+                    mobile && setIsMobileMenuOpen(false);
+                  }}
+                >
+                  {content}
+                </button>
+              );
+            }
+          })}
         </div>
 
         {/* Quick Actions */}
