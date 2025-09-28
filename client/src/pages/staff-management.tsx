@@ -770,7 +770,7 @@ function StaffAvailabilityManager({
         title: "Availability Updated! ⏰",
         description: "Staff member's working schedule has been updated.",
       });
-      // Refresh the data
+      // Refresh the data - use exact same key format as the query
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
     },
     onError: (error: Error) => {
@@ -887,14 +887,12 @@ function StaffAvailabilityManager({
           checked={currentAvailability.usesSalonHours}
           disabled={updateAvailabilityMutation.isPending}
           onCheckedChange={(checked) => {
-            console.log("🎯 Toggle clicked, checked state:", checked);
             const newAvailability = {
               usesSalonHours: checked,
               workingHours: currentAvailability.workingHours || {},
               breaks: currentAvailability.breaks || {},
               timeOff: currentAvailability.timeOff || []
             };
-            console.log("🔄 Calling mutation with:", newAvailability);
             updateAvailabilityMutation.mutate(newAvailability);
           }}
           data-testid="toggle-salon-hours"
