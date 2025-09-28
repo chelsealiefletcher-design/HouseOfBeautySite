@@ -848,11 +848,23 @@ function StaffAvailabilityManager({
       });
       
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to update availability");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `Server error ${response.status}: ${response.statusText}`);
       }
       
-      return response.json();
+      // Handle empty or non-JSON responses
+      const contentType = response.headers.get('content-type');
+      if (response.status === 204 || !contentType?.includes('application/json')) {
+        // No content or non-JSON response, invalidate cache to refetch
+        return null;
+      }
+      
+      try {
+        return await response.json();
+      } catch (jsonError) {
+        // JSON parsing failed, invalidate cache to get fresh data
+        return null;
+      }
     },
     onSuccess: (result) => {
       setSaveStatus('saved');
@@ -860,9 +872,16 @@ function StaffAvailabilityManager({
         title: "Schedule Saved! ⏰",
         description: "Custom schedule has been saved successfully.",
       });
-      // Update local state with server response and refresh cache
-      setLocalAvailability(result);
+      
+      // Invalidate cache to ensure data consistency
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff`] });
+      
+      // Update local state only if we got valid data back
+      if (result) {
+        setLocalAvailability(result);
+      }
+      
       // Clear saved status after 2 seconds
       setTimeout(() => setSaveStatus('idle'), 2000);
     },
