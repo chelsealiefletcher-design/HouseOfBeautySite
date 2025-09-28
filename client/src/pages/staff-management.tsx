@@ -752,17 +752,22 @@ function StaffAvailabilityManager({
   // Update availability mutation - simplified version
   const updateAvailabilityMutation = useMutation({
     mutationFn: async (data: StaffAvailability) => {
+      console.log("🚀 Mutation starting with data:", data);
       const response = await apiRequest(`/api/salons/${salonId}/staff/${staffId}/availability`, {
         method: "PUT",
         body: JSON.stringify(data),
       });
       
+      console.log("🌐 Response status:", response.status, response.statusText);
+      
       if (!response.ok) {
         const errorData = await response.json();
+        console.error("❌ Response error:", errorData);
         throw new Error(errorData.message || "Failed to update availability");
       }
       
       const result = await response.json();
+      console.log("✅ Response success:", result);
       return result;
     },
     onSuccess: () => {

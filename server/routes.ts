@@ -885,6 +885,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update staff member's availability settings
   app.put('/api/salons/:salonId/staff/:staffId/availability', isAuthenticated, async (req: any, res) => {
     console.log(`🎯 AVAILABILITY ROUTE HIT: ${req.originalUrl}`);
+    console.log(`📦 Request body:`, req.body);
     try {
       const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
       if (!user) {
@@ -920,9 +921,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const availabilityData = validationResult.data;
 
       // Update staff member's working hours with the new availability data
+      console.log(`💾 Updating staff member ${req.params.staffId} with:`, availabilityData);
       const updatedStaffMember = await storage.updateStaffMember(req.params.staffId, {
         workingHours: availabilityData,
       });
+      console.log(`✅ Update successful, responding with:`, availabilityData);
 
       res.json(availabilityData);
     } catch (error) {
