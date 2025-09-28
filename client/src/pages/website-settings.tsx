@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Sidebar } from "@/components/admin/sidebar";
+import { AppShell } from "@/components/layout/AppShell";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Settings, Palette, Globe, Search, Share2, Save, Eye } from "lucide-react";
-import { useParams } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
 import type { Salon, SalonSite, SeoData, ThemeData } from "@shared/schema";
 
@@ -39,8 +39,9 @@ const websiteSettingsSchema = z.object({
 type WebsiteSettingsForm = z.infer<typeof websiteSettingsSchema>;
 
 export default function WebsiteSettings() {
-  const { salonId } = useParams();
+  const { user } = useAuth();
   const { toast } = useToast();
+  const salonId = user?.salonId;
   const [activeTab, setActiveTab] = useState("basic");
 
   const { data: salon, isLoading: salonLoading } = useQuery<Salon>({
@@ -49,7 +50,7 @@ export default function WebsiteSettings() {
   });
 
   const { data: websiteConfig, isLoading: configLoading } = useQuery<SalonSite | null>({
-    queryKey: ["/api/admin/salons", salonId, "website"],
+    queryKey: ["/api/salons", salonId, "website"],
     enabled: !!salonId,
   });
 
@@ -91,7 +92,7 @@ export default function WebsiteSettings() {
 
   const updateWebsiteMutation = useMutation({
     mutationFn: async (data: WebsiteSettingsForm) => {
-      return apiRequest(`/api/admin/salons/${salonId}/website`, {
+      return apiRequest(`/api/salons/${salonId}/website`, {
         method: "PUT",
         body: JSON.stringify({
           slug: data.slug,
@@ -117,7 +118,7 @@ export default function WebsiteSettings() {
         title: "Website settings updated",
         description: "Your website configuration has been saved successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/salons", salonId, "website"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/salons", salonId, "website"] });
     },
     onError: (error: any) => {
       toast({
@@ -134,52 +135,44 @@ export default function WebsiteSettings() {
 
   if (salonLoading || configLoading) {
     return (
-      <div className="flex h-screen bg-background">
-        <Sidebar onAddSalon={() => {}} />
-        <div className="flex-1 lg:ml-64 flex items-center justify-center">
+      <AppShell>
+        <div className="flex items-center justify-center min-h-[200px]">
           <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar onAddSalon={() => {}} />
-      
-      <div className="flex-1 lg:ml-64">
-        {/* Top Header Bar */}
-        <header className="bg-card border-b border-border">
-          <div className="px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground" data-testid="text-website-settings-title">
-                  Website Settings - {salon?.name}
-                </h1>
-                <p className="text-muted-foreground mt-1">Configure your salon's website appearance and SEO</p>
-              </div>
-              <div className="flex items-center space-x-4">
-                <Button variant="outline" asChild data-testid="button-preview-website">
-                  <a href={`/site/${salon?.slug}`} target="_blank" rel="noopener noreferrer">
-                    <Eye className="h-4 w-4 mr-2" />
-                    Preview
-                  </a>
-                </Button>
-                <Button 
-                  onClick={form.handleSubmit(onSubmit)}
-                  disabled={updateWebsiteMutation.isPending}
-                  data-testid="button-save-settings"
-                >
-                  <Save className="h-4 w-4 mr-2" />
-                  {updateWebsiteMutation.isPending ? "Saving..." : "Save Changes"}
-                </Button>
-              </div>
-            </div>
+    <AppShell>
+      <div className="p-6 space-y-6">
+        {/* Page Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground" data-testid="text-website-settings-title">
+              Website Settings - {salon?.name}
+            </h1>
+            <p className="text-muted-foreground mt-1">Configure your salon's website appearance and SEO</p>
           </div>
-        </header>
+          <div className="flex items-center space-x-4">
+            <Button variant="outline" asChild data-testid="button-preview-website">
+              <a href={`/site/${salon?.slug}`} target="_blank" rel="noopener noreferrer">
+                <Eye className="h-4 w-4 mr-2" />
+                Preview
+              </a>
+            </Button>
+            <Button 
+              onClick={form.handleSubmit(onSubmit)}
+              disabled={updateWebsiteMutation.isPending}
+              data-testid="button-save-settings"
+            >
+              <Save className="h-4 w-4 mr-2" />
+              {updateWebsiteMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </div>
 
         {/* Settings Content */}
-        <main className="flex-1 overflow-y-auto p-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
@@ -481,8 +474,7 @@ export default function WebsiteSettings() {
               </Tabs>
             </form>
           </Form>
-        </main>
       </div>
-    </div>
+    </AppShell>
   );
 }

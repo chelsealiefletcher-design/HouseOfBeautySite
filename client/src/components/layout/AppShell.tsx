@@ -105,7 +105,7 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
           testId: "link-salon-services"
         },
         {
-          href: "/website",
+          href: "/website/settings",
           label: "Website",
           icon: <Globe className="h-5 w-5" />,
           testId: "link-salon-website"
