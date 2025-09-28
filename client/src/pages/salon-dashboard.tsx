@@ -1,25 +1,19 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Calendar, Users, CreditCard, Clock, Plus, BarChart3, AlertCircle, Scissors, Globe } from "lucide-react";
+import { Calendar, Users, CreditCard, Clock, Plus, AlertCircle } from "lucide-react";
 import { BookingList } from "@/components/booking/booking-list";
 import { BookingForm } from "@/components/booking/booking-form";
-import { BookingCalendar } from "@/components/booking/booking-calendar";
 import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
-import ServicesManagement from "@/pages/services-management";
-import StaffManagement from "@/pages/staff-management";
-import { WebsiteManagement } from "@/components/website/website-management";
 
 export default function SalonDashboard() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("overview");
 
   // Get user's salon ID
   const salonId = user?.salonId;
@@ -176,92 +170,22 @@ export default function SalonDashboard() {
           </Card>
         </div>
 
-        {/* Main Content Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-            <TabsTrigger 
-              value="overview" 
-              data-testid="tab-overview"
-            >
-              <BarChart3 className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Overview</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="bookings" 
-              data-testid="tab-bookings"
-            >
-              <Calendar className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Bookings</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="services" 
-              data-testid="tab-services"
-            >
-              <Scissors className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Services</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="staff" 
-              data-testid="tab-staff"
-            >
-              <Users className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Staff</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="website" 
-              data-testid="tab-website"
-            >
-              <Globe className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Website</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="calendar" 
-              data-testid="tab-calendar"
-            >
-              <Clock className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Calendar</span>
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-4 sm:space-y-6">
-            {/* Today's Schedule */}
+        {/* Today's Schedule */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Today's Appointments
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             <BookingList 
               salonId={salonId}
               view="today"
               showFilters={false}
             />
-          </TabsContent>
-
-          {/* All Bookings Tab */}
-          <TabsContent value="bookings">
-            <BookingList 
-              salonId={salonId}
-              view="all"
-              showFilters={true}
-            />
-          </TabsContent>
-
-          {/* Services Tab */}
-          <TabsContent value="services">
-            <ServicesManagement />
-          </TabsContent>
-
-          {/* Staff Tab */}
-          <TabsContent value="staff">
-            <StaffManagement />
-          </TabsContent>
-
-          {/* Website Tab */}
-          <TabsContent value="website">
-            <WebsiteManagement salonId={salonId} />
-          </TabsContent>
-
-          {/* Calendar Tab */}
-          <TabsContent value="calendar">
-            <BookingCalendar salonId={salonId} />
-          </TabsContent>
-        </Tabs>
+          </CardContent>
+        </Card>
       </div>
     </AppShell>
   );
