@@ -11,6 +11,7 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import AdminSalons from "@/pages/admin-salons";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
+import StaffManagement from "@/pages/staff-management";
 import DevLoginMinimal from "@/pages/dev-login-minimal";
 import WebsiteDashboard from "@/pages/website-dashboard";
 import WebsiteSettings from "@/pages/website-settings";
@@ -150,6 +151,14 @@ function SafeAppRoutes() {
       <Route path="/dashboard">
         {isAuthenticated && user?.role === "salon_admin" ? (
           <SalonDashboard />
+        ) : (
+          <NotFound />
+        )}
+      </Route>
+      
+      <Route path="/staff">
+        {isAuthenticated && user?.role === "salon_admin" ? (
+          <StaffManagement />
         ) : (
           <NotFound />
         )}
