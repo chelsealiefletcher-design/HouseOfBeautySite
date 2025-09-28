@@ -796,7 +796,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create/invite new staff member
   app.post('/api/salons/:salonId/staff', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -842,7 +842,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get staff member's availability settings
   app.get('/api/salons/:salonId/staff/:staffId/availability', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -907,8 +907,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log(`🔐 [${routeId}] Step 1: Getting user (${Date.now() - startTime}ms)`);
       const userStartTime = Date.now();
-      const userId = req.session.devUser || req.user?.claims?.sub;
-      console.log(`🔑 [${routeId}] Looking for user with ID:`, userId, 'from session.devUser:', req.session.devUser, 'from user.claims.sub:', req.user?.claims?.sub);
+      const userId = req.session.devUser?.id || req.user?.claims?.sub;
       const user = await storage.getUser(userId);
       console.log(`👤 [${routeId}] User retrieved in ${Date.now() - userStartTime}ms:`, user ? user.id : 'null');
       
@@ -993,7 +992,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update staff member (general route - MUST come after specific /availability route)
   app.put('/api/salons/:salonId/staff/:staffId', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -1026,7 +1025,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Remove staff member (deactivate)
   app.delete('/api/salons/:salonId/staff/:staffId', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -1052,7 +1051,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get current staff member's profile
   app.get('/api/staff/profile', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user || user.role !== 'staff_member') {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -1080,7 +1079,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update current staff member's profile
   app.put('/api/staff/profile', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user || user.role !== 'staff_member') {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -1118,7 +1117,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Add time-off request for staff member
   app.post('/api/salons/:salonId/staff/:staffId/time-off', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -1183,7 +1182,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Remove time-off for staff member
   app.delete('/api/salons/:salonId/staff/:staffId/time-off/:date', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const user = await storage.getUser(req.session.devUser?.id || req.user?.claims?.sub);
       if (!user) {
         return res.status(403).json({ message: "Access denied" });
       }
