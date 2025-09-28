@@ -749,10 +749,9 @@ function StaffAvailabilityManager({
     queryKey: [`/api/salons/${salonId}/scheduling`],
   });
 
-  // Update availability mutation
+  // Update availability mutation - simplified version
   const updateAvailabilityMutation = useMutation({
     mutationFn: async (data: StaffAvailability) => {
-      console.log("🔄 Sending availability update:", data);
       const response = await apiRequest(`/api/salons/${salonId}/staff/${staffId}/availability`, {
         method: "PUT",
         body: JSON.stringify(data),
@@ -760,47 +759,26 @@ function StaffAvailabilityManager({
       
       if (!response.ok) {
         const errorData = await response.json();
-        console.error("❌ API Error:", errorData);
         throw new Error(errorData.message || "Failed to update availability");
       }
       
       const result = await response.json();
-      console.log("✅ API Success:", result);
       return result;
-    },
-    onMutate: async (newAvailability) => {
-      // Cancel any outgoing refetches to avoid overwriting our optimistic update
-      await queryClient.cancelQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
-      
-      // Snapshot the previous value
-      const previousAvailability = queryClient.getQueryData([`/api/salons/${salonId}/staff/${staffId}/availability`]);
-      
-      // Optimistically update to the new value
-      queryClient.setQueryData([`/api/salons/${salonId}/staff/${staffId}/availability`], newAvailability);
-      
-      // Return a context object with the snapshotted value
-      return { previousAvailability };
     },
     onSuccess: () => {
       toast({
         title: "Availability Updated! ⏰",
         description: "Staff member's working schedule has been updated.",
       });
+      // Refresh the data
+      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
     },
-    onError: (error: Error, newAvailability, context) => {
-      // If the mutation fails, use the context returned from onMutate to rollback
-      if (context?.previousAvailability) {
-        queryClient.setQueryData([`/api/salons/${salonId}/staff/${staffId}/availability`], context.previousAvailability);
-      }
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: error.message || "Failed to update availability",
         variant: "destructive",
       });
-    },
-    onSettled: () => {
-      // Always refetch after error or success to sync with server
-      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
     },
   });
 
@@ -886,7 +864,6 @@ function StaffAvailabilityManager({
     timeOff: []
   };
 
-  console.log("🔍 Current availability state:", currentAvailability, "Is loading:", isLoadingAvailability);
 
   return (
     <div className="space-y-6">
@@ -910,10 +887,15 @@ function StaffAvailabilityManager({
           checked={currentAvailability.usesSalonHours}
           disabled={updateAvailabilityMutation.isPending}
           onCheckedChange={(checked) => {
-            updateAvailabilityMutation.mutate({
-              ...currentAvailability,
+            console.log("🎯 Toggle clicked, checked state:", checked);
+            const newAvailability = {
               usesSalonHours: checked,
-            });
+              workingHours: currentAvailability.workingHours || {},
+              breaks: currentAvailability.breaks || {},
+              timeOff: currentAvailability.timeOff || []
+            };
+            console.log("🔄 Calling mutation with:", newAvailability);
+            updateAvailabilityMutation.mutate(newAvailability);
           }}
           data-testid="toggle-salon-hours"
         />
