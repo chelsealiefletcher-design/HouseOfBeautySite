@@ -287,7 +287,7 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:z-50">
+      <div className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 md:z-50">
         <div className="flex flex-col flex-grow bg-card border-r border-border">
           <SidebarContent />
         </div>
@@ -301,7 +301,7 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
       </Sheet>
 
       {/* Main Content Area */}
-      <div className="lg:ml-64 min-h-screen flex flex-col">
+      <div className="md:ml-64 min-h-screen flex flex-col">
         {/* Topbar */}
         <header className="sticky top-0 z-40 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 border-b border-border">
           <div className="px-3 sm:px-4 lg:px-6">
@@ -314,7 +314,7 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      className="lg:hidden h-10 w-10 p-0"
+                      className="md:hidden h-10 w-10 p-0"
                       aria-label="Open navigation menu"
                       data-testid="button-mobile-menu"
                     >
