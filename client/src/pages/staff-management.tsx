@@ -186,48 +186,55 @@ export default function StaffManagement() {
 
   return (
     <AppShell>
-      <div className="space-y-6 p-3 sm:p-4 lg:p-6">
+      <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 lg:p-8">
         {/* Header */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center justify-between bg-gradient-to-r from-primary/5 via-primary/3 to-accent/5 rounded-2xl p-4 sm:p-6 border border-primary/10">
+        <div className="flex flex-col gap-4 sm:gap-6 lg:flex-row lg:items-center lg:justify-between bg-gradient-to-r from-primary/5 via-primary/3 to-accent/5 rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-primary/10">
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent leading-tight" data-testid="text-staff-title">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent leading-tight" data-testid="text-staff-title">
               Staff Management
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base lg:text-lg">
+            <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base">
               Manage your salon team members, their specialties, and working schedules.
             </p>
           </div>
           
-          <Button
-            onClick={() => setShowAddStaff(true)}
-            size="lg"
-            data-testid="button-add-staff"
-            className="shadow-lg hover:shadow-xl transition-all duration-200 w-full sm:w-auto"
-          >
-            <UserPlus className="h-5 w-5 mr-2" />
-            <span className="hidden sm:inline">Add Staff Member</span>
-            <span className="sm:hidden">Add Staff</span>
-          </Button>
+          <div className="flex justify-center lg:justify-end">
+            <Button
+              onClick={() => setShowAddStaff(true)}
+              size="lg"
+              data-testid="button-add-staff"
+              className="shadow-lg hover:shadow-xl transition-all duration-200 w-full max-w-xs sm:w-auto"
+            >
+              <UserPlus className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
+              <span className="hidden sm:inline">Add Staff Member</span>
+              <span className="sm:hidden">Add Staff</span>
+            </Button>
+          </div>
         </div>
 
         {/* Search and Stats */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-1">
+        <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               placeholder="Search staff members or specialties..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 h-11 sm:h-10"
               data-testid="input-search-staff"
             />
           </div>
           
-          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+          <div className="flex items-center justify-between text-sm text-muted-foreground bg-accent/20 rounded-lg p-3">
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4" />
-              <span>{filteredStaff.length} Staff Members</span>
+              <span className="font-medium">{filteredStaff.length} Staff {filteredStaff.length === 1 ? 'Member' : 'Members'}</span>
             </div>
+            {searchTerm && (
+              <Badge variant="outline" className="text-xs">
+                Filtered
+              </Badge>
+            )}
           </div>
         </div>
 
@@ -257,20 +264,20 @@ export default function StaffManagement() {
             )}
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
             {filteredStaff.map((member) => (
-              <Card key={member.id} className="hover:shadow-lg transition-all duration-200 hover:scale-[1.02] bg-gradient-to-br from-card to-card/80 border border-border/50">
+              <Card key={member.id} className="hover:shadow-lg transition-all duration-200 hover:scale-[1.01] bg-gradient-to-br from-card to-card/80 border border-border/50">
                 <CardContent className="p-4 sm:p-6">
                   <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-12 h-12 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl flex items-center justify-center shadow-sm">
-                        <Users className="h-6 w-6 text-primary" />
+                    <div className="flex items-start space-x-3 flex-1 min-w-0">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                        <Users className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-bold text-foreground truncate" data-testid={`text-staff-name-${member.id}`}>
+                        <h3 className="font-bold text-foreground text-sm sm:text-base truncate" data-testid={`text-staff-name-${member.id}`}>
                           {member.user.firstName} {member.user.lastName}
                         </h3>
-                        <p className="text-sm text-muted-foreground">Staff Member</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground">Staff Member</p>
                       </div>
                     </div>
                     <Button
@@ -280,7 +287,7 @@ export default function StaffManagement() {
                         setSelectedStaff(member);
                         setShowStaffDetails(true);
                       }}
-                      className="h-8 w-8 p-0 hover:bg-accent/80"
+                      className="h-8 w-8 p-0 hover:bg-accent/80 flex-shrink-0"
                       data-testid={`button-view-staff-${member.id}`}
                     >
                       <MoreVertical className="h-4 w-4" />
@@ -329,19 +336,21 @@ export default function StaffManagement() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="flex-1"
+                      className="flex-1 h-9"
                       onClick={() => {
                         setSelectedStaff(member);
                         setShowStaffDetails(true);
                       }}
                       data-testid={`button-edit-staff-${member.id}`}
                     >
-                      <Edit className="h-4 w-4 mr-1" />
-                      Edit
+                      <Edit className="h-4 w-4 mr-1.5" />
+                      <span className="hidden sm:inline">Edit</span>
+                      <span className="sm:hidden">Edit</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
+                      className="h-9 px-3"
                       onClick={() => removeStaffMutation.mutate(member.id)}
                       disabled={removeStaffMutation.isPending}
                       data-testid={`button-remove-staff-${member.id}`}
