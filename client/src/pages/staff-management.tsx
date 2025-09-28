@@ -16,7 +16,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { StaffMember as BaseStaffMember, StaffAvailability, TimeOff, timeOffSchema, staffAvailabilitySchema } from "@shared/schema";
+import type { StaffMember as BaseStaffMember, StaffAvailability, TimeOff } from "@shared/schema";
+import { timeOffSchema, staffAvailabilitySchema } from "@shared/schema";
 import {
   Users,
   Plus,
@@ -185,25 +186,27 @@ export default function StaffManagement() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
+      <div className="space-y-6 p-3 sm:p-4 lg:p-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground" data-testid="text-staff-title">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center justify-between bg-gradient-to-r from-primary/5 via-primary/3 to-accent/5 rounded-2xl p-4 sm:p-6 border border-primary/10">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent leading-tight" data-testid="text-staff-title">
               Staff Management
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground mt-2 text-sm sm:text-base lg:text-lg">
               Manage your salon team members, their specialties, and working schedules.
             </p>
           </div>
           
           <Button
             onClick={() => setShowAddStaff(true)}
+            size="lg"
             data-testid="button-add-staff"
-            className="transition-all duration-200 hover:scale-105 active:scale-95"
+            className="shadow-lg hover:shadow-xl transition-all duration-200 w-full sm:w-auto"
           >
-            <UserPlus className="h-4 w-4 mr-2" />
-            Add Staff Member
+            <UserPlus className="h-5 w-5 mr-2" />
+            <span className="hidden sm:inline">Add Staff Member</span>
+            <span className="sm:hidden">Add Staff</span>
           </Button>
         </div>
 
@@ -254,17 +257,17 @@ export default function StaffManagement() {
             )}
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {filteredStaff.map((member) => (
-              <Card key={member.id} className="hover:shadow-md transition-shadow cursor-pointer">
-                <CardContent className="p-6">
+              <Card key={member.id} className="hover:shadow-lg transition-all duration-200 hover:scale-[1.02] bg-gradient-to-br from-card to-card/80 border border-border/50">
+                <CardContent className="p-4 sm:p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                      <div className="w-12 h-12 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl flex items-center justify-center shadow-sm">
                         <Users className="h-6 w-6 text-primary" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-foreground" data-testid={`text-staff-name-${member.id}`}>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-bold text-foreground truncate" data-testid={`text-staff-name-${member.id}`}>
                           {member.user.firstName} {member.user.lastName}
                         </h3>
                         <p className="text-sm text-muted-foreground">Staff Member</p>
@@ -277,6 +280,7 @@ export default function StaffManagement() {
                         setSelectedStaff(member);
                         setShowStaffDetails(true);
                       }}
+                      className="h-8 w-8 p-0 hover:bg-accent/80"
                       data-testid={`button-view-staff-${member.id}`}
                     >
                       <MoreVertical className="h-4 w-4" />
@@ -285,25 +289,27 @@ export default function StaffManagement() {
 
                   {/* Specialties */}
                   <div className="mb-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Star className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm font-medium">Specialties</span>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="p-1 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+                        <Star className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                      </div>
+                      <span className="text-sm font-semibold text-foreground">Specialties</span>
                     </div>
                     {(member.specialties || []).length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-2">
                         {(member.specialties || []).slice(0, 3).map((specialty, index) => (
-                          <Badge key={index} variant="secondary" className="text-xs">
+                          <Badge key={index} variant="secondary" className="text-xs bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
                             {specialty}
                           </Badge>
                         ))}
                         {(member.specialties || []).length > 3 && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs border-primary/20 text-primary">
                             +{(member.specialties || []).length - 3} more
                           </Badge>
                         )}
                       </div>
                     ) : (
-                      <p className="text-sm text-muted-foreground">No specialties set</p>
+                      <p className="text-sm text-muted-foreground italic">No specialties set</p>
                     )}
                   </div>
 
