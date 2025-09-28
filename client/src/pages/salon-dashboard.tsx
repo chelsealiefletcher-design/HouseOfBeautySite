@@ -7,12 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Calendar, Users, CreditCard, Clock, Plus, BarChart3, AlertCircle } from "lucide-react";
+import { Calendar, Users, CreditCard, Clock, Plus, BarChart3, AlertCircle, Scissors, Globe } from "lucide-react";
 import { BookingList } from "@/components/booking/booking-list";
 import { BookingForm } from "@/components/booking/booking-form";
 import { BookingCalendar } from "@/components/booking/booking-calendar";
 import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
+import ServicesManagement from "@/pages/services-management";
+import StaffManagement from "@/pages/staff-management";
+import { WebsiteManagement } from "@/components/website/website-management";
 
 export default function SalonDashboard() {
   const { user } = useAuth();
@@ -183,14 +186,14 @@ export default function SalonDashboard() {
 
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-12 bg-muted/30 backdrop-blur-sm border border-border/50">
+          <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 h-12 bg-muted/30 backdrop-blur-sm border border-border/50">
             <TabsTrigger 
               value="overview" 
               data-testid="tab-overview"
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
             >
               <BarChart3 className="h-4 w-4 mr-2" />
-              Overview
+              <span className="hidden sm:inline">Overview</span>
             </TabsTrigger>
             <TabsTrigger 
               value="bookings" 
@@ -198,7 +201,31 @@ export default function SalonDashboard() {
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
             >
               <Calendar className="h-4 w-4 mr-2" />
-              Bookings
+              <span className="hidden sm:inline">Bookings</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="services" 
+              data-testid="tab-services"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
+            >
+              <Scissors className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Services</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="staff" 
+              data-testid="tab-staff"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
+            >
+              <Users className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Staff</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="website" 
+              data-testid="tab-website"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
+            >
+              <Globe className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Website</span>
             </TabsTrigger>
             <TabsTrigger 
               value="calendar" 
@@ -206,15 +233,7 @@ export default function SalonDashboard() {
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
             >
               <Clock className="h-4 w-4 mr-2" />
-              Calendar
-            </TabsTrigger>
-            <TabsTrigger 
-              value="today" 
-              data-testid="tab-today"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all duration-200"
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Today
+              <span className="hidden sm:inline">Calendar</span>
             </TabsTrigger>
           </TabsList>
 
@@ -338,18 +357,24 @@ export default function SalonDashboard() {
             />
           </TabsContent>
 
+          {/* Services Tab */}
+          <TabsContent value="services">
+            <ServicesManagement />
+          </TabsContent>
+
+          {/* Staff Tab */}
+          <TabsContent value="staff">
+            <StaffManagement />
+          </TabsContent>
+
+          {/* Website Tab */}
+          <TabsContent value="website">
+            <WebsiteManagement salonId={salonId} />
+          </TabsContent>
+
           {/* Calendar Tab */}
           <TabsContent value="calendar">
             <BookingCalendar salonId={salonId} />
-          </TabsContent>
-
-          {/* Today's Schedule Tab */}
-          <TabsContent value="today">
-            <BookingList 
-              salonId={salonId}
-              view="today"
-              showFilters={false}
-            />
           </TabsContent>
         </Tabs>
       </div>
