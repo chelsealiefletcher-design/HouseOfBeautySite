@@ -884,66 +884,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Update staff member's availability settings
   app.put('/api/salons/:salonId/staff/:staffId/availability', isAuthenticated, async (req: any, res) => {
-    console.log(`🎯 AVAILABILITY ROUTE HIT: ${req.originalUrl}`);
-    console.log(`📦 Request body:`, req.body);
+    const startTime = Date.now();
+    const routeId = `availability-${Math.random().toString(36).substr(2, 9)}`;
+    
+    console.log(`🎯 [${routeId}] AVAILABILITY ROUTE HIT: ${req.originalUrl} at ${new Date().toISOString()}`);
+    console.log(`📦 [${routeId}] Request body:`, req.body);
+    
+    // Track request completion
+    res.on('finish', () => {
+      console.log(`✅ [${routeId}] Response finished with status ${res.statusCode} in ${Date.now() - startTime}ms`);
+    });
+    
+    res.on('close', () => {
+      console.log(`🔒 [${routeId}] Connection closed in ${Date.now() - startTime}ms`);
+    });
+    
+    // Timeout warning
+    const timeoutWarning = setTimeout(() => {
+      console.log(`⚠️ [${routeId}] WARNING: Route handler stuck for ${Date.now() - startTime}ms`);
+    }, 5000);
+    
     try {
+      console.log(`🔐 [${routeId}] Step 1: Getting user (${Date.now() - startTime}ms)`);
+      const userStartTime = Date.now();
       const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      console.log(`👤 [${routeId}] User retrieved in ${Date.now() - userStartTime}ms:`, user ? user.id : 'null');
+      
       if (!user) {
+        clearTimeout(timeoutWarning);
+        console.log(`❌ [${routeId}] No user found, sending 403`);
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Check permissions: salon admin, super admin, or the staff member themselves
+      console.log(`🔑 [${routeId}] Step 2: Checking authorization (${Date.now() - startTime}ms)`);
       const isAuthorized = user.role === 'super_admin' || 
                           user.salonId === req.params.salonId ||
                           (user.role === 'staff_member' && req.params.staffId === user.id);
+      console.log(`🔍 [${routeId}] Authorization check: ${isAuthorized}, role: ${user.role}, salonId: ${user.salonId}`);
       
       if (!isAuthorized) {
+        clearTimeout(timeoutWarning);
+        console.log(`❌ [${routeId}] Not authorized, sending 403`);
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Validate that staff member belongs to this salon
+      console.log(`🏪 [${routeId}] Step 3: Validating staff belongs to salon (${Date.now() - startTime}ms)`);
+      const validationStartTime = Date.now();
       const isValid = await storage.validateStaffBelongsToSalon(req.params.staffId, req.params.salonId);
+      console.log(`🔍 [${routeId}] Staff validation completed in ${Date.now() - validationStartTime}ms: ${isValid}`);
+      
       if (!isValid) {
+        clearTimeout(timeoutWarning);
+        console.log(`❌ [${routeId}] Staff member not found`);
         return res.status(404).json({ message: "Staff member not found" });
       }
 
-      // Validate request body using staff availability schema
-      console.log('🔍 Starting schema validation...');
+      console.log(`📋 [${routeId}] Step 4: Starting schema validation (${Date.now() - startTime}ms)`);
       try {
+        const schemaStartTime = Date.now();
         const { staffAvailabilitySchema } = await import('../shared/schema.js');
-        console.log('✅ Schema imported successfully');
+        console.log(`📊 [${routeId}] Schema imported in ${Date.now() - schemaStartTime}ms`);
         
+        const parseStartTime = Date.now();
         const validationResult = staffAvailabilitySchema.safeParse(req.body);
-        console.log('🧪 Validation result:', {
+        console.log(`🧪 [${routeId}] Validation completed in ${Date.now() - parseStartTime}ms:`, {
           success: validationResult.success,
           data: validationResult.success ? validationResult.data : 'N/A',
           errors: validationResult.success ? 'N/A' : validationResult.error.errors
         });
         
         if (!validationResult.success) {
-          console.log('❌ Validation failed, sending 400 response');
+          clearTimeout(timeoutWarning);
+          console.log(`❌ [${routeId}] Validation failed, sending 400 response`);
           return res.status(400).json({ 
             message: "Invalid availability data", 
             errors: validationResult.error.errors 
           });
         }
+        
+        const availabilityData = validationResult.data;
+
+        console.log(`💾 [${routeId}] Step 5: Updating staff member (${Date.now() - startTime}ms)`);
+        const updateStartTime = Date.now();
+        const updatedStaffMember = await storage.updateStaffMember(req.params.staffId, {
+          workingHours: availabilityData,
+        });
+        console.log(`✅ [${routeId}] Update completed in ${Date.now() - updateStartTime}ms`);
+        
+        clearTimeout(timeoutWarning);
+        console.log(`🎉 [${routeId}] Success! Total time: ${Date.now() - startTime}ms`);
+        res.json(availabilityData);
+        
       } catch (importError) {
-        console.error('💥 Schema import failed:', importError);
+        clearTimeout(timeoutWarning);
+        console.error(`💥 [${routeId}] Schema import failed:`, importError);
         return res.status(500).json({ message: "Schema import error" });
       }
-
-      const availabilityData = validationResult.data;
-
-      // Update staff member's working hours with the new availability data
-      console.log(`💾 Updating staff member ${req.params.staffId} with:`, availabilityData);
-      const updatedStaffMember = await storage.updateStaffMember(req.params.staffId, {
-        workingHours: availabilityData,
-      });
-      console.log(`✅ Update successful, responding with:`, availabilityData);
-
-      res.json(availabilityData);
+      
     } catch (error) {
-      console.error("Error updating staff availability:", error);
+      clearTimeout(timeoutWarning);
+      console.error(`💥 [${routeId}] Error updating staff availability:`, error);
       res.status(500).json({ message: "Failed to update staff availability" });
     }
   });

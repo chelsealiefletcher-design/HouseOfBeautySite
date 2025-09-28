@@ -7,6 +7,22 @@ import { environmentConfig } from "./config/environment";
 import { compressionMiddleware, securityHeaders } from "./middleware/performance";
 import { errorHandler } from "./middleware/errorHandler";
 
+// Global error handlers for debugging
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('🚨 UNHANDLED PROMISE REJECTION:', {
+    reason,
+    promise,
+    stack: reason instanceof Error ? reason.stack : 'No stack'
+  });
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('🚨 UNCAUGHT EXCEPTION:', {
+    message: error.message,
+    stack: error.stack
+  });
+});
+
 const app = express();
 
 // Configure proxy trust for proper IP handling (SECURITY FIX)
