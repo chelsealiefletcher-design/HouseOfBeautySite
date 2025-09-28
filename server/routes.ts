@@ -1030,10 +1030,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Validate request body using staff availability schema
+      console.log("🔍 Received availability data:", req.body);
       const { staffAvailabilitySchema } = await import('../shared/schema.js');
       const validationResult = staffAvailabilitySchema.safeParse(req.body);
       
       if (!validationResult.success) {
+        console.error("❌ Validation failed:", validationResult.error.errors);
         return res.status(400).json({ 
           message: "Invalid availability data", 
           errors: validationResult.error.errors 
