@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Sidebar } from "@/components/admin/sidebar";
+import { AppShell } from "@/components/layout/AppShell";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,36 +48,27 @@ export default function WebsiteDashboard() {
   });
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar onAddSalon={() => setShowOnboarding(true)} />
-      
-      <div className="flex-1 lg:ml-64">
-        {/* Top Header Bar */}
-        <header className="bg-card border-b border-border">
-          <div className="px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground" data-testid="text-website-dashboard-title">
-                  Website Management
-                </h1>
-                <p className="text-muted-foreground mt-1">Manage salon websites and monitor performance</p>
-              </div>
-              <div className="flex items-center space-x-4">
-                <Button variant="outline" data-testid="button-global-settings" disabled>
-                  <Settings className="h-4 w-4 mr-2" />
-                  Global Settings
-                </Button>
-                <Button data-testid="button-view-analytics" disabled>
-                  <BarChart3 className="h-4 w-4 mr-2" />
-                  View Analytics
-                </Button>
-              </div>
-            </div>
+    <AppShell>
+      <div className="p-6 space-y-6">
+        {/* Page Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground" data-testid="text-website-dashboard-title">
+              Website Management
+            </h1>
+            <p className="text-muted-foreground mt-1">Manage salon websites and monitor performance</p>
           </div>
-        </header>
-
-        {/* Dashboard Content */}
-        <main className="flex-1 overflow-y-auto p-6">
+          <div className="flex items-center space-x-4">
+            <Button variant="outline" data-testid="button-global-settings" disabled>
+              <Settings className="h-4 w-4 mr-2" />
+              Global Settings
+            </Button>
+            <Button data-testid="button-view-analytics" disabled>
+              <BarChart3 className="h-4 w-4 mr-2" />
+              View Analytics
+            </Button>
+          </div>
+        </div>
           {/* Overview Stats */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <Card data-testid="card-total-websites">
@@ -220,8 +211,7 @@ export default function WebsiteDashboard() {
               )}
             </CardContent>
           </Card>
-        </main>
       </div>
-    </div>
+    </AppShell>
   );
 }
