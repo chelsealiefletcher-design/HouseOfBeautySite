@@ -842,31 +842,56 @@ function StaffAvailabilityManager({
   // Update availability mutation
   const updateAvailabilityMutation = useMutation({
     mutationFn: async (data: StaffAvailability) => {
-      const response = await apiRequest(`/api/salons/${salonId}/staff/${staffId}/availability`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Server error ${response.status}: ${response.statusText}`);
-      }
-      
-      // Handle empty or non-JSON responses
-      const contentType = response.headers.get('content-type');
-      if (response.status === 204 || !contentType?.includes('application/json')) {
-        // No content or non-JSON response, invalidate cache to refetch
-        return null;
-      }
+      console.log('🔄 [MUTATION] Starting availability update with data:', data);
       
       try {
-        return await response.json();
-      } catch (jsonError) {
-        // JSON parsing failed, invalidate cache to get fresh data
-        return null;
+        // Use direct fetch instead of apiRequest to handle non-JSON responses
+        const response = await fetch(`/api/salons/${salonId}/staff/${staffId}/availability`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+          credentials: "include",
+        });
+        
+        console.log('📡 [MUTATION] Response received:', {
+          status: response.status,
+          ok: response.ok,
+          statusText: response.statusText,
+          contentType: response.headers.get('content-type')
+        });
+        
+        if (!response.ok) {
+          console.error('❌ [MUTATION] Response not OK');
+          const errorText = await response.text().catch(() => response.statusText);
+          throw new Error(`Server error ${response.status}: ${errorText}`);
+        }
+        
+        // Handle empty or non-JSON responses
+        const contentType = response.headers.get('content-type');
+        console.log('🔍 [MUTATION] Content-Type:', contentType);
+        
+        if (response.status === 204 || !contentType?.includes('application/json')) {
+          console.log('📭 [MUTATION] Empty or non-JSON response, returning null');
+          return null;
+        }
+        
+        try {
+          const result = await response.json();
+          console.log('✅ [MUTATION] JSON parsed successfully:', result);
+          return result;
+        } catch (jsonError) {
+          console.error('💥 [MUTATION] JSON parsing failed:', jsonError);
+          return null;
+        }
+      } catch (error) {
+        console.error('💥 [MUTATION] Request failed:', error);
+        throw error;
       }
     },
     onSuccess: (result) => {
+      console.log('🎉 [MUTATION] Success callback called with result:', result);
       setSaveStatus('saved');
       toast({
         title: "Schedule Saved! ⏰",
@@ -886,6 +911,7 @@ function StaffAvailabilityManager({
       setTimeout(() => setSaveStatus('idle'), 2000);
     },
     onError: (error: Error) => {
+      console.error('💥 [MUTATION] Error callback called with error:', error);
       setSaveStatus('error');
       toast({
         title: "Save Failed",
