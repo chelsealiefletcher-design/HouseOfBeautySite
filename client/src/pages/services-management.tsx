@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,6 +28,13 @@ import {
   Tag,
   Star,
   MoreVertical,
+  Eye,
+  EyeOff,
+  Filter,
+  Grid3X3,
+  List,
+  CheckCircle,
+  Circle,
 } from "lucide-react";
 
 interface Service {
@@ -70,6 +79,8 @@ export default function ServicesManagement() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAddService, setShowAddService] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [showInactive, setShowInactive] = useState(false);
   const { toast } = useToast();
 
   // Get current user's salon ID for API calls
@@ -174,8 +185,12 @@ export default function ServicesManagement() {
     const matchesSearch = service.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          service.description?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = categoryFilter === "all" || service.category === categoryFilter;
-    return matchesSearch && matchesCategory && service.isActive;
+    const matchesStatus = showInactive || service.isActive;
+    return matchesSearch && matchesCategory && matchesStatus;
   }) || [];
+
+  const activeServices = filteredServices.filter(s => s.isActive);
+  const inactiveServices = filteredServices.filter(s => !s.isActive);
 
   const formatPrice = (price: string) => {
     return `£${parseFloat(price).toFixed(2)}`;
