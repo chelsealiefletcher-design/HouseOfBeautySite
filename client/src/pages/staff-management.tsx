@@ -1129,16 +1129,60 @@ function StaffAvailabilityManager({
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <h4 className="text-xl font-semibold">Custom Working Hours</h4>
-                <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-200 dark:bg-green-800 rounded-full"></div>
-                    <span>Working day</span>
+                <div className="flex items-center justify-between sm:justify-end gap-4">
+                  {/* Legend */}
+                  <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-green-200 dark:bg-green-800 rounded-full"></div>
+                      <span>Working day</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-gray-200 dark:bg-gray-700 rounded-full"></div>
+                      <span>Day off</span>
+                    </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-gray-200 dark:bg-gray-700 rounded-full"></div>
-                    <span>Day off</span>
+                  
+                  {/* Quick schedule templates */}
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        const standardSchedule = {
+                          "1": [{ open: "09:00", close: "17:00" }], // Monday
+                          "2": [{ open: "09:00", close: "17:00" }], // Tuesday
+                          "3": [{ open: "09:00", close: "17:00" }], // Wednesday
+                          "4": [{ open: "09:00", close: "17:00" }], // Thursday
+                          "5": [{ open: "09:00", close: "17:00" }], // Friday
+                          "0": [], // Sunday
+                          "6": [], // Saturday
+                        };
+                        scheduleUpdate({
+                          ...currentAvailability,
+                          workingHours: standardSchedule,
+                        });
+                      }}
+                      className="text-xs px-3 py-1.5 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-md hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors"
+                      data-testid="preset-weekdays"
+                    >
+                      Mon-Fri 9-5
+                    </button>
+                    <button
+                      onClick={() => {
+                        const fullSchedule = {};
+                        for (let i = 0; i < 7; i++) {
+                          fullSchedule[i.toString()] = [{ open: "09:00", close: "17:00" }];
+                        }
+                        scheduleUpdate({
+                          ...currentAvailability,
+                          workingHours: fullSchedule,
+                        });
+                      }}
+                      className="text-xs px-3 py-1.5 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 rounded-md hover:bg-green-200 dark:hover:bg-green-800 transition-colors"
+                      data-testid="preset-everyday"
+                    >
+                      Every day
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1149,92 +1193,167 @@ function StaffAvailabilityManager({
                   const isWorking = daySlots.length > 0;
                   
                   return (
-                    <div key={dayKey} className={`p-4 border rounded-xl transition-all ${isWorking ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800' : 'bg-gray-50 dark:bg-gray-900/50'}`}>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                          <Switch
-                            checked={isWorking}
-                            onCheckedChange={(checked) => {
-                              const newWorkingHours = { ...currentAvailability.workingHours };
-                              if (checked) {
-                                newWorkingHours[dayKey] = [{ open: "09:00", close: "17:00" }];
-                              } else {
-                                newWorkingHours[dayKey] = [];
-                              }
-                              scheduleUpdate({
-                                ...currentAvailability,
-                                workingHours: newWorkingHours,
-                              });
-                            }}
-                            data-testid={`toggle-day-${dayKey}`}
-                          />
-                          <div>
-                            <span className="font-semibold text-lg">{dayName}</span>
-                            {!isWorking && (
-                              <p className="text-sm text-muted-foreground">Not working</p>
-                            )}
+                    <div key={dayKey} className={`p-4 border rounded-xl transition-all duration-200 hover:shadow-sm ${isWorking ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800' : 'bg-gray-50 dark:bg-gray-900/50'}`}>
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div className="flex items-center justify-between sm:justify-start">
+                          <div className="flex items-center space-x-4">
+                            <Switch
+                              checked={isWorking}
+                              onCheckedChange={(checked) => {
+                                const newWorkingHours = { ...currentAvailability.workingHours };
+                                if (checked) {
+                                  newWorkingHours[dayKey] = [{ open: "09:00", close: "17:00" }];
+                                } else {
+                                  newWorkingHours[dayKey] = [];
+                                }
+                                scheduleUpdate({
+                                  ...currentAvailability,
+                                  workingHours: newWorkingHours,
+                                });
+                              }}
+                              data-testid={`toggle-day-${dayKey}`}
+                            />
+                            <div>
+                              <span className="font-semibold text-lg">{dayName}</span>
+                              {!isWorking && (
+                                <p className="text-sm text-muted-foreground">Not working</p>
+                              )}
+                            </div>
                           </div>
+                          
+                          {/* Desktop quick presets */}
+                          {isWorking && (
+                            <div className="hidden sm:flex gap-2 ml-auto mr-4">
+                              <button
+                                onClick={() => {
+                                  const newWorkingHours = { ...currentAvailability.workingHours };
+                                  newWorkingHours[dayKey] = [{ open: "09:00", close: "17:00" }];
+                                  scheduleUpdate({
+                                    ...currentAvailability,
+                                    workingHours: newWorkingHours,
+                                  });
+                                }}
+                                className="text-xs px-3 py-1.5 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-md hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors"
+                                data-testid={`preset-9to5-${dayKey}`}
+                              >
+                                9 AM - 5 PM
+                              </button>
+                              <button
+                                onClick={() => {
+                                  const newWorkingHours = { ...currentAvailability.workingHours };
+                                  newWorkingHours[dayKey] = [{ open: "08:00", close: "18:00" }];
+                                  scheduleUpdate({
+                                    ...currentAvailability,
+                                    workingHours: newWorkingHours,
+                                  });
+                                }}
+                                className="text-xs px-3 py-1.5 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 rounded-md hover:bg-green-200 dark:hover:bg-green-800 transition-colors"
+                                data-testid={`preset-8to6-${dayKey}`}
+                              >
+                                8 AM - 6 PM
+                              </button>
+                            </div>
+                          )}
                         </div>
                         
                         {isWorking && (
-                          <div className="flex items-center space-x-3">
-                            <div className="flex items-center space-x-2 bg-background rounded-lg px-3 py-2 border">
-                              <div className="text-sm font-medium text-muted-foreground">Start</div>
-                              <Input
-                                type="time"
-                                value={daySlots[0]?.open || "09:00"}
-                                onChange={(e) => {
-                                  const newWorkingHours = { ...currentAvailability.workingHours };
-                                  newWorkingHours[dayKey] = [{ 
-                                    open: e.target.value, 
-                                    close: daySlots[0]?.close || "17:00" 
-                                  }];
-                                  scheduleUpdate({
-                                    ...currentAvailability,
-                                    workingHours: newWorkingHours,
-                                  });
-                                }}
-                                className="w-32 border-0 bg-transparent focus:ring-0 text-center font-mono text-lg"
-                                data-testid={`input-open-${dayKey}`}
-                                step="900" // 15 minute increments
-                              />
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
+                            {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-3">
+                              <div className="flex items-center space-x-2 bg-background rounded-lg px-3 py-2 border shadow-sm hover:shadow-md transition-shadow">
+                                <div className="text-sm font-medium text-muted-foreground">Start</div>
+                                <Input
+                                  type="time"
+                                  value={daySlots[0]?.open || "09:00"}
+                                  onChange={(e) => {
+                                    const newWorkingHours = { ...currentAvailability.workingHours };
+                                    newWorkingHours[dayKey] = [{ 
+                                      open: e.target.value, 
+                                      close: daySlots[0]?.close || "17:00" 
+                                    }];
+                                    scheduleUpdate({
+                                      ...currentAvailability,
+                                      workingHours: newWorkingHours,
+                                    });
+                                  }}
+                                  className="w-28 sm:w-32 border-0 bg-transparent focus:ring-0 text-center font-mono text-base sm:text-lg"
+                                  data-testid={`input-open-${dayKey}`}
+                                  step="900" // 15 minute increments
+                                />
+                              </div>
+                              
+                              <div className="hidden sm:block text-muted-foreground font-medium">→</div>
+                              <div className="sm:hidden text-xs text-muted-foreground text-center">to</div>
+                              
+                              <div className="flex items-center space-x-2 bg-background rounded-lg px-3 py-2 border shadow-sm hover:shadow-md transition-shadow">
+                                <div className="text-sm font-medium text-muted-foreground">End</div>
+                                <Input
+                                  type="time"
+                                  value={daySlots[0]?.close || "17:00"}
+                                  onChange={(e) => {
+                                    const newWorkingHours = { ...currentAvailability.workingHours };
+                                    newWorkingHours[dayKey] = [{ 
+                                      open: daySlots[0]?.open || "09:00", 
+                                      close: e.target.value 
+                                    }];
+                                    scheduleUpdate({
+                                      ...currentAvailability,
+                                      workingHours: newWorkingHours,
+                                    });
+                                  }}
+                                  className="w-28 sm:w-32 border-0 bg-transparent focus:ring-0 text-center font-mono text-base sm:text-lg"
+                                  data-testid={`input-close-${dayKey}`}
+                                  step="900" // 15 minute increments
+                                />
+                              </div>
                             </div>
                             
-                            <div className="text-muted-foreground font-medium">→</div>
-                            
-                            <div className="flex items-center space-x-2 bg-background rounded-lg px-3 py-2 border">
-                              <div className="text-sm font-medium text-muted-foreground">End</div>
-                              <Input
-                                type="time"
-                                value={daySlots[0]?.close || "17:00"}
-                                onChange={(e) => {
-                                  const newWorkingHours = { ...currentAvailability.workingHours };
-                                  newWorkingHours[dayKey] = [{ 
-                                    open: daySlots[0]?.open || "09:00", 
-                                    close: e.target.value 
-                                  }];
-                                  scheduleUpdate({
-                                    ...currentAvailability,
-                                    workingHours: newWorkingHours,
-                                  });
-                                }}
-                                className="w-32 border-0 bg-transparent focus:ring-0 text-center font-mono text-lg"
-                                data-testid={`input-close-${dayKey}`}
-                                step="900" // 15 minute increments
-                              />
-                            </div>
-                            
-                            <div className="text-sm text-muted-foreground bg-muted rounded-md px-2 py-1">
-                              {(() => {
-                                const start = daySlots[0]?.open || "09:00";
-                                const end = daySlots[0]?.close || "17:00";
-                                const [startHour, startMin] = start.split(':').map(Number);
-                                const [endHour, endMin] = end.split(':').map(Number);
-                                const totalMinutes = (endHour * 60 + endMin) - (startHour * 60 + startMin);
-                                const hours = Math.floor(totalMinutes / 60);
-                                const minutes = totalMinutes % 60;
-                                return `${hours}h${minutes > 0 ? ` ${minutes}m` : ''}`;
-                              })()} 
+                            {/* Duration display */}
+                            <div className="flex items-center justify-between sm:justify-start mt-2 sm:mt-0">
+                              <div className="text-sm text-muted-foreground bg-muted rounded-md px-3 py-1.5 font-medium">
+                                {(() => {
+                                  const start = daySlots[0]?.open || "09:00";
+                                  const end = daySlots[0]?.close || "17:00";
+                                  const [startHour, startMin] = start.split(':').map(Number);
+                                  const [endHour, endMin] = end.split(':').map(Number);
+                                  const totalMinutes = (endHour * 60 + endMin) - (startHour * 60 + startMin);
+                                  const hours = Math.floor(totalMinutes / 60);
+                                  const minutes = totalMinutes % 60;
+                                  return `${hours}h${minutes > 0 ? ` ${minutes}m` : ''}`;
+                                })()} 
+                              </div>
+                              
+                              {/* Quick preset buttons for mobile */}
+                              <div className="flex sm:hidden gap-1 ml-2">
+                                <button
+                                  onClick={() => {
+                                    const newWorkingHours = { ...currentAvailability.workingHours };
+                                    newWorkingHours[dayKey] = [{ open: "09:00", close: "17:00" }];
+                                    scheduleUpdate({
+                                      ...currentAvailability,
+                                      workingHours: newWorkingHours,
+                                    });
+                                  }}
+                                  className="text-xs px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded"
+                                  data-testid={`preset-9to5-${dayKey}`}
+                                >
+                                  9-5
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    const newWorkingHours = { ...currentAvailability.workingHours };
+                                    newWorkingHours[dayKey] = [{ open: "08:00", close: "18:00" }];
+                                    scheduleUpdate({
+                                      ...currentAvailability,
+                                      workingHours: newWorkingHours,
+                                    });
+                                  }}
+                                  className="text-xs px-2 py-1 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 rounded"
+                                  data-testid={`preset-8to6-${dayKey}`}
+                                >
+                                  8-6
+                                </button>
+                              </div>
                             </div>
                           </div>
                         )}
