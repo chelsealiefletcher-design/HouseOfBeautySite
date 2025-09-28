@@ -366,50 +366,59 @@ export default function StaffManagement() {
 
         {/* Add Staff Dialog */}
         <Dialog open={showAddStaff} onOpenChange={setShowAddStaff}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add New Staff Member</DialogTitle>
+          <DialogContent className="max-w-md mx-4 sm:mx-auto max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="space-y-2">
+              <DialogTitle className="text-lg sm:text-xl font-semibold">Add New Staff Member</DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                Add a new team member to your salon. They'll receive an invitation to join.
+              </p>
             </DialogHeader>
             
             <Form {...addStaffForm}>
-              <form onSubmit={addStaffForm.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={addStaffForm.control}
-                  name="firstName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>First Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} data-testid="input-staff-firstName" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <form onSubmit={addStaffForm.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6 pt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FormField
+                    control={addStaffForm.control}
+                    name="firstName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium">First Name *</FormLabel>
+                        <FormControl>
+                          <Input {...field} className="h-11" data-testid="input-staff-firstName" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={addStaffForm.control}
+                    name="lastName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium">Last Name *</FormLabel>
+                        <FormControl>
+                          <Input {...field} className="h-11" data-testid="input-staff-lastName" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 
-                <FormField
-                  control={addStaffForm.control}
-                  name="lastName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Last Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} data-testid="input-staff-lastName" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                 
                 <FormField
                   control={addStaffForm.control}
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email Address</FormLabel>
+                      <FormLabel className="text-sm font-medium">Email Address *</FormLabel>
                       <FormControl>
-                        <Input {...field} type="email" data-testid="input-staff-email" />
+                        <Input {...field} type="email" className="h-11" placeholder="staff@yoursalon.com" data-testid="input-staff-email" />
                       </FormControl>
+                      <FormDescription className="text-xs text-muted-foreground">
+                        They'll receive an invitation at this email address
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -420,24 +429,28 @@ export default function StaffManagement() {
                   name="specialties"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Specialties (comma-separated)</FormLabel>
+                      <FormLabel className="text-sm font-medium">Specialties</FormLabel>
                       <FormControl>
                         <Input 
                           {...field} 
+                          className="h-11"
                           placeholder="e.g. Hair Styling, Manicure, Massage"
                           data-testid="input-staff-specialties"
                         />
                       </FormControl>
+                      <FormDescription className="text-xs text-muted-foreground">
+                        Enter specialties separated by commas (optional)
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 
-                <div className="flex gap-3 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-border">
                   <Button
                     type="button"
                     variant="outline"
-                    className="flex-1"
+                    className="flex-1 h-11"
                     onClick={() => setShowAddStaff(false)}
                     data-testid="button-cancel-add-staff"
                   >
@@ -445,11 +458,21 @@ export default function StaffManagement() {
                   </Button>
                   <Button
                     type="submit"
-                    className="flex-1"
+                    className="flex-1 h-11 shadow-lg"
                     disabled={addStaffMutation.isPending}
                     data-testid="button-submit-add-staff"
                   >
-                    {addStaffMutation.isPending ? "Adding..." : "Add Staff Member"}
+                    {addStaffMutation.isPending ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
+                        Adding...
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Add Staff Member
+                      </>
+                    )}
                   </Button>
                 </div>
               </form>
@@ -459,7 +482,7 @@ export default function StaffManagement() {
 
         {/* Staff Details Dialog */}
         <Dialog open={showStaffDetails} onOpenChange={setShowStaffDetails}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-4xl mx-4 sm:mx-auto max-h-[95vh] overflow-y-auto">
             {selectedStaff && (
               <StaffDetailsModal 
                 staff={selectedStaff} 
@@ -531,103 +554,120 @@ function StaffDetailsModal({
 
   return (
     <>
-      <DialogHeader>
-        <DialogTitle className="text-xl">
-          {staff.user.firstName} {staff.user.lastName}
-        </DialogTitle>
-        <div className="flex gap-2">
-          {!isEditing ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsEditing(true)}
-              data-testid="button-edit-staff"
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              Edit Details
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setIsEditing(false);
-                editForm.reset();
-              }}
-              data-testid="button-cancel-edit-staff"
-            >
-              Cancel
-            </Button>
-          )}
+      <DialogHeader className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl flex items-center justify-center">
+              <Users className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg sm:text-xl font-semibold">
+                {staff.user.firstName} {staff.user.lastName}
+              </DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                Staff Member • {staff.user.email}
+              </p>
+            </div>
+          </div>
+          <div className="flex gap-2 justify-end">
+            {!isEditing ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditing(true)}
+                data-testid="button-edit-staff"
+                className="h-9"
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Edit Details</span>
+                <span className="sm:hidden">Edit</span>
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsEditing(false);
+                  editForm.reset();
+                }}
+                data-testid="button-cancel-edit-staff"
+                className="h-9"
+              >
+                Cancel
+              </Button>
+            )}
+          </div>
         </div>
       </DialogHeader>
       
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6 pt-4">
         {/* Tab Navigation */}
         <div className="flex space-x-1 bg-muted p-1 rounded-lg">
           <button
             onClick={() => setActiveTab("profile")}
-            className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+            className={`flex-1 px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors ${
               activeTab === "profile"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
             data-testid="tab-profile"
           >
-            Profile & Specialties
+            <span className="hidden sm:inline">Profile & Specialties</span>
+            <span className="sm:hidden">Profile</span>
           </button>
           <button
             onClick={() => setActiveTab("schedule")}
-            className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+            className={`flex-1 px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors ${
               activeTab === "schedule"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
             data-testid="tab-schedule"
           >
-            Working Hours
+            <span className="hidden sm:inline">Working Hours</span>
+            <span className="sm:hidden">Schedule</span>
           </button>
         </div>
 
         {/* Tab Content */}
         {activeTab === "profile" && !isEditing && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium">First Name</label>
-                <p className="mt-1 text-sm text-muted-foreground">{staff.user.firstName}</p>
+          <div className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-foreground">First Name</label>
+                <p className="text-sm text-muted-foreground bg-accent/50 rounded-md p-2">{staff.user.firstName}</p>
               </div>
-              <div>
-                <label className="text-sm font-medium">Last Name</label>
-                <p className="mt-1 text-sm text-muted-foreground">{staff.user.lastName}</p>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-foreground">Last Name</label>
+                <p className="text-sm text-muted-foreground bg-accent/50 rounded-md p-2">{staff.user.lastName}</p>
               </div>
             </div>
             
-            <div>
-              <label className="text-sm font-medium">Email</label>
-              <p className="mt-1 text-sm text-muted-foreground">{staff.user.email}</p>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-foreground">Email Address</label>
+              <p className="text-sm text-muted-foreground bg-accent/50 rounded-md p-2">{staff.user.email}</p>
             </div>
             
-            <div>
-              <label className="text-sm font-medium">Specialties</label>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Specialties</label>
+              <div className="flex flex-wrap gap-2">
                 {(staff.specialties || []).length > 0 ? (
                   (staff.specialties || []).map((specialty, index) => (
-                    <Badge key={index} variant="secondary">
+                    <Badge key={index} variant="secondary" className="text-xs">
                       {specialty}
                     </Badge>
                   ))
                 ) : (
-                  <p className="text-sm text-muted-foreground">No specialties set</p>
+                  <p className="text-sm text-muted-foreground italic bg-accent/30 rounded-md p-3">No specialties set</p>
                 )}
               </div>
             </div>
 
-            <div>
-              <label className="text-sm font-medium">Status</label>
-              <div className="mt-1">
-                <Badge variant={staff.isActive ? "default" : "secondary"}>
-                  {staff.isActive ? "Active" : "Inactive"}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Status</label>
+              <div>
+                <Badge variant={staff.isActive ? "default" : "secondary"} className="text-xs">
+                  {staff.isActive ? "✅ Active" : "⏸️ Inactive"}
                 </Badge>
               </div>
             </div>
