@@ -758,19 +758,39 @@ function StaffAvailabilityManager({
       });
       return response.json();
     },
+    onMutate: async (newAvailability) => {
+      // Cancel any outgoing refetches to avoid overwriting our optimistic update
+      await queryClient.cancelQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
+      
+      // Snapshot the previous value
+      const previousAvailability = queryClient.getQueryData([`/api/salons/${salonId}/staff/${staffId}/availability`]);
+      
+      // Optimistically update to the new value
+      queryClient.setQueryData([`/api/salons/${salonId}/staff/${staffId}/availability`], newAvailability);
+      
+      // Return a context object with the snapshotted value
+      return { previousAvailability };
+    },
     onSuccess: () => {
       toast({
         title: "Availability Updated! ⏰",
         description: "Staff member's working schedule has been updated.",
       });
-      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
     },
-    onError: (error: Error) => {
+    onError: (error: Error, newAvailability, context) => {
+      // If the mutation fails, use the context returned from onMutate to rollback
+      if (context?.previousAvailability) {
+        queryClient.setQueryData([`/api/salons/${salonId}/staff/${staffId}/availability`], context.previousAvailability);
+      }
       toast({
         title: "Error",
         description: error.message || "Failed to update availability",
         variant: "destructive",
       });
+    },
+    onSettled: () => {
+      // Always refetch after error or success to sync with server
+      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
     },
   });
 
@@ -876,6 +896,7 @@ function StaffAvailabilityManager({
         </div>
         <Switch
           checked={currentAvailability.usesSalonHours}
+          disabled={updateAvailabilityMutation.isPending}
           onCheckedChange={(checked) => {
             updateAvailabilityMutation.mutate({
               ...currentAvailability,
