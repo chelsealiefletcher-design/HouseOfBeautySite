@@ -21,6 +21,8 @@ import WebsiteGlobalSettings from "@/pages/website-global-settings";
 import StaffManagement from "@/pages/staff-management";
 import ServicesManagement from "@/pages/services-management";
 import SalonSettings from "@/pages/salon-settings";
+import Bookings from "@/pages/bookings";
+import Calendar from "@/pages/calendar";
 import { 
   PublicSalonHome, 
   PublicSalonServices, 
@@ -125,6 +127,18 @@ function AppRoutes() {
       <Route path="/services">
         <RoleRoute role="salon_admin">
           <ServicesManagement />
+        </RoleRoute>
+      </Route>
+
+      <Route path="/bookings">
+        <RoleRoute role="salon_admin">
+          <Bookings />
+        </RoleRoute>
+      </Route>
+
+      <Route path="/calendar">
+        <RoleRoute role="salon_admin">
+          <Calendar />
         </RoleRoute>
       </Route>
 

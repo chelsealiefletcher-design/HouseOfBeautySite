@@ -20,7 +20,10 @@ import {
   DollarSign,
   Globe,
   BarChart3,
-  Plus
+  Plus,
+  Calendar,
+  Scissors,
+  Clock
 } from "lucide-react";
 
 interface AppShellProps {
@@ -93,22 +96,34 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
           testId: "link-salon-dashboard"
         },
         {
+          href: "/bookings",
+          label: "Bookings",
+          icon: <Calendar className="h-5 w-5" />,
+          testId: "link-salon-bookings"
+        },
+        {
+          href: "/services",
+          label: "Services",
+          icon: <Scissors className="h-5 w-5" />,
+          testId: "link-salon-services"
+        },
+        {
           href: "/staff",
           label: "Staff",
           icon: <Users className="h-5 w-5" />,
           testId: "link-salon-staff"
         },
         {
-          href: "/services",
-          label: "Services",
-          icon: <Building2 className="h-5 w-5" />,
-          testId: "link-salon-services"
-        },
-        {
-          href: "/website/settings",
+          href: "/website",
           label: "Website",
           icon: <Globe className="h-5 w-5" />,
           testId: "link-salon-website"
+        },
+        {
+          href: "/calendar",
+          label: "Calendar",
+          icon: <Clock className="h-5 w-5" />,
+          testId: "link-salon-calendar"
         },
         {
           href: "/settings",
