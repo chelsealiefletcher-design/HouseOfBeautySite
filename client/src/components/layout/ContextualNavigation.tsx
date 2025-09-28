@@ -121,20 +121,6 @@ export function useContextualNavigation({ onAddSalon, onCreateBooking }: Context
           description: "Salon overview and daily operations"
         },
         {
-          href: "/bookings",
-          label: "Bookings",
-          icon: <Calendar className="h-5 w-5" />,
-          testId: "link-salon-bookings",
-          description: "Manage appointments and schedule"
-        },
-        {
-          href: "/customers",
-          label: "Customers",
-          icon: <UserCheck className="h-5 w-5" />,
-          testId: "link-salon-customers",
-          description: "Customer profiles and history"
-        },
-        {
           href: "/staff",
           label: "Staff",
           icon: <Users className="h-5 w-5" />,
@@ -142,18 +128,18 @@ export function useContextualNavigation({ onAddSalon, onCreateBooking }: Context
           description: "Team management and schedules"
         },
         {
+          href: "/services",
+          label: "Services",
+          icon: <Building2 className="h-5 w-5" />,
+          testId: "link-salon-services",
+          description: "Manage salon services and pricing"
+        },
+        {
           href: "/website",
           label: "Website",
           icon: <Globe className="h-5 w-5" />,
           testId: "link-salon-website",
           description: "Manage your salon website"
-        },
-        {
-          href: "/analytics",
-          label: "Analytics",
-          icon: <BarChart3 className="h-5 w-5" />,
-          testId: "link-salon-analytics",
-          description: "Performance insights and reports"
         },
         {
           href: "/settings",

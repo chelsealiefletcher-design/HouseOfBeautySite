@@ -96,13 +96,13 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
           href: "/staff",
           label: "Staff",
           icon: <Users className="h-5 w-5" />,
-          testId: "link-staff-management"
+          testId: "link-salon-staff"
         },
         {
           href: "/services",
           label: "Services",
           icon: <Building2 className="h-5 w-5" />,
-          testId: "link-services-management"
+          testId: "link-salon-services"
         },
         {
           href: "/website",
@@ -111,10 +111,10 @@ export function AppShell({ children, onAddSalon }: AppShellProps) {
           testId: "link-salon-website"
         },
         {
-          href: "/reports",
-          label: "Reports",
-          icon: <BarChart3 className="h-5 w-5" />,
-          testId: "link-salon-reports"
+          href: "/settings",
+          label: "Settings",
+          icon: <Settings className="h-5 w-5" />,
+          testId: "link-salon-settings"
         }
       ];
     }
