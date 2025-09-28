@@ -59,13 +59,17 @@ export default function WebsiteDashboard() {
             <p className="text-muted-foreground mt-1">Manage salon websites and monitor performance</p>
           </div>
           <div className="flex items-center space-x-4">
-            <Button variant="outline" data-testid="button-global-settings" disabled>
-              <Settings className="h-4 w-4 mr-2" />
-              Global Settings
+            <Button variant="outline" asChild data-testid="button-global-settings">
+              <Link href="/admin/website/settings">
+                <Settings className="h-4 w-4 mr-2" />
+                Global Settings
+              </Link>
             </Button>
-            <Button data-testid="button-view-analytics" disabled>
-              <BarChart3 className="h-4 w-4 mr-2" />
-              View Analytics
+            <Button asChild data-testid="button-view-analytics">
+              <Link href="/admin/website/analytics">
+                <BarChart3 className="h-4 w-4 mr-2" />
+                View Analytics
+              </Link>
             </Button>
           </div>
         </div>

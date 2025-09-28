@@ -16,6 +16,8 @@ import DevLogin from "@/pages/dev-login";
 import WebsiteDashboard from "@/pages/website-dashboard";
 import WebsiteSettings from "@/pages/website-settings";
 import WebsiteContent from "@/pages/website-content";
+import WebsiteAnalytics from "@/pages/website-analytics";
+import WebsiteGlobalSettings from "@/pages/website-global-settings";
 import StaffManagement from "@/pages/staff-management";
 import ServicesManagement from "@/pages/services-management";
 import SalonSettings from "@/pages/salon-settings";
@@ -68,6 +70,18 @@ function AppRoutes() {
       <Route path="/admin">
         <RoleRoute role="super_admin">
           <AdminDashboard />
+        </RoleRoute>
+      </Route>
+
+      <Route path="/admin/website/analytics">
+        <RoleRoute role="super_admin">
+          <WebsiteAnalytics />
+        </RoleRoute>
+      </Route>
+
+      <Route path="/admin/website/settings">
+        <RoleRoute role="super_admin">
+          <WebsiteGlobalSettings />
         </RoleRoute>
       </Route>
       
