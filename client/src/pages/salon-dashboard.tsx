@@ -341,7 +341,7 @@ export default function SalonDashboard() {
 
           {/* Services Tab */}
           <TabsContent value="services">
-            <ServicesManagement />
+            <ServicesManagement salonId={salonId} />
           </TabsContent>
 
           {/* Staff Tab */}
