@@ -9,6 +9,7 @@ import {
   salonPages,
   subscriptionPlans,
   globalSettings,
+  salonCustomerAuth,
   type User,
   type UpsertUser,
   type Salon,
@@ -29,9 +30,12 @@ import {
   type InsertSubscriptionPlan,
   type GlobalSettings,
   type InsertGlobalSettings,
+  type SalonCustomerAuth,
+  type InsertSalonCustomerAuth,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, count, sum, gte, lte, sql, gt } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
@@ -73,6 +77,17 @@ export interface IStorage {
   createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer>;
   getCustomersBySalon(salonId: string): Promise<Customer[]>;
   getCustomerByEmail(email: string, salonId: string): Promise<Customer | undefined>;
+  
+  // Salon Customer Authentication operations
+  createSalonCustomerAuth(salonId: string, customerData: { email: string; password: string; firstName: string; lastName: string; phone?: string }): Promise<SalonCustomerAuth>;
+  getSalonCustomerAuthByEmail(salonId: string, email: string): Promise<SalonCustomerAuth | undefined>;
+  getSalonCustomerAuthById(salonId: string, customerId: string): Promise<SalonCustomerAuth | undefined>;
+  updateSalonCustomerAuth(salonId: string, customerId: string, updates: Partial<{ firstName: string; lastName: string; phone?: string; isVerified: boolean }>): Promise<SalonCustomerAuth>;
+  validateSalonCustomerPassword(salonId: string, email: string, password: string): Promise<SalonCustomerAuth | null>;
+  updateSalonCustomerPassword(salonId: string, customerId: string, newPasswordHash: string): Promise<void>;
+  setSalonCustomerResetToken(salonId: string, email: string, token: string, expires: Date): Promise<void>;
+  getSalonCustomerByResetToken(token: string): Promise<SalonCustomerAuth | undefined>;
+  clearSalonCustomerResetToken(salonId: string, customerId: string): Promise<void>;
   
   // Staff operations
   createStaffMember(staffMember: InsertStaffMember): Promise<StaffMember>;
@@ -530,6 +545,93 @@ export class DatabaseStorage implements IStorage {
       .from(customers)
       .where(and(eq(customers.email, email), eq(customers.salonId, salonId)));
     return customer;
+  }
+
+  // Salon Customer Authentication operations
+  async createSalonCustomerAuth(salonId: string, customerData: { email: string; password: string; firstName: string; lastName: string; phone?: string }) {
+    const passwordHash = await bcrypt.hash(customerData.password, 10);
+    const [newCustomer] = await db.insert(salonCustomerAuth).values({
+      salonId,
+      email: customerData.email,
+      passwordHash,
+      firstName: customerData.firstName,
+      lastName: customerData.lastName,
+      phone: customerData.phone,
+    }).returning();
+    return newCustomer;
+  }
+
+  async getSalonCustomerAuthByEmail(salonId: string, email: string) {
+    const [customer] = await db
+      .select()
+      .from(salonCustomerAuth)
+      .where(and(eq(salonCustomerAuth.salonId, salonId), eq(salonCustomerAuth.email, email)));
+    return customer;
+  }
+
+  async getSalonCustomerAuthById(salonId: string, customerId: string) {
+    const [customer] = await db
+      .select()
+      .from(salonCustomerAuth)
+      .where(and(eq(salonCustomerAuth.salonId, salonId), eq(salonCustomerAuth.id, customerId)));
+    return customer;
+  }
+
+  async updateSalonCustomerAuth(salonId: string, customerId: string, updates: Partial<{ firstName: string; lastName: string; phone?: string; isVerified: boolean }>) {
+    const [updatedCustomer] = await db
+      .update(salonCustomerAuth)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(eq(salonCustomerAuth.salonId, salonId), eq(salonCustomerAuth.id, customerId)))
+      .returning();
+    return updatedCustomer;
+  }
+
+  async validateSalonCustomerPassword(salonId: string, email: string, password: string) {
+    const customer = await this.getSalonCustomerAuthByEmail(salonId, email);
+    if (!customer) return null;
+    
+    const isValid = await bcrypt.compare(password, customer.passwordHash);
+    if (!isValid) return null;
+    
+    // Update last login
+    await db
+      .update(salonCustomerAuth)
+      .set({ lastLoginAt: new Date() })
+      .where(eq(salonCustomerAuth.id, customer.id));
+    
+    return customer;
+  }
+
+  async updateSalonCustomerPassword(salonId: string, customerId: string, newPasswordHash: string): Promise<void> {
+    await db
+      .update(salonCustomerAuth)
+      .set({ passwordHash: newPasswordHash, updatedAt: new Date() })
+      .where(and(eq(salonCustomerAuth.salonId, salonId), eq(salonCustomerAuth.id, customerId)));
+  }
+
+  async setSalonCustomerResetToken(salonId: string, email: string, token: string, expires: Date): Promise<void> {
+    await db
+      .update(salonCustomerAuth)
+      .set({ resetPasswordToken: token, resetPasswordExpires: expires, updatedAt: new Date() })
+      .where(and(eq(salonCustomerAuth.salonId, salonId), eq(salonCustomerAuth.email, email)));
+  }
+
+  async getSalonCustomerByResetToken(token: string) {
+    const [customer] = await db
+      .select()
+      .from(salonCustomerAuth)
+      .where(and(
+        eq(salonCustomerAuth.resetPasswordToken, token),
+        gt(salonCustomerAuth.resetPasswordExpires, new Date())
+      ));
+    return customer;
+  }
+
+  async clearSalonCustomerResetToken(salonId: string, customerId: string): Promise<void> {
+    await db
+      .update(salonCustomerAuth)
+      .set({ resetPasswordToken: null, resetPasswordExpires: null, updatedAt: new Date() })
+      .where(and(eq(salonCustomerAuth.salonId, salonId), eq(salonCustomerAuth.id, customerId)));
   }
 
   // Staff operations

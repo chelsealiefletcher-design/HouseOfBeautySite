@@ -407,6 +407,10 @@ export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans
   updatedAt: true,
 });
 
+// Salon Customer Auth types
+export type SalonCustomerAuth = typeof salonCustomerAuth.$inferSelect;
+export type InsertSalonCustomerAuth = typeof salonCustomerAuth.$inferInsert;
+
 export const insertSalonCustomerAuthSchema = createInsertSchema(salonCustomerAuth).omit({
   id: true,
   salonId: true,  // salonId comes from URL parameter, not request body
@@ -424,6 +428,8 @@ export const insertSalonCustomerAuthSchema = createInsertSchema(salonCustomerAut
   message: "Passwords don't match",
   path: ["confirmPassword"],
 });
+
+export type InsertSalonCustomerAuthForm = z.infer<typeof insertSalonCustomerAuthSchema>;
 
 // SEO and Theme interfaces for SalonSite
 export const seoSchema = z.object({

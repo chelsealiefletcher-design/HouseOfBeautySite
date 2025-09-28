@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema, insertSubscriptionPlanSchema, salonSchedulingSettingsSchema, defaultSalonSchedulingSettings, insertGlobalSettingsSchema } from "@shared/schema";
+import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema, insertSubscriptionPlanSchema, salonSchedulingSettingsSchema, defaultSalonSchedulingSettings, insertGlobalSettingsSchema, insertSalonCustomerAuthSchema } from "@shared/schema";
 import { z } from "zod";
 import { stripeService } from "./services/stripe-service";
 import { sendGridService } from "./services/sendgrid-service";
@@ -16,10 +16,39 @@ import {
   invalidatePagesCache
 } from "./middleware/cacheInvalidation";
 import { validateSlugNotReserved } from "./middleware/siteResolver";
+import { rateLimit } from "express-rate-limit";
+import crypto from "crypto";
+import bcrypt from "bcrypt";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+
+  // Rate limiting for customer authentication
+  const authRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 5, // Limit each IP to 5 requests per windowMs
+    message: { message: "Too many authentication attempts. Please try again in 15 minutes." },
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true, // Don't count successful requests
+  });
+
+  const registrationRateLimit = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 3, // Limit each IP to 3 registration attempts per hour
+    message: { message: "Too many registration attempts. Please try again in 1 hour." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  const passwordResetRateLimit = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 3, // Limit each IP to 3 password reset attempts per hour
+    message: { message: "Too many password reset attempts. Please try again in 1 hour." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
@@ -655,6 +684,305 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error creating customer:", error);
       res.status(500).json({ message: "Failed to create customer" });
+    }
+  });
+
+  // Customer Authentication Routes (for salon website customers)
+  
+  // Customer Registration
+  app.post('/api/salons/:salonId/auth/register', registrationRateLimit, async (req, res) => {
+    try {
+      const salonId = req.params.salonId;
+      
+      // Verify salon exists
+      const salon = await storage.getSalonById(salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      const validatedData = insertSalonCustomerAuthSchema.parse(req.body);
+      
+      // Check if customer already exists
+      const existingCustomer = await storage.getSalonCustomerAuthByEmail(salonId, validatedData.email);
+      if (existingCustomer) {
+        return res.status(409).json({ message: "An account with this email already exists" });
+      }
+
+      const newCustomer = await storage.createSalonCustomerAuth(salonId, {
+        email: validatedData.email,
+        password: validatedData.password,
+        firstName: validatedData.firstName,
+        lastName: validatedData.lastName,
+        phone: validatedData.phone || undefined,
+      });
+
+      // Create corresponding customer record for bookings
+      await storage.createCustomer({
+        email: validatedData.email,
+        firstName: validatedData.firstName,
+        lastName: validatedData.lastName,
+        phone: validatedData.phone || undefined,
+        salonId: salonId,
+      });
+
+      // Remove password hash from response
+      const { passwordHash, ...customerResponse } = newCustomer;
+      
+      res.status(201).json({ 
+        message: "Account created successfully", 
+        customer: customerResponse 
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error registering customer:", error);
+      res.status(500).json({ message: "Failed to create account" });
+    }
+  });
+
+  // Customer Login
+  app.post('/api/salons/:salonId/auth/login', authRateLimit, async (req, res) => {
+    try {
+      const salonId = req.params.salonId;
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+
+      // Verify salon exists
+      const salon = await storage.getSalonById(salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      const customer = await storage.validateSalonCustomerPassword(salonId, email, password);
+      if (!customer) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      // Regenerate session ID to prevent session fixation attacks
+      req.session.regenerate((err) => {
+        if (err) {
+          console.error('Session regeneration error:', err);
+          return res.status(500).json({ message: "Login failed" });
+        }
+        
+        // Store customer session after regeneration
+        (req.session as any).salonCustomer = {
+          id: customer.id,
+          salonId: customer.salonId,
+          email: customer.email,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+        };
+        
+        // Save session and respond
+        req.session.save((err) => {
+          if (err) {
+            console.error('Session save error:', err);
+            return res.status(500).json({ message: "Login failed" });
+          }
+          
+          // Remove password hash from response
+          const { passwordHash, resetPasswordToken, resetPasswordExpires, verificationToken, ...customerResponse } = customer;
+          
+          res.json({ 
+            message: "Login successful", 
+            customer: customerResponse 
+          });
+        });
+      });
+    } catch (error) {
+      console.error("Error logging in customer:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  // Customer Logout
+  app.post('/api/salons/:salonId/auth/logout', async (req, res) => {
+    try {
+      if ((req.session as any).salonCustomer) {
+        delete (req.session as any).salonCustomer;
+      }
+      res.json({ message: "Logout successful" });
+    } catch (error) {
+      console.error("Error logging out customer:", error);
+      res.status(500).json({ message: "Logout failed" });
+    }
+  });
+
+  // Get Customer Profile
+  app.get('/api/salons/:salonId/auth/profile', async (req, res) => {
+    try {
+      const salonCustomer = (req.session as any).salonCustomer;
+      if (!salonCustomer || salonCustomer.salonId !== req.params.salonId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const customer = await storage.getSalonCustomerAuthById(salonCustomer.salonId, salonCustomer.id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+
+      // Remove sensitive fields from response
+      const { passwordHash, resetPasswordToken, resetPasswordExpires, verificationToken, ...customerResponse } = customer;
+      
+      res.json(customerResponse);
+    } catch (error) {
+      console.error("Error fetching customer profile:", error);
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  // Update Customer Profile
+  app.put('/api/salons/:salonId/auth/profile', async (req, res) => {
+    try {
+      const salonCustomer = (req.session as any).salonCustomer;
+      if (!salonCustomer || salonCustomer.salonId !== req.params.salonId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { firstName, lastName, phone } = req.body;
+      
+      const updatedCustomer = await storage.updateSalonCustomerAuth(
+        salonCustomer.salonId, 
+        salonCustomer.id, 
+        { firstName, lastName, phone }
+      );
+
+      // Remove sensitive fields from response
+      const { passwordHash, resetPasswordToken, resetPasswordExpires, verificationToken, ...customerResponse } = updatedCustomer;
+      
+      res.json({ 
+        message: "Profile updated successfully", 
+        customer: customerResponse 
+      });
+    } catch (error) {
+      console.error("Error updating customer profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  // Password Reset Request
+  app.post('/api/salons/:salonId/auth/reset-password', passwordResetRateLimit, async (req, res) => {
+    try {
+      const salonId = req.params.salonId;
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      // Verify salon exists
+      const salon = await storage.getSalonById(salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Check if customer exists
+      const customer = await storage.getSalonCustomerAuthByEmail(salonId, email);
+      if (!customer) {
+        // Don't reveal if email exists for security
+        return res.json({ message: "If an account with this email exists, a password reset link has been sent." });
+      }
+
+      // Generate secure reset token
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+      const expires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+
+      // Store hashed token in database
+      await storage.setSalonCustomerResetToken(salonId, email, hashedToken, expires);
+
+      // TODO: Send email with reset token (using SendGrid integration)
+      // For now, we'll just log it for development
+      console.log(`Password reset token for ${email}: ${resetToken}`);
+      
+      res.json({ message: "If an account with this email exists, a password reset link has been sent." });
+    } catch (error) {
+      console.error("Error requesting password reset:", error);
+      res.status(500).json({ message: "Failed to process password reset request" });
+    }
+  });
+
+  // Password Reset Confirmation
+  app.post('/api/salons/:salonId/auth/reset-password/confirm', async (req, res) => {
+    try {
+      const salonId = req.params.salonId;
+      const { token, newPassword } = req.body;
+      
+      if (!token || !newPassword) {
+        return res.status(400).json({ message: "Reset token and new password are required" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+
+      // Hash the provided token to compare with stored hash
+      const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+      
+      // Find customer by reset token
+      const customer = await storage.getSalonCustomerByResetToken(hashedToken);
+      if (!customer || customer.salonId !== salonId) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      // Hash new password
+      const newPasswordHash = await bcrypt.hash(newPassword, 10);
+      
+      // Update password and clear reset token
+      await storage.updateSalonCustomerPassword(salonId, customer.id, newPasswordHash);
+      await storage.clearSalonCustomerResetToken(salonId, customer.id);
+      
+      res.json({ message: "Password has been reset successfully" });
+    } catch (error) {
+      console.error("Error confirming password reset:", error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
+  // Change Password (for authenticated users)
+  app.post('/api/salons/:salonId/auth/change-password', async (req, res) => {
+    try {
+      const salonCustomer = (req.session as any).salonCustomer;
+      if (!salonCustomer || salonCustomer.salonId !== req.params.salonId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { currentPassword, newPassword } = req.body;
+      
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Current password and new password are required" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "New password must be at least 8 characters long" });
+      }
+
+      // Verify current password
+      const customer = await storage.getSalonCustomerAuthById(salonCustomer.salonId, salonCustomer.id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+
+      const isCurrentPasswordValid = await bcrypt.compare(currentPassword, customer.passwordHash);
+      if (!isCurrentPasswordValid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+
+      // Hash new password
+      const newPasswordHash = await bcrypt.hash(newPassword, 10);
+      
+      // Update password
+      await storage.updateSalonCustomerPassword(salonCustomer.salonId, salonCustomer.id, newPasswordHash);
+      
+      res.json({ message: "Password changed successfully" });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(500).json({ message: "Failed to change password" });
     }
   });
 
