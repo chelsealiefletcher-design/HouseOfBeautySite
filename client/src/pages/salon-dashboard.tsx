@@ -63,6 +63,148 @@ export default function SalonDashboard() {
 
   const salonName = salon?.name || "Your Salon";
 
+  // Function to render content based on active section
+  const renderSectionContent = () => {
+    switch (activeSection) {
+      case "overview":
+        return (
+          <>
+            {/* Quick Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    Today's Bookings
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {statsLoading ? (
+                    <Skeleton className="h-8 w-16" />
+                  ) : (
+                    <div className="text-3xl font-bold" data-testid="stat-todays-bookings">
+                      {stats?.todaysBookings || 0}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">Scheduled today</p>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <CreditCard className="h-4 w-4" />
+                    Weekly Revenue
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {statsLoading ? (
+                    <Skeleton className="h-8 w-20" />
+                  ) : (
+                    <div className="text-3xl font-bold" data-testid="stat-weekly-revenue">
+                      £{stats?.weeklyRevenue?.toFixed(2) || '0.00'}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">Past 7 days</p>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    Total Customers
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {statsLoading ? (
+                    <Skeleton className="h-8 w-16" />
+                  ) : (
+                    <div className="text-3xl font-bold" data-testid="stat-total-customers">
+                      {stats?.totalCustomers || 0}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">Active clients</p>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    Staff Members
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {statsLoading ? (
+                    <Skeleton className="h-8 w-16" />
+                  ) : (
+                    <div className="text-3xl font-bold" data-testid="stat-total-staff">
+                      {stats?.totalStaff || 0}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">Team members</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Today's Schedule */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Today's Appointments
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <BookingList 
+                  salonId={salonId}
+                  view="today"
+                  showFilters={false}
+                />
+              </CardContent>
+            </Card>
+          </>
+        );
+      case "bookings":
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>All Bookings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BookingList 
+                salonId={salonId}
+                view="all"
+                showFilters={true}
+              />
+            </CardContent>
+          </Card>
+        );
+      case "services":
+        return <ServicesManagement />;
+      case "staff":
+        return <StaffManagement />;
+      case "website":
+        return <WebsiteManagement salonId={salonId} />;
+      case "calendar":
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Appointment Calendar</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BookingCalendar salonId={salonId} />
+            </CardContent>
+          </Card>
+        );
+      case "settings":
+        return <SalonSettings />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <AppShell 
       activeSection={activeSection}
@@ -100,101 +242,8 @@ export default function SalonDashboard() {
           </div>
         </div>
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                Today's Bookings
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {statsLoading ? (
-                <Skeleton className="h-8 w-16" />
-              ) : (
-                <div className="text-3xl font-bold" data-testid="stat-todays-bookings">
-                  {stats?.todaysBookings || 0}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">Appointments scheduled</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <CreditCard className="h-4 w-4" />
-                Weekly Revenue
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {statsLoading ? (
-                <Skeleton className="h-8 w-20" />
-              ) : (
-                <div className="text-3xl font-bold" data-testid="stat-weekly-revenue">
-                  £{stats?.weeklyRevenue?.toFixed(2) || '0.00'}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">Past 7 days</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                Total Customers
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {statsLoading ? (
-                <Skeleton className="h-8 w-16" />
-              ) : (
-                <div className="text-3xl font-bold" data-testid="stat-total-customers">
-                  {stats?.totalCustomers || 0}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">Active clients</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Clock className="h-4 w-4" />
-                Staff Members
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {statsLoading ? (
-                <Skeleton className="h-8 w-16" />
-              ) : (
-                <div className="text-3xl font-bold" data-testid="stat-total-staff">
-                  {stats?.totalStaff || 0}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">Team members</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Today's Schedule */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Today's Appointments
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <BookingList 
-              salonId={salonId}
-              view="today"
-              showFilters={false}
-            />
-          </CardContent>
-        </Card>
+        {/* Dynamic Content Area */}
+        {renderSectionContent()}
       </div>
     </AppShell>
   );
