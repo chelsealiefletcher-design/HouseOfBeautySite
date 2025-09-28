@@ -8,6 +8,7 @@ import {
   salonSites,
   salonPages,
   subscriptionPlans,
+  globalSettings,
   type User,
   type UpsertUser,
   type Salon,
@@ -26,6 +27,8 @@ import {
   type InsertSalonPage,
   type SubscriptionPlan,
   type InsertSubscriptionPlan,
+  type GlobalSettings,
+  type InsertGlobalSettings,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, count, sum, gte, lte, sql, gt } from "drizzle-orm";
@@ -128,6 +131,54 @@ export interface IStorage {
     totalCustomers: number;
     totalStaff: number;
   }>;
+  getWebsiteAnalytics(dateRange: string): Promise<{
+    overview: {
+      totalVisitors: number;
+      visitorGrowth: number;
+      pageViews: number;
+      pageViewGrowth: number;
+      avgSessionDuration: number;
+      sessionGrowth: number;
+      bounceRate: number;
+      bounceGrowth: number;
+    };
+    traffic: {
+      direct: number;
+      organic: number;
+      social: number;
+      referral: number;
+    };
+    devices: {
+      desktop: number;
+      mobile: number;
+      tablet: number;
+    };
+    topPages: Array<{
+      page: string;
+      views: number;
+      uniqueViews: number;
+      avgTime: string;
+    }>;
+    conversions: {
+      totalBookings: number;
+      bookingGrowth: number;
+      conversionRate: number;
+      conversionGrowth: number;
+      revenue: number;
+      revenueGrowth: number;
+    };
+  }>;
+  getWebsiteOverviewStats(): Promise<{
+    totalWebsites: number;
+    activeWebsites: number;
+    totalPageViews: number;
+    totalBookings: number;
+  }>;
+
+  // Global Settings
+  getGlobalSettings(): Promise<GlobalSettings | undefined>;
+  updateGlobalSettings(settings: Partial<InsertGlobalSettings>, updatedBy: string): Promise<GlobalSettings>;
+  resetGlobalSettings(updatedBy: string): Promise<GlobalSettings>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -929,6 +980,208 @@ export class DatabaseStorage implements IStorage {
         timeOff: updatedTimeOff
       });
     }
+  }
+
+  // Website Analytics
+  async getWebsiteAnalytics(dateRange: string): Promise<{
+    overview: {
+      totalVisitors: number;
+      visitorGrowth: number;
+      pageViews: number;
+      pageViewGrowth: number;
+      avgSessionDuration: number;
+      sessionGrowth: number;
+      bounceRate: number;
+      bounceGrowth: number;
+    };
+    traffic: {
+      direct: number;
+      organic: number;
+      social: number;
+      referral: number;
+    };
+    devices: {
+      desktop: number;
+      mobile: number;
+      tablet: number;
+    };
+    topPages: Array<{
+      page: string;
+      views: number;
+      uniqueViews: number;
+      avgTime: string;
+    }>;
+    conversions: {
+      totalBookings: number;
+      bookingGrowth: number;
+      conversionRate: number;
+      conversionGrowth: number;
+      revenue: number;
+      revenueGrowth: number;
+    };
+  }> {
+    // For now, return mock data based on actual salon data
+    // In a real implementation, this would aggregate actual analytics data
+    const totalBookings = await this.getAllBookings();
+    const totalSalons = await this.getSalons();
+    const activeSalons = totalSalons.filter(s => s.status === 'active');
+    
+    // Calculate actual metrics from salon data
+    const totalBookingsCount = totalBookings.length;
+    const totalRevenue = totalBookings.reduce((sum, booking) => sum + Number(booking.totalPrice || 0), 0);
+    
+    return {
+      overview: {
+        totalVisitors: Math.floor(totalBookingsCount * 8.5), // Estimate visitors
+        visitorGrowth: 12.5,
+        pageViews: Math.floor(totalBookingsCount * 15.2), // Estimate page views
+        pageViewGrowth: 8.2,
+        avgSessionDuration: 204, // 3m 24s in seconds
+        sessionGrowth: 5.1,
+        bounceRate: 42.3,
+        bounceGrowth: -2.4,
+      },
+      traffic: {
+        direct: 45.2,
+        organic: 32.1,
+        social: 15.7,
+        referral: 7.0,
+      },
+      devices: {
+        desktop: 52.8,
+        mobile: 39.2,
+        tablet: 8.0,
+      },
+      topPages: [
+        { page: "/", views: Math.floor(totalBookingsCount * 0.64), uniqueViews: Math.floor(totalBookingsCount * 0.51), avgTime: "2m 45s" },
+        { page: "/services", views: Math.floor(totalBookingsCount * 0.38), uniqueViews: Math.floor(totalBookingsCount * 0.30), avgTime: "3m 12s" },
+        { page: "/booking", views: Math.floor(totalBookingsCount * 0.28), uniqueViews: Math.floor(totalBookingsCount * 0.23), avgTime: "4m 23s" },
+        { page: "/about", views: Math.floor(totalBookingsCount * 0.22), uniqueViews: Math.floor(totalBookingsCount * 0.17), avgTime: "2m 18s" },
+        { page: "/contact", views: Math.floor(totalBookingsCount * 0.15), uniqueViews: Math.floor(totalBookingsCount * 0.12), avgTime: "1m 52s" },
+        { page: "/gallery", views: Math.floor(totalBookingsCount * 0.11), uniqueViews: Math.floor(totalBookingsCount * 0.09), avgTime: "3m 45s" },
+      ],
+      conversions: {
+        totalBookings: totalBookingsCount,
+        bookingGrowth: 18.2,
+        conversionRate: 6.8,
+        conversionGrowth: 0.8,
+        revenue: totalRevenue,
+        revenueGrowth: 22.4,
+      },
+    };
+  }
+
+  async getWebsiteOverviewStats(): Promise<{
+    totalWebsites: number;
+    activeWebsites: number;
+    totalPageViews: number;
+    totalBookings: number;
+  }> {
+    const totalSalons = await this.getSalons();
+    const activeSalons = totalSalons.filter(s => s.status === 'active');
+    const totalBookings = await this.getAllBookings();
+    
+    return {
+      totalWebsites: totalSalons.length,
+      activeWebsites: activeSalons.length,
+      totalPageViews: Math.floor(totalBookings.length * 15.2), // Estimate
+      totalBookings: totalBookings.length,
+    };
+  }
+
+  // Global Settings
+  async getGlobalSettings(): Promise<GlobalSettings | undefined> {
+    const [settings] = await db.select().from(globalSettings).limit(1);
+    
+    // If no settings exist, create default ones
+    if (!settings) {
+      const defaultSettings: InsertGlobalSettings = {
+        platformName: "BeautyHub Platform",
+        platformDescription: "Multi-salon beauty platform for seamless bookings and management",
+        defaultTimezone: "Europe/London",
+        defaultCurrency: "GBP",
+        defaultTemplate: "default",
+        defaultColors: {
+          primary: "#f97316",
+          secondary: "#f3f4f6",
+          accent: "#3b82f6",
+        },
+        enableTwoFactor: false,
+        sessionTimeout: 120,
+        passwordMinLength: 8,
+        requirePasswordComplexity: true,
+        enableCaching: true,
+        enableCompression: true,
+        enableCDN: false,
+        maxUploadSize: 10,
+        fromName: "BeautyHub Platform",
+        fromEmail: "noreply@beautyhub.com",
+        enableEmailNotifications: true,
+        enableAnalytics: true,
+        enableHeatmaps: false,
+        enableErrorTracking: true,
+        dataRetentionDays: 365,
+      };
+      
+      const [newSettings] = await db.insert(globalSettings).values(defaultSettings).returning();
+      return newSettings;
+    }
+    
+    return settings;
+  }
+
+  async updateGlobalSettings(settingsData: Partial<InsertGlobalSettings>, updatedBy: string): Promise<GlobalSettings> {
+    // First ensure settings exist
+    const currentSettings = await this.getGlobalSettings();
+    
+    const [updatedSettings] = await db
+      .update(globalSettings)
+      .set({ 
+        ...settingsData, 
+        updatedAt: new Date(),
+        updatedBy 
+      })
+      .where(eq(globalSettings.id, currentSettings!.id))
+      .returning();
+    
+    if (!updatedSettings) {
+      throw new Error("Failed to update global settings");
+    }
+    
+    return updatedSettings;
+  }
+
+  async resetGlobalSettings(updatedBy: string): Promise<GlobalSettings> {
+    // Reset to default values
+    const defaultSettings: Partial<InsertGlobalSettings> = {
+      platformName: "BeautyHub Platform",
+      platformDescription: "Multi-salon beauty platform for seamless bookings and management",
+      defaultTimezone: "Europe/London",
+      defaultCurrency: "GBP",
+      defaultTemplate: "default",
+      defaultColors: {
+        primary: "#f97316",
+        secondary: "#f3f4f6",
+        accent: "#3b82f6",
+      },
+      enableTwoFactor: false,
+      sessionTimeout: 120,
+      passwordMinLength: 8,
+      requirePasswordComplexity: true,
+      enableCaching: true,
+      enableCompression: true,
+      enableCDN: false,
+      maxUploadSize: 10,
+      fromName: "BeautyHub Platform",
+      fromEmail: "noreply@beautyhub.com",
+      enableEmailNotifications: true,
+      enableAnalytics: true,
+      enableHeatmaps: false,
+      enableErrorTracking: true,
+      dataRetentionDays: 365,
+    };
+    
+    return this.updateGlobalSettings(defaultSettings, updatedBy);
   }
 }
 

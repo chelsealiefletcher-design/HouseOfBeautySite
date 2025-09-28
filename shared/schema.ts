@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  json,
   jsonb,
   pgEnum,
   pgTable,
@@ -578,3 +579,46 @@ export type Holiday = z.infer<typeof holidaySchema>;
 // Staff Availability types
 export type StaffAvailability = z.infer<typeof staffAvailabilitySchema>;
 export type TimeOff = z.infer<typeof timeOffSchema>;
+
+// Global Settings Schema
+export const globalSettings = pgTable("global_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  platformName: varchar("platform_name").notNull().default("BeautyHub Platform"),
+  platformDescription: text("platform_description").default("Multi-salon beauty platform for seamless bookings and management"),
+  defaultTimezone: varchar("default_timezone").notNull().default("Europe/London"),
+  defaultCurrency: varchar("default_currency").notNull().default("GBP"),
+  defaultTemplate: varchar("default_template").notNull().default("default"),
+  defaultColors: json("default_colors").default({
+    primary: "#f97316",
+    secondary: "#f3f4f6",
+    accent: "#3b82f6",
+  }),
+  enableTwoFactor: boolean("enable_two_factor").default(false),
+  sessionTimeout: integer("session_timeout").default(120),
+  passwordMinLength: integer("password_min_length").default(8),
+  requirePasswordComplexity: boolean("require_password_complexity").default(true),
+  enableCaching: boolean("enable_caching").default(true),
+  enableCompression: boolean("enable_compression").default(true),
+  enableCDN: boolean("enable_cdn").default(false),
+  maxUploadSize: integer("max_upload_size").default(10),
+  fromName: varchar("from_name").default("BeautyHub Platform"),
+  fromEmail: varchar("from_email").default("noreply@beautyhub.com"),
+  enableEmailNotifications: boolean("enable_email_notifications").default(true),
+  enableAnalytics: boolean("enable_analytics").default(true),
+  enableHeatmaps: boolean("enable_heatmaps").default(false),
+  enableErrorTracking: boolean("enable_error_tracking").default(true),
+  dataRetentionDays: integer("data_retention_days").default(365),
+  updatedAt: timestamp("updated_at").default(sql`now()`),
+  updatedBy: varchar("updated_by"),
+});
+
+export type GlobalSettings = typeof globalSettings.$inferSelect;
+export type InsertGlobalSettings = typeof globalSettings.$inferInsert;
+
+export const insertGlobalSettingsSchema = createInsertSchema(globalSettings).omit({
+  id: true,
+  updatedAt: true,
+  updatedBy: true,
+});
+
+export type InsertGlobalSettingsForm = z.infer<typeof insertGlobalSettingsSchema>;

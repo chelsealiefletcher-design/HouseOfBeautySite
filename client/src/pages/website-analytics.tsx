@@ -112,18 +112,26 @@ export default function WebsiteAnalytics() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{analyticsData?.overview.totalVisitors?.toLocaleString() || '12,847'}</div>
-              <div className="flex items-center text-xs">
-                {(analyticsData?.overview.visitorGrowth || 12.5) >= 0 ? (
-                  <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
-                ) : (
-                  <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
-                )}
-                <span className={`${(analyticsData?.overview.visitorGrowth || 12.5) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {Math.abs(analyticsData?.overview.visitorGrowth || 12.5)}%
-                </span>
-                <span className="text-muted-foreground ml-1">vs last period</span>
-              </div>
+              {isLoading ? (
+                <div className="text-2xl font-bold animate-pulse bg-muted h-8 w-20 rounded"></div>
+              ) : (
+                <div className="text-2xl font-bold">{analyticsData?.overview.totalVisitors?.toLocaleString() || '0'}</div>
+              )}
+              {isLoading ? (
+                <div className="animate-pulse bg-muted h-4 w-24 rounded mt-1"></div>
+              ) : (
+                <div className="flex items-center text-xs">
+                  {(analyticsData?.overview.visitorGrowth || 0) >= 0 ? (
+                    <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                  ) : (
+                    <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                  )}
+                  <span className={`${(analyticsData?.overview.visitorGrowth || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {Math.abs(analyticsData?.overview.visitorGrowth || 0).toFixed(1)}%
+                  </span>
+                  <span className="text-muted-foreground ml-1">vs last period</span>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -133,18 +141,26 @@ export default function WebsiteAnalytics() {
               <Eye className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{analyticsData?.overview.pageViews?.toLocaleString() || '28,943'}</div>
-              <div className="flex items-center text-xs">
-                {(analyticsData?.overview.pageViewGrowth || 8.2) >= 0 ? (
-                  <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
-                ) : (
-                  <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
-                )}
-                <span className={`${(analyticsData?.overview.pageViewGrowth || 8.2) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {Math.abs(analyticsData?.overview.pageViewGrowth || 8.2)}%
-                </span>
-                <span className="text-muted-foreground ml-1">vs last period</span>
-              </div>
+              {isLoading ? (
+                <div className="text-2xl font-bold animate-pulse bg-muted h-8 w-20 rounded"></div>
+              ) : (
+                <div className="text-2xl font-bold">{analyticsData?.overview.pageViews?.toLocaleString() || '0'}</div>
+              )}
+              {isLoading ? (
+                <div className="animate-pulse bg-muted h-4 w-24 rounded mt-1"></div>
+              ) : (
+                <div className="flex items-center text-xs">
+                  {(analyticsData?.overview.pageViewGrowth || 0) >= 0 ? (
+                    <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                  ) : (
+                    <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                  )}
+                  <span className={`${(analyticsData?.overview.pageViewGrowth || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {Math.abs(analyticsData?.overview.pageViewGrowth || 0).toFixed(1)}%
+                  </span>
+                  <span className="text-muted-foreground ml-1">vs last period</span>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -154,12 +170,31 @@ export default function WebsiteAnalytics() {
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">3m 24s</div>
-              <div className="flex items-center text-xs">
-                <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
-                <span className="text-green-600">5.1%</span>
-                <span className="text-muted-foreground ml-1">vs last period</span>
-              </div>
+              {isLoading ? (
+                <div className="text-2xl font-bold animate-pulse bg-muted h-8 w-20 rounded"></div>
+              ) : (
+                <div className="text-2xl font-bold">
+                  {analyticsData?.overview.avgSessionDuration ? 
+                    `${Math.floor(analyticsData.overview.avgSessionDuration / 60)}m ${analyticsData.overview.avgSessionDuration % 60}s` : 
+                    '0m 0s'
+                  }
+                </div>
+              )}
+              {isLoading ? (
+                <div className="animate-pulse bg-muted h-4 w-24 rounded mt-1"></div>
+              ) : (
+                <div className="flex items-center text-xs">
+                  {(analyticsData?.overview.sessionGrowth || 0) >= 0 ? (
+                    <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                  ) : (
+                    <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                  )}
+                  <span className={`${(analyticsData?.overview.sessionGrowth || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {Math.abs(analyticsData?.overview.sessionGrowth || 0).toFixed(1)}%
+                  </span>
+                  <span className="text-muted-foreground ml-1">vs last period</span>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -169,12 +204,29 @@ export default function WebsiteAnalytics() {
               <MousePointer className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">42.3%</div>
-              <div className="flex items-center text-xs">
-                <ArrowDownRight className="h-3 w-3 text-green-600 mr-1" />
-                <span className="text-green-600">2.4%</span>
-                <span className="text-muted-foreground ml-1">improvement</span>
-              </div>
+              {isLoading ? (
+                <div className="text-2xl font-bold animate-pulse bg-muted h-8 w-20 rounded"></div>
+              ) : (
+                <div className="text-2xl font-bold">{analyticsData?.overview.bounceRate?.toFixed(1) || '0.0'}%</div>
+              )}
+              {isLoading ? (
+                <div className="animate-pulse bg-muted h-4 w-24 rounded mt-1"></div>
+              ) : (
+                <div className="flex items-center text-xs">
+                  {/* Bounce rate improvement is shown as positive when rate decreases */}
+                  {(analyticsData?.overview.bounceGrowth || 0) <= 0 ? (
+                    <ArrowDownRight className="h-3 w-3 text-green-600 mr-1" />
+                  ) : (
+                    <ArrowUpRight className="h-3 w-3 text-red-600 mr-1" />
+                  )}
+                  <span className={`${(analyticsData?.overview.bounceGrowth || 0) <= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {Math.abs(analyticsData?.overview.bounceGrowth || 0).toFixed(1)}%
+                  </span>
+                  <span className="text-muted-foreground ml-1">
+                    {(analyticsData?.overview.bounceGrowth || 0) <= 0 ? 'improvement' : 'vs last period'}
+                  </span>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -389,12 +441,26 @@ export default function WebsiteAnalytics() {
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">847</div>
-                  <div className="flex items-center text-xs">
-                    <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
-                    <span className="text-green-600">18.2%</span>
-                    <span className="text-muted-foreground ml-1">vs last period</span>
-                  </div>
+                  {isLoading ? (
+                    <div className="text-2xl font-bold animate-pulse bg-muted h-8 w-20 rounded"></div>
+                  ) : (
+                    <div className="text-2xl font-bold">{analyticsData?.conversions.totalBookings?.toLocaleString() || '0'}</div>
+                  )}
+                  {isLoading ? (
+                    <div className="animate-pulse bg-muted h-4 w-24 rounded mt-1"></div>
+                  ) : (
+                    <div className="flex items-center text-xs">
+                      {(analyticsData?.conversions.bookingGrowth || 0) >= 0 ? (
+                        <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                      ) : (
+                        <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                      )}
+                      <span className={`${(analyticsData?.conversions.bookingGrowth || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        {Math.abs(analyticsData?.conversions.bookingGrowth || 0).toFixed(1)}%
+                      </span>
+                      <span className="text-muted-foreground ml-1">vs last period</span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -404,12 +470,26 @@ export default function WebsiteAnalytics() {
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">6.8%</div>
-                  <div className="flex items-center text-xs">
-                    <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
-                    <span className="text-green-600">0.8%</span>
-                    <span className="text-muted-foreground ml-1">improvement</span>
-                  </div>
+                  {isLoading ? (
+                    <div className="text-2xl font-bold animate-pulse bg-muted h-8 w-20 rounded"></div>
+                  ) : (
+                    <div className="text-2xl font-bold">{analyticsData?.conversions.conversionRate?.toFixed(1) || '0.0'}%</div>
+                  )}
+                  {isLoading ? (
+                    <div className="animate-pulse bg-muted h-4 w-24 rounded mt-1"></div>
+                  ) : (
+                    <div className="flex items-center text-xs">
+                      {(analyticsData?.conversions.conversionGrowth || 0) >= 0 ? (
+                        <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                      ) : (
+                        <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                      )}
+                      <span className={`${(analyticsData?.conversions.conversionGrowth || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        {Math.abs(analyticsData?.conversions.conversionGrowth || 0).toFixed(1)}%
+                      </span>
+                      <span className="text-muted-foreground ml-1">vs last period</span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -419,12 +499,26 @@ export default function WebsiteAnalytics() {
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">£28,430</div>
-                  <div className="flex items-center text-xs">
-                    <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
-                    <span className="text-green-600">22.4%</span>
-                    <span className="text-muted-foreground ml-1">vs last period</span>
-                  </div>
+                  {isLoading ? (
+                    <div className="text-2xl font-bold animate-pulse bg-muted h-8 w-24 rounded"></div>
+                  ) : (
+                    <div className="text-2xl font-bold">£{analyticsData?.conversions.revenue?.toLocaleString() || '0'}</div>
+                  )}
+                  {isLoading ? (
+                    <div className="animate-pulse bg-muted h-4 w-24 rounded mt-1"></div>
+                  ) : (
+                    <div className="flex items-center text-xs">
+                      {(analyticsData?.conversions.revenueGrowth || 0) >= 0 ? (
+                        <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                      ) : (
+                        <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                      )}
+                      <span className={`${(analyticsData?.conversions.revenueGrowth || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        {Math.abs(analyticsData?.conversions.revenueGrowth || 0).toFixed(1)}%
+                      </span>
+                      <span className="text-muted-foreground ml-1">vs last period</span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

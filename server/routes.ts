@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema, insertSubscriptionPlanSchema, salonSchedulingSettingsSchema, defaultSalonSchedulingSettings } from "@shared/schema";
+import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema, insertSubscriptionPlanSchema, salonSchedulingSettingsSchema, defaultSalonSchedulingSettings, insertGlobalSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 import { stripeService } from "./services/stripe-service";
 import { sendGridService } from "./services/sendgrid-service";
@@ -120,6 +120,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating salon status:", error);
       res.status(500).json({ message: "Failed to update salon status" });
+    }
+  });
+
+  // Admin website analytics routes
+  app.get('/api/admin/website/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const dateRange = req.query.dateRange || '30d';
+      const analytics = await storage.getWebsiteAnalytics(dateRange);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching website analytics:", error);
+      res.status(500).json({ message: "Failed to fetch website analytics" });
+    }
+  });
+
+  app.get('/api/admin/website/overview-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stats = await storage.getWebsiteOverviewStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching website overview stats:", error);
+      res.status(500).json({ message: "Failed to fetch website overview stats" });
+    }
+  });
+
+  // Global settings routes
+  app.get('/api/admin/global-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const settings = await storage.getGlobalSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching global settings:", error);
+      res.status(500).json({ message: "Failed to fetch global settings" });
+    }
+  });
+
+  app.put('/api/admin/global-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const validatedData = insertGlobalSettingsSchema.parse(req.body);
+      const updatedSettings = await storage.updateGlobalSettings(validatedData, user.id);
+      res.json(updatedSettings);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error updating global settings:", error);
+      res.status(500).json({ message: "Failed to update global settings" });
+    }
+  });
+
+  app.post('/api/admin/global-settings/reset', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const resetSettings = await storage.resetGlobalSettings(user.id);
+      res.json(resetSettings);
+    } catch (error) {
+      console.error("Error resetting global settings:", error);
+      res.status(500).json({ message: "Failed to reset global settings" });
     }
   });
 

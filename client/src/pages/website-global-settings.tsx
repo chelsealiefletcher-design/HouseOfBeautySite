@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -116,11 +116,11 @@ export default function WebsiteGlobalSettings() {
   });
 
   // Update form when data loads
-  useState(() => {
+  useEffect(() => {
     if (settings) {
       form.reset(settings);
     }
-  });
+  }, [settings, form]);
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (data: GlobalSettingsForm) => {
