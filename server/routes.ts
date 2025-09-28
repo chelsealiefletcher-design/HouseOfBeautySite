@@ -879,6 +879,218 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Staff Availability Management Endpoints
+  
+  // Get staff member's availability settings
+  app.get('/api/salons/:salonId/staff/:staffId/availability', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check permissions: salon admin, super admin, or the staff member themselves
+      const isAuthorized = user.role === 'super_admin' || 
+                          user.salonId === req.params.salonId ||
+                          (user.role === 'staff_member' && req.params.staffId === user.id);
+      
+      if (!isAuthorized) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate that staff member belongs to this salon
+      const isValid = await storage.validateStaffBelongsToSalon(req.params.staffId, req.params.salonId);
+      if (!isValid) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      const staffMember = await storage.getStaffMemberById(req.params.staffId);
+      if (!staffMember) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      // Return working hours with default structure if not set
+      const availability = staffMember.workingHours || {
+        usesSalonHours: true,
+        workingHours: {},
+        breaks: {},
+        timeOff: []
+      };
+
+      res.json(availability);
+    } catch (error) {
+      console.error("Error fetching staff availability:", error);
+      res.status(500).json({ message: "Failed to fetch staff availability" });
+    }
+  });
+
+  // Update staff member's availability settings
+  app.put('/api/salons/:salonId/staff/:staffId/availability', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check permissions: salon admin, super admin, or the staff member themselves
+      const isAuthorized = user.role === 'super_admin' || 
+                          user.salonId === req.params.salonId ||
+                          (user.role === 'staff_member' && req.params.staffId === user.id);
+      
+      if (!isAuthorized) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate that staff member belongs to this salon
+      const isValid = await storage.validateStaffBelongsToSalon(req.params.staffId, req.params.salonId);
+      if (!isValid) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      // Validate request body using staff availability schema
+      const { staffAvailabilitySchema } = await import('../shared/schema.js');
+      const validationResult = staffAvailabilitySchema.safeParse(req.body);
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid availability data", 
+          errors: validationResult.error.errors 
+        });
+      }
+
+      const availabilityData = validationResult.data;
+
+      // Update staff member's working hours with the new availability data
+      const updatedStaffMember = await storage.updateStaffMember(req.params.staffId, {
+        workingHours: availabilityData,
+      });
+
+      res.json(availabilityData);
+    } catch (error) {
+      console.error("Error updating staff availability:", error);
+      res.status(500).json({ message: "Failed to update staff availability" });
+    }
+  });
+
+  // Add time-off request for staff member
+  app.post('/api/salons/:salonId/staff/:staffId/time-off', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check permissions: salon admin, super admin, or the staff member themselves
+      const isAuthorized = user.role === 'super_admin' || 
+                          user.salonId === req.params.salonId ||
+                          (user.role === 'staff_member' && req.params.staffId === user.id);
+      
+      if (!isAuthorized) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate that staff member belongs to this salon
+      const isValid = await storage.validateStaffBelongsToSalon(req.params.staffId, req.params.salonId);
+      if (!isValid) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      // Validate time-off request
+      const { timeOffSchema } = await import('../shared/schema.js');
+      const validationResult = timeOffSchema.safeParse(req.body);
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid time-off data", 
+          errors: validationResult.error.errors 
+        });
+      }
+
+      const timeOffData = validationResult.data;
+
+      // Get current availability
+      const staffMember = await storage.getStaffMemberById(req.params.staffId);
+      const currentAvailability = staffMember?.workingHours || {
+        usesSalonHours: true,
+        workingHours: {},
+        breaks: {},
+        timeOff: []
+      };
+
+      // Add new time-off to existing array
+      const updatedTimeOff = [...((currentAvailability as any).timeOff || []), timeOffData];
+      
+      const updatedAvailability = {
+        ...currentAvailability,
+        timeOff: updatedTimeOff
+      };
+
+      // Update staff member
+      await storage.updateStaffMember(req.params.staffId, {
+        workingHours: updatedAvailability,
+      });
+
+      res.status(201).json(timeOffData);
+    } catch (error) {
+      console.error("Error adding time-off:", error);
+      res.status(500).json({ message: "Failed to add time-off" });
+    }
+  });
+
+  // Remove time-off for staff member
+  app.delete('/api/salons/:salonId/staff/:staffId/time-off/:date', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      if (!user) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check permissions: salon admin, super admin, or the staff member themselves
+      const isAuthorized = user.role === 'super_admin' || 
+                          user.salonId === req.params.salonId ||
+                          (user.role === 'staff_member' && req.params.staffId === user.id);
+      
+      if (!isAuthorized) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate that staff member belongs to this salon
+      const isValid = await storage.validateStaffBelongsToSalon(req.params.staffId, req.params.salonId);
+      if (!isValid) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      // Get current availability
+      const staffMember = await storage.getStaffMemberById(req.params.staffId);
+      const currentAvailability = staffMember?.workingHours || {
+        usesSalonHours: true,
+        workingHours: {},
+        breaks: {},
+        timeOff: []
+      };
+
+      // Remove time-off entry by date
+      const updatedTimeOff = ((currentAvailability as any).timeOff || []).filter(
+        (timeOff: any) => timeOff.date !== req.params.date
+      );
+      
+      const updatedAvailability = {
+        ...currentAvailability,
+        timeOff: updatedTimeOff
+      };
+
+      // Update staff member
+      await storage.updateStaffMember(req.params.staffId, {
+        workingHours: updatedAvailability,
+      });
+
+      res.json({ message: "Time-off removed successfully" });
+    } catch (error) {
+      console.error("Error removing time-off:", error);
+      res.status(500).json({ message: "Failed to remove time-off" });
+    }
+  });
+
   // Payment routes using mock Stripe
   app.post('/api/payments/create-intent', async (req, res) => {
     try {

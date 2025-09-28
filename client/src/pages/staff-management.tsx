@@ -16,7 +16,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { StaffMember as BaseStaffMember } from "@shared/schema";
+import type { StaffMember as BaseStaffMember, StaffAvailability, TimeOff, timeOffSchema, staffAvailabilitySchema } from "@shared/schema";
 import {
   Users,
   Plus,
@@ -147,7 +147,7 @@ export default function StaffManagement() {
     `${member.user.firstName} ${member.user.lastName}`
       .toLowerCase()
       .includes(searchTerm.toLowerCase()) ||
-    member.specialties.some(specialty =>
+    (member.specialties || []).some(specialty =>
       specialty.toLowerCase().includes(searchTerm.toLowerCase())
     )
   ) || [];
@@ -289,16 +289,16 @@ export default function StaffManagement() {
                       <Star className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm font-medium">Specialties</span>
                     </div>
-                    {member.specialties.length > 0 ? (
+                    {(member.specialties || []).length > 0 ? (
                       <div className="flex flex-wrap gap-1">
-                        {member.specialties.slice(0, 3).map((specialty, index) => (
+                        {(member.specialties || []).slice(0, 3).map((specialty, index) => (
                           <Badge key={index} variant="secondary" className="text-xs">
                             {specialty}
                           </Badge>
                         ))}
-                        {member.specialties.length > 3 && (
+                        {(member.specialties || []).length > 3 && (
                           <Badge variant="outline" className="text-xs">
-                            +{member.specialties.length - 3} more
+                            +{(member.specialties || []).length - 3} more
                           </Badge>
                         )}
                       </div>
@@ -314,7 +314,7 @@ export default function StaffManagement() {
                       <span className="text-sm font-medium">Schedule</span>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      {formatWorkingHours(member.workingHours)}
+                      {formatWorkingHours(member.workingHours as Record<string, any> || {})}
                     </p>
                   </div>
 
@@ -481,8 +481,8 @@ function StaffDetailsModal({
   const editForm = useForm({
     resolver: zodResolver(editStaffSchema),
     defaultValues: {
-      specialties: staff.specialties.join(", "),
-      isActive: staff.isActive,
+      specialties: (staff.specialties || []).join(", "),
+      isActive: staff.isActive ?? true,
     },
   });
 
@@ -596,8 +596,8 @@ function StaffDetailsModal({
             <div>
               <label className="text-sm font-medium">Specialties</label>
               <div className="mt-2 flex flex-wrap gap-2">
-                {staff.specialties.length > 0 ? (
-                  staff.specialties.map((specialty, index) => (
+                {(staff.specialties || []).length > 0 ? (
+                  (staff.specialties || []).map((specialty, index) => (
                     <Badge key={index} variant="secondary">
                       {specialty}
                     </Badge>
@@ -708,21 +708,487 @@ function StaffDetailsModal({
         )}
 
         {activeTab === "schedule" && (
-          <div className="space-y-4">
-            <div className="text-center py-8">
-              <Calendar className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-lg font-semibold mb-2">Schedule Management</h3>
-              <p className="text-muted-foreground mb-4">
-                Working hours management will be available in the next update.
-              </p>
-              <Button variant="outline" size="sm">
-                <Settings className="h-4 w-4 mr-2" />
-                Configure Schedule
-              </Button>
-            </div>
-          </div>
+          <StaffAvailabilityManager
+            staffId={staff.id}
+            salonId={salonId}
+            staffName={`${staff.user.firstName} ${staff.user.lastName}`}
+          />
         )}
       </div>
     </>
+  );
+}
+
+// Staff Availability Manager Component
+function StaffAvailabilityManager({ 
+  staffId, 
+  salonId, 
+  staffName 
+}: { 
+  staffId: string; 
+  salonId: string;
+  staffName: string;
+}) {
+  const { toast } = useToast();
+  const [activeSubTab, setActiveSubTab] = useState<"hours" | "breaks" | "timeoff">("hours");
+  const [showTimeOffDialog, setShowTimeOffDialog] = useState(false);
+
+  // Fetch staff availability
+  const { data: availability, isLoading: isLoadingAvailability } = useQuery<StaffAvailability>({
+    queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`],
+  });
+
+  // Fetch salon scheduling for comparison
+  const { data: salonScheduling } = useQuery({
+    queryKey: [`/api/salons/${salonId}/scheduling`],
+  });
+
+  // Update availability mutation
+  const updateAvailabilityMutation = useMutation({
+    mutationFn: async (data: StaffAvailability) => {
+      const response = await apiRequest(`/api/salons/${salonId}/staff/${staffId}/availability`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Availability Updated! ⏰",
+        description: "Staff member's working schedule has been updated.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update availability",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Add time-off mutation
+  const addTimeOffMutation = useMutation({
+    mutationFn: async (data: TimeOff) => {
+      const response = await apiRequest(`/api/salons/${salonId}/staff/${staffId}/time-off`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Time Off Added! 📅",
+        description: "Time off request has been added to the schedule.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
+      setShowTimeOffDialog(false);
+      timeOffForm.reset();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add time off",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Remove time-off mutation
+  const removeTimeOffMutation = useMutation({
+    mutationFn: async (date: string) => {
+      const response = await apiRequest(`/api/salons/${salonId}/staff/${staffId}/time-off/${date}`, {
+        method: "DELETE",
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Time Off Removed",
+        description: "Time off entry has been removed from the schedule.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to remove time off",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Time off form
+  const timeOffForm = useForm({
+    resolver: zodResolver(timeOffSchema),
+    defaultValues: {
+      date: "",
+      reason: "",
+      allDay: true,
+      startTime: "",
+      endTime: "",
+    },
+  });
+
+  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  if (isLoadingAvailability) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  const currentAvailability = availability || {
+    usesSalonHours: true,
+    workingHours: {},
+    breaks: {},
+    timeOff: []
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h3 className="text-lg font-semibold mb-2">Schedule Management</h3>
+        <p className="text-muted-foreground">
+          Manage {staffName}'s working hours, breaks, and time off
+        </p>
+      </div>
+
+      {/* Salon Hours Toggle */}
+      <div className="flex items-center justify-between p-4 border rounded-lg">
+        <div>
+          <h4 className="font-medium">Use Salon Default Hours</h4>
+          <p className="text-sm text-muted-foreground">
+            Follow the salon's standard business hours instead of custom schedule
+          </p>
+        </div>
+        <Switch
+          checked={currentAvailability.usesSalonHours}
+          onCheckedChange={(checked) => {
+            updateAvailabilityMutation.mutate({
+              ...currentAvailability,
+              usesSalonHours: checked,
+            });
+          }}
+          data-testid="toggle-salon-hours"
+        />
+      </div>
+
+      {/* Sub-navigation */}
+      <div className="flex space-x-1 bg-muted p-1 rounded-lg">
+        <button
+          onClick={() => setActiveSubTab("hours")}
+          className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+            activeSubTab === "hours"
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-working-hours"
+        >
+          Working Hours
+        </button>
+        <button
+          onClick={() => setActiveSubTab("breaks")}
+          className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+            activeSubTab === "breaks"
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-breaks"
+        >
+          Breaks
+        </button>
+        <button
+          onClick={() => setActiveSubTab("timeoff")}
+          className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+            activeSubTab === "timeoff"
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-time-off"
+        >
+          Time Off
+        </button>
+      </div>
+
+      {/* Working Hours Tab */}
+      {activeSubTab === "hours" && (
+        <div className="space-y-4">
+          {currentAvailability.usesSalonHours ? (
+            <div className="text-center py-8 bg-muted/30 rounded-lg">
+              <Clock className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+              <p className="text-muted-foreground">
+                This staff member follows the salon's default business hours.
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Toggle off "Use Salon Default Hours" to set custom working hours.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <h4 className="font-medium">Custom Working Hours</h4>
+              <div className="grid gap-4">
+                {dayNames.map((dayName, index) => {
+                  const dayKey = index.toString();
+                  const daySlots = currentAvailability.workingHours?.[dayKey] || [];
+                  
+                  return (
+                    <div key={dayKey} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center space-x-3">
+                        <Switch
+                          checked={daySlots.length > 0}
+                          onCheckedChange={(checked) => {
+                            const newWorkingHours = { ...currentAvailability.workingHours };
+                            if (checked) {
+                              newWorkingHours[dayKey] = [{ open: "09:00", close: "17:00" }];
+                            } else {
+                              newWorkingHours[dayKey] = [];
+                            }
+                            updateAvailabilityMutation.mutate({
+                              ...currentAvailability,
+                              workingHours: newWorkingHours,
+                            });
+                          }}
+                          data-testid={`toggle-day-${dayKey}`}
+                        />
+                        <span className="font-medium w-20">{dayName}</span>
+                      </div>
+                      
+                      {daySlots.length > 0 && (
+                        <div className="flex items-center space-x-2">
+                          <Input
+                            type="time"
+                            value={daySlots[0]?.open || "09:00"}
+                            onChange={(e) => {
+                              const newWorkingHours = { ...currentAvailability.workingHours };
+                              newWorkingHours[dayKey] = [{ 
+                                open: e.target.value, 
+                                close: daySlots[0]?.close || "17:00" 
+                              }];
+                              updateAvailabilityMutation.mutate({
+                                ...currentAvailability,
+                                workingHours: newWorkingHours,
+                              });
+                            }}
+                            className="w-24"
+                            data-testid={`input-open-${dayKey}`}
+                          />
+                          <span className="text-muted-foreground">to</span>
+                          <Input
+                            type="time"
+                            value={daySlots[0]?.close || "17:00"}
+                            onChange={(e) => {
+                              const newWorkingHours = { ...currentAvailability.workingHours };
+                              newWorkingHours[dayKey] = [{ 
+                                open: daySlots[0]?.open || "09:00", 
+                                close: e.target.value 
+                              }];
+                              updateAvailabilityMutation.mutate({
+                                ...currentAvailability,
+                                workingHours: newWorkingHours,
+                              });
+                            }}
+                            className="w-24"
+                            data-testid={`input-close-${dayKey}`}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Breaks Tab */}
+      {activeSubTab === "breaks" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h4 className="font-medium">Regular Breaks</h4>
+          </div>
+          
+          <div className="text-center py-8 bg-muted/30 rounded-lg">
+            <Clock className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+            <p className="text-muted-foreground mb-4">
+              Break management will be enhanced in the next update.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              For now, breaks can be managed through time-off entries.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Time Off Tab */}
+      {activeSubTab === "timeoff" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h4 className="font-medium">Time Off & Absences</h4>
+            <Button
+              onClick={() => setShowTimeOffDialog(true)}
+              size="sm"
+              data-testid="button-add-time-off"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Time Off
+            </Button>
+          </div>
+
+          {(currentAvailability.timeOff || []).length === 0 ? (
+            <div className="text-center py-8 bg-muted/30 rounded-lg">
+              <Calendar className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+              <p className="text-muted-foreground">No time off scheduled</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(currentAvailability.timeOff || []).map((timeOff, index) => (
+                <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <p className="font-medium">{timeOff.date}</p>
+                    {timeOff.reason && <p className="text-sm text-muted-foreground">{timeOff.reason}</p>}
+                    {!timeOff.allDay && (
+                      <p className="text-sm text-muted-foreground">
+                        {timeOff.startTime} - {timeOff.endTime}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeTimeOffMutation.mutate(timeOff.date)}
+                    data-testid={`button-remove-time-off-${timeOff.date}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Add Time Off Dialog */}
+      <Dialog open={showTimeOffDialog} onOpenChange={setShowTimeOffDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Time Off</DialogTitle>
+          </DialogHeader>
+          
+          <Form {...timeOffForm}>
+            <form onSubmit={timeOffForm.handleSubmit((data) => addTimeOffMutation.mutate(data))} className="space-y-4">
+              <FormField
+                control={timeOffForm.control}
+                name="date"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date</FormLabel>
+                    <FormControl>
+                      <Input {...field} type="date" data-testid="input-time-off-date" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={timeOffForm.control}
+                name="reason"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reason (optional)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="e.g. Vacation, Sick leave" data-testid="input-time-off-reason" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={timeOffForm.control}
+                name="allDay"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                    <div className="space-y-0.5">
+                      <FormLabel>All Day</FormLabel>
+                      <FormDescription>
+                        Toggle off to set specific hours
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="toggle-all-day"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {!timeOffForm.watch("allDay") && (
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={timeOffForm.control}
+                    name="startTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Time</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="time" data-testid="input-start-time" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={timeOffForm.control}
+                    name="endTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Time</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="time" data-testid="input-end-time" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setShowTimeOffDialog(false)}
+                  data-testid="button-cancel-time-off"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="flex-1"
+                  disabled={addTimeOffMutation.isPending}
+                  data-testid="button-save-time-off"
+                >
+                  {addTimeOffMutation.isPending ? "Adding..." : "Add Time Off"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

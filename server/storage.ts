@@ -78,6 +78,12 @@ export interface IStorage {
   validateStaffBelongsToSalon(staffMemberId: string, salonId: string): Promise<boolean>;
   updateStaffMember(id: string, updates: Partial<InsertStaffMember>): Promise<StaffMember>;
   
+  // Staff availability operations
+  getStaffAvailability(staffId: string): Promise<any | undefined>;
+  updateStaffAvailability(staffId: string, availability: any): Promise<any>;
+  addStaffTimeOff(staffId: string, timeOff: any): Promise<void>;
+  removeStaffTimeOff(staffId: string, date: string): Promise<void>;
+  
   // Salon Site operations
   createSalonSite(salonId: string, salonSite: InsertSalonSite): Promise<SalonSite>;
   getSalonSiteBySalonId(salonId: string): Promise<SalonSite | undefined>;
@@ -868,6 +874,61 @@ export class DatabaseStorage implements IStorage {
     }
     
     return plan;
+  }
+
+  // Staff availability operations
+  async getStaffAvailability(staffId: string): Promise<any | undefined> {
+    const staff = await this.getStaffMemberById(staffId);
+    if (!staff) return undefined;
+
+    // Extract availability data from the staff member's workingHours field
+    const availability = {
+      usesSalonHours: true,
+      workingHours: staff.workingHours || {},
+      breaks: {},
+      timeOff: []
+    };
+
+    return availability;
+  }
+
+  async updateStaffAvailability(staffId: string, availability: any): Promise<any> {
+    // Update the staff member's workingHours field with the new availability data
+    const updatedStaff = await this.updateStaffMember(staffId, {
+      workingHours: availability.workingHours || {}
+    });
+
+    return {
+      usesSalonHours: availability.usesSalonHours ?? true,
+      workingHours: updatedStaff.workingHours,
+      breaks: availability.breaks || {},
+      timeOff: availability.timeOff || []
+    };
+  }
+
+  async addStaffTimeOff(staffId: string, timeOff: any): Promise<void> {
+    // For now, we'll store time-off in the workingHours field as a simple implementation
+    // In a production system, you'd want a separate timeOff table
+    const currentAvailability = await this.getStaffAvailability(staffId);
+    if (currentAvailability) {
+      const updatedTimeOff = [...(currentAvailability.timeOff || []), timeOff];
+      await this.updateStaffAvailability(staffId, {
+        ...currentAvailability,
+        timeOff: updatedTimeOff
+      });
+    }
+  }
+
+  async removeStaffTimeOff(staffId: string, date: string): Promise<void> {
+    // Remove time-off entry for the specified date
+    const currentAvailability = await this.getStaffAvailability(staffId);
+    if (currentAvailability) {
+      const updatedTimeOff = (currentAvailability.timeOff || []).filter((entry: any) => entry.date !== date);
+      await this.updateStaffAvailability(staffId, {
+        ...currentAvailability,
+        timeOff: updatedTimeOff
+      });
+    }
   }
 }
 

@@ -535,8 +535,46 @@ export type NavigationData = z.infer<typeof navigationSchema>;
 export type FooterData = z.infer<typeof footerSchema>;
 export type UpdateSalonSite = z.infer<typeof updateSalonSiteSchema>;
 
+// Staff availability schemas
+export const timeOffSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format"),
+  reason: z.string().max(255, "Reason must be 255 characters or less").optional(),
+  allDay: z.boolean().default(true),
+  startTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format").optional(),
+  endTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format").optional(),
+}).refine(data => {
+  if (!data.allDay && (!data.startTime || !data.endTime)) {
+    return false;
+  }
+  if (!data.allDay && data.startTime && data.endTime) {
+    return data.startTime < data.endTime;
+  }
+  return true;
+}, "For partial day time-off, both start and end times are required and start must be before end");
+
+export const staffAvailabilitySchema = z.object({
+  // Override salon business hours for this staff member
+  workingHours: z.record(
+    z.string().regex(/^[0-6]$/, "Day must be 0-6 (Sunday-Saturday)"),
+    z.array(timeSlotSchema)
+  ).optional(),
+  // Regular breaks for this staff member
+  breaks: z.record(
+    z.string().regex(/^[0-6]$/, "Day must be 0-6 (Sunday-Saturday)"),
+    z.array(breakSlotSchema)
+  ).optional(),
+  // Time off requests/approved absences
+  timeOff: z.array(timeOffSchema).optional(),
+  // Whether this staff member uses salon default hours (true) or custom hours (false)
+  usesSalonHours: z.boolean().default(true),
+});
+
 // Salon Scheduling types
 export type SalonSchedulingSettings = z.infer<typeof salonSchedulingSettingsSchema>;
 export type TimeSlot = z.infer<typeof timeSlotSchema>;
 export type BreakSlot = z.infer<typeof breakSlotSchema>;
 export type Holiday = z.infer<typeof holidaySchema>;
+
+// Staff Availability types
+export type StaffAvailability = z.infer<typeof staffAvailabilitySchema>;
+export type TimeOff = z.infer<typeof timeOffSchema>;
