@@ -908,14 +908,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Validate request body using staff availability schema
-      const { staffAvailabilitySchema } = await import('../shared/schema.js');
-      const validationResult = staffAvailabilitySchema.safeParse(req.body);
-      
-      if (!validationResult.success) {
-        return res.status(400).json({ 
-          message: "Invalid availability data", 
-          errors: validationResult.error.errors 
+      console.log('🔍 Starting schema validation...');
+      try {
+        const { staffAvailabilitySchema } = await import('../shared/schema.js');
+        console.log('✅ Schema imported successfully');
+        
+        const validationResult = staffAvailabilitySchema.safeParse(req.body);
+        console.log('🧪 Validation result:', {
+          success: validationResult.success,
+          data: validationResult.success ? validationResult.data : 'N/A',
+          errors: validationResult.success ? 'N/A' : validationResult.error.errors
         });
+        
+        if (!validationResult.success) {
+          console.log('❌ Validation failed, sending 400 response');
+          return res.status(400).json({ 
+            message: "Invalid availability data", 
+            errors: validationResult.error.errors 
+          });
+        }
+      } catch (importError) {
+        console.error('💥 Schema import failed:', importError);
+        return res.status(500).json({ message: "Schema import error" });
       }
 
       const availabilityData = validationResult.data;
