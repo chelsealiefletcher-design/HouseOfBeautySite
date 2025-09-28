@@ -215,6 +215,32 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   index("subscription_plans_tier_idx").on(table.tier),
 ]);
 
+// Salon Customer Authentication table - separate customer accounts for each salon website
+export const salonCustomerAuth = pgTable("salon_customer_auth", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }),
+  email: varchar("email", { length: 255 }).notNull(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  firstName: varchar("first_name", { length: 100 }).notNull(),
+  lastName: varchar("last_name", { length: 100 }).notNull(),
+  phone: varchar("phone", { length: 20 }),
+  isVerified: boolean("is_verified").default(false),
+  verificationToken: varchar("verification_token", { length: 255 }),
+  resetPasswordToken: varchar("reset_password_token", { length: 255 }),
+  resetPasswordExpires: timestamp("reset_password_expires"),
+  lastLoginAt: timestamp("last_login_at"),
+  preferences: jsonb("preferences"), // Customer preferences like notifications, booking reminders
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  // Unique constraint to ensure one account per email per salon
+  uniqueIndex("salon_customer_auth_salon_email_unique").on(table.salonId, table.email),
+  // Performance index for login queries
+  index("salon_customer_auth_email_idx").on(table.email),
+  // Index for salon customer lookups
+  index("salon_customer_auth_salon_idx").on(table.salonId),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   salon: one(salons, {
@@ -240,12 +266,20 @@ export const salonsRelations = relations(salons, ({ one, many }) => ({
   services: many(services),
   staffMembers: many(staffMembers),
   customers: many(customers),
+  salonCustomerAuth: many(salonCustomerAuth),
   bookings: many(bookings),
   salonSite: one(salonSites, {
     fields: [salons.id],
     references: [salonSites.salonId],
   }),
   salonPages: many(salonPages),
+}));
+
+export const salonCustomerAuthRelations = relations(salonCustomerAuth, ({ one, many }) => ({
+  salon: one(salons, {
+    fields: [salonCustomerAuth.salonId],
+    references: [salons.id],
+  }),
 }));
 
 export const servicesRelations = relations(services, ({ one, many }) => ({
@@ -371,6 +405,24 @@ export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertSalonCustomerAuthSchema = createInsertSchema(salonCustomerAuth).omit({
+  id: true,
+  salonId: true,  // salonId comes from URL parameter, not request body
+  passwordHash: true,  // passwordHash is generated from password input
+  verificationToken: true,
+  resetPasswordToken: true,
+  resetPasswordExpires: true,
+  lastLoginAt: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
 });
 
 // SEO and Theme interfaces for SalonSite
