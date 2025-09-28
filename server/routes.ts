@@ -623,8 +623,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Staff routes
   app.get('/api/salons/:salonId/staff', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.session.devUser || req.user?.claims?.sub);
+      const userId = req.session.devUser || req.user?.claims?.sub;
+      console.log(`[STAFF DEBUG] Looking up user ID: ${userId}`);
+      
+      const user = await storage.getUser(userId);
+      console.log(`[STAFF DEBUG] User found: ${JSON.stringify({ id: user?.id, role: user?.role, salonId: user?.salonId })}`);
+      console.log(`[STAFF DEBUG] Requested salon: ${req.params.salonId}`);
+      
       if (!user || (user.role !== 'super_admin' && user.salonId !== req.params.salonId)) {
+        console.log(`[STAFF DEBUG] Access denied - condition failed`);
         return res.status(403).json({ message: "Access denied" });
       }
 
