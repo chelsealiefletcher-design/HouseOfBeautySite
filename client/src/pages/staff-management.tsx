@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -738,6 +738,10 @@ function StaffAvailabilityManager({
   const { toast } = useToast();
   const [activeSubTab, setActiveSubTab] = useState<"hours" | "breaks" | "timeoff">("hours");
   const [showTimeOffDialog, setShowTimeOffDialog] = useState(false);
+  
+  // Local state for optimistic updates and debouncing
+  const [localAvailability, setLocalAvailability] = useState<StaffAvailability | null>(null);
+  const [debouncedUpdate, setDebouncedUpdate] = useState<NodeJS.Timeout | null>(null);
 
   // Fetch staff availability
   const { data: availability, isLoading: isLoadingAvailability } = useQuery<StaffAvailability>({
@@ -749,33 +753,35 @@ function StaffAvailabilityManager({
     queryKey: [`/api/salons/${salonId}/scheduling`],
   });
 
-  // Update availability mutation - simplified version
+  // Sync server data with local state
+  useEffect(() => {
+    if (availability && !localAvailability) {
+      setLocalAvailability(availability);
+    }
+  }, [availability, localAvailability]);
+
+  // Update availability mutation
   const updateAvailabilityMutation = useMutation({
     mutationFn: async (data: StaffAvailability) => {
-      console.log("🚀 Mutation starting with data:", data);
       const response = await apiRequest(`/api/salons/${salonId}/staff/${staffId}/availability`, {
         method: "PUT",
         body: JSON.stringify(data),
       });
       
-      console.log("🌐 Response status:", response.status, response.statusText);
-      
       if (!response.ok) {
         const errorData = await response.json();
-        console.error("❌ Response error:", errorData);
         throw new Error(errorData.message || "Failed to update availability");
       }
       
-      const result = await response.json();
-      console.log("✅ Response success:", result);
-      return result;
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       toast({
         title: "Availability Updated! ⏰",
         description: "Staff member's working schedule has been updated.",
       });
-      // Refresh the data - use exact same key format as the query
+      // Update local state with server response and refresh cache
+      setLocalAvailability(result);
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/staff/${staffId}/availability`] });
     },
     onError: (error: Error) => {
@@ -786,6 +792,34 @@ function StaffAvailabilityManager({
       });
     },
   });
+
+  // Debounced update function
+  const scheduleUpdate = useCallback((newAvailability: StaffAvailability) => {
+    // Clear existing debounce timer
+    if (debouncedUpdate) {
+      clearTimeout(debouncedUpdate);
+    }
+
+    // Update local state immediately for UI responsiveness
+    setLocalAvailability(newAvailability);
+
+    // Schedule API call with debounce
+    const timer = setTimeout(() => {
+      updateAvailabilityMutation.mutate(newAvailability);
+      setDebouncedUpdate(null);
+    }, 500); // 500ms debounce
+
+    setDebouncedUpdate(timer);
+  }, [debouncedUpdate, updateAvailabilityMutation]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (debouncedUpdate) {
+        clearTimeout(debouncedUpdate);
+      }
+    };
+  }, [debouncedUpdate]);
 
   // Add time-off mutation
   const addTimeOffMutation = useMutation({
@@ -862,7 +896,7 @@ function StaffAvailabilityManager({
     );
   }
 
-  const currentAvailability = availability || {
+  const currentAvailability = localAvailability || availability || {
     usesSalonHours: true,
     workingHours: {},
     breaks: {},
@@ -898,7 +932,7 @@ function StaffAvailabilityManager({
               breaks: currentAvailability.breaks || {},
               timeOff: currentAvailability.timeOff || []
             };
-            updateAvailabilityMutation.mutate(newAvailability);
+            scheduleUpdate(newAvailability);
           }}
           data-testid="toggle-salon-hours"
         />
@@ -974,7 +1008,7 @@ function StaffAvailabilityManager({
                             } else {
                               newWorkingHours[dayKey] = [];
                             }
-                            updateAvailabilityMutation.mutate({
+                            scheduleUpdate({
                               ...currentAvailability,
                               workingHours: newWorkingHours,
                             });
