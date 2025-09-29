@@ -303,11 +303,11 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
                 Add Section
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Add New Section</DialogTitle>
               </DialogHeader>
-              <div className="grid grid-cols-2 gap-4 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                 {SECTION_TYPES.map((sectionType) => {
                   const Icon = sectionType.icon;
                   return (
