@@ -88,13 +88,6 @@ const staffSectionSchema = z.object({
   columns: z.enum(["2", "3", "4"]).default("3"),
 });
 
-interface PageSection {
-  id: string;
-  type: string;
-  data: any;
-  order: number;
-}
-
 interface VisualPageEditorProps {
   salonId: string;
   pageSlug: string;
@@ -119,8 +112,11 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
   useEffect(() => {
     if (pageData?.sections && Array.isArray(pageData.sections)) {
       setSections(pageData.sections.map((section: any, index: number) => ({
-        ...section,
+        id: section.id || `section-${index}`,
+        type: section.type || "custom",
         order: index,
+        content: section.content || section.data || {},
+        styles: section.styles || {},
       })));
     }
   }, [pageData]);
@@ -128,6 +124,7 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
   // Save page mutation with comprehensive cache invalidation
   const savePageMutation = useMutation({
     mutationFn: async (data: { sections: PageSection[] }) => {
+      console.log("Saving page sections:", data.sections);
       return await apiRequest(`/api/salons/${salonId}/pages/${pageSlug}`, {
         method: "PATCH",
         body: JSON.stringify({
@@ -140,13 +137,15 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/pages/${pageSlug}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/pages`] });
       queryClient.invalidateQueries({ queryKey: ['/api/public/site'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/public'] });
       
       toast({
         title: "✅ Page Saved Successfully!",
-        description: "Your changes are now live on your website.",
+        description: "Your changes are now live on your website. Check the preview to see them.",
       });
     },
     onError: (error: Error) => {
+      console.error("Save error:", error);
       toast({
         title: "❌ Save Failed",
         description: error.message || "Failed to save page changes. Please try again.",
@@ -176,9 +175,10 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
   const addSection = (sectionType: string) => {
     const newSection: PageSection = {
       id: `section-${Date.now()}`,
-      type: sectionType,
-      data: getDefaultSectionData(sectionType),
+      type: sectionType as any,
       order: sections.length,
+      content: getDefaultSectionData(sectionType),
+      styles: {},
     };
 
     setSections([...sections, newSection]);
@@ -362,7 +362,7 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
                                   </Badge>
                                 </div>
                                 <p className="text-sm font-medium truncate">
-                                  {section.data.title || `${section.type} section`}
+                                  {section.content?.title || `${section.type} section`}
                                 </p>
                               </div>
                               <Button
@@ -483,7 +483,7 @@ function HeroSectionEditor({ section, onUpdate, salonId }: SectionEditorProps) {
   const handleUpdate = (data: any) => {
     onUpdate({
       ...section,
-      data: { ...section.data, ...data },
+      content: { ...section.content, ...data },
     });
   };
 
@@ -632,7 +632,7 @@ function ServicesSectionEditor({ section, onUpdate }: Omit<SectionEditorProps, "
   const handleUpdate = (data: any) => {
     onUpdate({
       ...section,
-      data: { ...section.data, ...data },
+      content: { ...section.content, ...data },
     });
   };
 
@@ -756,7 +756,7 @@ function StaffSectionEditor({ section, onUpdate }: Omit<SectionEditorProps, "sal
   const handleUpdate = (data: any) => {
     onUpdate({
       ...section,
-      data: { ...section.data, ...data },
+      content: { ...section.content, ...data },
     });
   };
 

@@ -397,7 +397,7 @@ export const insertSalonSiteSchema = createInsertSchema(salonSites).omit({
 // Page section schemas for proper validation
 export const pageSectionSchema = z.object({
   id: z.string(),
-  type: z.enum(["hero", "services", "about", "gallery", "contact", "custom"]),
+  type: z.enum(["hero", "services", "about", "gallery", "contact", "staff", "testimonials", "custom"]),
   order: z.number(),
   content: z.record(z.any()), // Flexible content object
   styles: z.record(z.any()).optional(), // Optional styling
