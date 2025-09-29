@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,6 +37,7 @@ interface EnhancedBookingWidgetData {
   preSelectedStaff?: string;
   availableServices?: any[];
   availableStaff?: any[];
+  loggedInCustomer?: any;
   onBookingSubmit?: (bookingData: any) => Promise<void>;
   onMultiTreatmentBookingSubmit?: (cartData: any, customerData: any) => Promise<void>;
   salon?: any;
@@ -60,7 +61,8 @@ function QuickBookingForm({
   onSubmit, 
   isSubmitting,
   preSelectedService,
-  preSelectedStaff 
+  preSelectedStaff,
+  loggedInCustomer 
 }: {
   services: any[];
   staff: any[];
@@ -68,8 +70,10 @@ function QuickBookingForm({
   isSubmitting: boolean;
   preSelectedService?: string;
   preSelectedStaff?: string;
+  loggedInCustomer?: any;
 }) {
   const { toast } = useToast();
+  const autofilledUserRef = useRef<string | null>(null);
   const [formData, setFormData] = useState<QuickBookingFormData>({
     serviceId: preSelectedService || "",
     staffMemberId: preSelectedStaff || "any",
@@ -81,6 +85,26 @@ function QuickBookingForm({
     notes: "",
   });
   const [selectedService, setSelectedService] = useState<any>(null);
+
+  // Auto-fill customer data when logged in (only once per user to avoid overwriting edits)
+  useEffect(() => {
+    if (loggedInCustomer && 
+        loggedInCustomer.id !== autofilledUserRef.current &&
+        !formData.customerName && 
+        !formData.customerEmail && 
+        !formData.customerPhone) {
+      const fullName = [loggedInCustomer.firstName, loggedInCustomer.lastName]
+        .filter(Boolean)
+        .join(' ');
+      setFormData(prev => ({
+        ...prev,
+        customerName: fullName,
+        customerEmail: loggedInCustomer.email || '',
+        customerPhone: loggedInCustomer.phone || ''
+      }));
+      autofilledUserRef.current = loggedInCustomer.id;
+    }
+  }, [loggedInCustomer, formData.customerName, formData.customerEmail, formData.customerPhone]);
 
   // Generate time slots (9 AM to 6 PM, 30-minute intervals)
   const timeSlots = [];
@@ -373,22 +397,45 @@ function MultiTreatmentBookingForm({
   services, 
   staff, 
   onSubmit, 
-  isSubmitting 
+  isSubmitting,
+  loggedInCustomer 
 }: {
   services: any[];
   staff: any[];
   onSubmit: (cartData: any, customerData: any) => Promise<void>;
   isSubmitting: boolean;
+  loggedInCustomer?: any;
 }) {
   const { cartItems, cartSummary, validateCart, clearCart } = useCart();
   const { toast } = useToast();
   const [showServiceSelector, setShowServiceSelector] = useState(false);
+  const autofilledUserRef = useRef<string | null>(null);
   const [customerData, setCustomerData] = useState({
     customerName: "",
     customerEmail: "",
     customerPhone: "",
     notes: "",
   });
+
+  // Auto-fill customer data when logged in (only once per user to avoid overwriting edits)
+  useEffect(() => {
+    if (loggedInCustomer && 
+        loggedInCustomer.id !== autofilledUserRef.current &&
+        !customerData.customerName && 
+        !customerData.customerEmail && 
+        !customerData.customerPhone) {
+      const fullName = [loggedInCustomer.firstName, loggedInCustomer.lastName]
+        .filter(Boolean)
+        .join(' ');
+      setCustomerData(prev => ({
+        ...prev,
+        customerName: fullName,
+        customerEmail: loggedInCustomer.email || '',
+        customerPhone: loggedInCustomer.phone || ''
+      }));
+      autofilledUserRef.current = loggedInCustomer.id;
+    }
+  }, [loggedInCustomer, customerData.customerName, customerData.customerEmail, customerData.customerPhone]);
 
   const handleCustomerDataChange = (field: string, value: string) => {
     setCustomerData(prev => ({ ...prev, [field]: value }));
@@ -617,6 +664,7 @@ function EnhancedBookingWidgetContent({ data, theme, className = "" }: SectionPr
                       isSubmitting={isSubmitting}
                       preSelectedService={bookingData.preSelectedService}
                       preSelectedStaff={bookingData.preSelectedStaff}
+                      loggedInCustomer={bookingData.loggedInCustomer}
                     />
                   </TabsContent>
                   
@@ -626,6 +674,7 @@ function EnhancedBookingWidgetContent({ data, theme, className = "" }: SectionPr
                       staff={availableStaff}
                       onSubmit={handleMultiTreatmentBooking}
                       isSubmitting={isSubmitting}
+                      loggedInCustomer={bookingData.loggedInCustomer}
                     />
                   </TabsContent>
                 </Tabs>
@@ -635,6 +684,7 @@ function EnhancedBookingWidgetContent({ data, theme, className = "" }: SectionPr
                   staff={availableStaff}
                   onSubmit={handleMultiTreatmentBooking}
                   isSubmitting={isSubmitting}
+                  loggedInCustomer={bookingData.loggedInCustomer}
                 />
               ) : (
                 <QuickBookingForm
@@ -644,6 +694,7 @@ function EnhancedBookingWidgetContent({ data, theme, className = "" }: SectionPr
                   isSubmitting={isSubmitting}
                   preSelectedService={bookingData.preSelectedService}
                   preSelectedStaff={bookingData.preSelectedStaff}
+                  loggedInCustomer={bookingData.loggedInCustomer}
                 />
               )}
             </CardContent>

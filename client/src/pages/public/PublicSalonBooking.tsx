@@ -10,12 +10,16 @@ import { useToast } from "@/hooks/use-toast";
 import { CartProvider } from "@/components/booking/CartContext";
 import { EnhancedBookingWidget } from "@/components/booking/EnhancedBookingWidget";
 import { PublicSalonHeader } from "@/components/public/PublicSalonHeader";
+import { useSalonAuth } from "@/hooks/useSalonAuth";
 
 export function PublicSalonBooking() {
   const params = useParams();
   const [location] = useLocation();
   const slug = params.slug;
   const { toast } = useToast();
+  
+  // Check if customer is logged in
+  const { customer: loggedInCustomer, isAuthenticated } = useSalonAuth(slug);
   
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [preSelectedService, setPreSelectedService] = useState<string>("");
@@ -278,6 +282,7 @@ export function PublicSalonBooking() {
                 salon: pageData?.salon,
                 preSelectedService,
                 preSelectedStaff,
+                loggedInCustomer,
                 onBookingSubmit: handleBookingSubmit,
                 onMultiTreatmentBookingSubmit: handleMultiTreatmentBookingSubmit,
                 enableMultiTreatmentBooking: true,
