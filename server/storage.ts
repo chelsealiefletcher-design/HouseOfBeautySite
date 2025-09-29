@@ -68,6 +68,7 @@ export interface IStorage {
   getBookingsBySalon(salonId: string): Promise<Booking[]>;
   getAllBookings(): Promise<Booking[]>;
   getBookingById(id: string): Promise<Booking | undefined>;
+  getBookingsByCustomer(customerId: string): Promise<any[]>;
   updateBooking(id: string, updates: Partial<InsertBooking>): Promise<Booking>;
   getTodaysBookings(salonId: string): Promise<Booking[]>;
   getUpcomingBookings(salonId: string, days?: number): Promise<Booking[]>;
@@ -408,6 +409,29 @@ export class DatabaseStorage implements IStorage {
   async getBookingById(id: string): Promise<Booking | undefined> {
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, id));
     return booking;
+  }
+
+  async getBookingsByCustomer(customerId: string): Promise<any[]> {
+    const customerBookings = await db
+      .select({
+        booking: bookings,
+        service: services,
+        staff: staffMembers,
+        customer: customers,
+      })
+      .from(bookings)
+      .leftJoin(services, eq(bookings.serviceId, services.id))
+      .leftJoin(staffMembers, eq(bookings.staffMemberId, staffMembers.id))
+      .leftJoin(customers, eq(bookings.customerId, customers.id))
+      .where(eq(bookings.customerId, customerId))
+      .orderBy(desc(bookings.appointmentDate));
+
+    return customerBookings.map(row => ({
+      ...row.booking,
+      service: row.service,
+      staff: row.staff,
+      customer: row.customer,
+    }));
   }
 
   async updateBooking(id: string, updates: Partial<InsertBooking>): Promise<Booking> {

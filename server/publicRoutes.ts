@@ -833,28 +833,18 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     }
 
     // Check for existing customer or create new one
-    // SECURITY: Only link to user account if authenticated user's email matches customer email
-    const userId = (req as any).user?.claims?.sub || null;
-    const userEmail = (req as any).user?.claims?.email?.toLowerCase() || null;
     const customerEmail = validatedData.customerInfo.email.toLowerCase();
-    
-    // Only link if emails match (verified email ownership)
-    const canLinkToUser = userId && userEmail === customerEmail;
     
     let customer = await storage.getCustomerByEmail(customerEmail, salonId);
     
     if (!customer) {
       customer = await storage.createCustomer({
-        userId: canLinkToUser ? userId : null, // Only link if email ownership verified
         firstName: validatedData.customerInfo.firstName,
         lastName: validatedData.customerInfo.lastName,
-        email: customerEmail, // Use normalized email
+        email: customerEmail,
         phone: validatedData.customerInfo.phone,
         salonId: salonId,
       });
-    } else if (canLinkToUser && !customer.userId) {
-      // If customer exists but not linked, and user owns the email, link them
-      await storage.updateCustomer(customer.id, { userId });
     }
 
     // Get staff member details

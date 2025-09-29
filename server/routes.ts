@@ -1094,6 +1094,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get bookings for authenticated salon customer (slug-based)
+  app.get('/api/salons/:slug/auth/bookings', siteResolver, async (req: SiteRequest, res) => {
+    try {
+      const salonCustomer = (req.session as any).salonCustomer;
+      if (!salonCustomer || salonCustomer.salonId !== req.salonId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      // Get salonCustomerAuth to access email
+      const customerAuth = await storage.getSalonCustomerAuthById(salonCustomer.salonId, salonCustomer.id);
+      if (!customerAuth) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+
+      // Find customer record by email (created during booking)
+      const customer = await storage.getCustomerByEmail(customerAuth.email, salonCustomer.salonId);
+      if (!customer) {
+        // No bookings yet - customer record is created on first booking
+        return res.json([]);
+      }
+
+      // Get all bookings for this customer
+      const bookings = await storage.getBookingsByCustomer(customer.id);
+      
+      res.json(bookings);
+    } catch (error) {
+      console.error("Error fetching customer bookings:", error);
+      res.status(500).json({ message: "Failed to fetch bookings" });
+    }
+  });
+
   // Salon analytics
   app.get('/api/salons/:salonId/stats', isAuthenticated, async (req: any, res) => {
     try {

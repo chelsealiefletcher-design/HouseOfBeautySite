@@ -39,7 +39,9 @@ export function PublicSalonAccount() {
   const { toast } = useToast();
   
   const [customer, setCustomer] = useState<any>(null);
+  const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingBookings, setIsLoadingBookings] = useState(false);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [error, setError] = useState<string>("");
@@ -72,6 +74,13 @@ export function PublicSalonAccount() {
     checkAuthAndLoadProfile();
   }, [slug]);
 
+  // Load bookings when customer is authenticated
+  useEffect(() => {
+    if (customer) {
+      loadBookings();
+    }
+  }, [customer, slug]);
+
   const checkAuthAndLoadProfile = async () => {
     if (!slug) return;
     
@@ -95,6 +104,25 @@ export function PublicSalonAccount() {
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadBookings = async () => {
+    if (!slug) return;
+    
+    setIsLoadingBookings(true);
+    try {
+      const bookingsData = await apiRequest(`/api/salons/${slug}/auth/bookings`);
+      setBookings(bookingsData);
+    } catch (error) {
+      console.error("Error loading bookings:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load your bookings",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingBookings(false);
     }
   };
 
@@ -351,17 +379,104 @@ export function PublicSalonAccount() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600 dark:text-gray-400 mb-4">
-                    No bookings found
-                  </p>
-                  <Link href={`/site/${slug}/booking`}>
-                    <Button data-testid="button-bookNow">
-                      Book Your First Appointment
-                    </Button>
-                  </Link>
-                </div>
+                {isLoadingBookings ? (
+                  <div className="text-center py-8">
+                    <p className="text-gray-600 dark:text-gray-400">Loading your bookings...</p>
+                  </div>
+                ) : bookings.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      No bookings found
+                    </p>
+                    <Link href={`/site/${slug}/booking`}>
+                      <Button data-testid="button-bookNow">
+                        Book Your First Appointment
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="space-y-4" data-testid="bookings-list">
+                    {bookings.map((booking) => {
+                      const appointmentDate = new Date(booking.appointmentDate);
+                      const isPast = appointmentDate < new Date();
+                      const statusColors = {
+                        confirmed: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+                        pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
+                        completed: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
+                        cancelled: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
+                      };
+                      
+                      return (
+                        <div
+                          key={booking.id}
+                          className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                          data-testid={`booking-${booking.id}`}
+                        >
+                          <div className="flex justify-between items-start mb-3">
+                            <div>
+                              <h3 className="font-semibold text-lg" data-testid={`booking-service-${booking.id}`}>
+                                {booking.service?.name || 'Service'}
+                              </h3>
+                              <p className="text-sm text-gray-600 dark:text-gray-400">
+                                with {booking.staff?.firstName} {booking.staff?.lastName}
+                              </p>
+                            </div>
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                                statusColors[booking.status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'
+                              }`}
+                              data-testid={`booking-status-${booking.id}`}
+                            >
+                              {booking.status}
+                            </span>
+                          </div>
+                          
+                          <div className="flex flex-col gap-2 text-sm">
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-gray-500" />
+                              <span data-testid={`booking-date-${booking.id}`}>
+                                {appointmentDate.toLocaleDateString('en-US', { 
+                                  weekday: 'long', 
+                                  year: 'numeric', 
+                                  month: 'long', 
+                                  day: 'numeric' 
+                                })}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-gray-500">Time:</span>
+                              <span data-testid={`booking-time-${booking.id}`}>
+                                {appointmentDate.toLocaleTimeString('en-US', { 
+                                  hour: 'numeric', 
+                                  minute: '2-digit',
+                                  hour12: true 
+                                })}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-gray-500">Duration:</span>
+                              <span>{booking.duration} minutes</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-gray-500">Price:</span>
+                              <span className="font-semibold" data-testid={`booking-price-${booking.id}`}>
+                                ${parseFloat(booking.totalPrice).toFixed(2)}
+                              </span>
+                            </div>
+                            {booking.notes && (
+                              <div className="mt-2 pt-2 border-t">
+                                <p className="text-gray-600 dark:text-gray-400 text-sm">
+                                  <span className="font-medium">Notes:</span> {booking.notes}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
