@@ -111,62 +111,57 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
     return Object.keys(theme).length > 0 ? theme : undefined;
   }, [pageData.site?.theme, pageData.salon.primaryColor, pageData.salon.secondaryColor]);
 
-  // Auto-generate sections based on available data and page type
+  // Render sections with visual editor taking priority
   const getEnhancedSections = () => {
     let sections = pageData.sections || [];
     
-    // For home pages, enhance with professional sections 
+    // If there are visual editor sections, use them as-is (salon owner has full control)
+    if (sections && sections.length > 0) {
+      // Sort sections by order if specified
+      return sections.sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+    
+    // Only auto-generate sections if NO sections are configured via visual editor
     if (pageData.seo?.pageName === "home") {
       const autoSections = [];
       
-      // Replace basic hero sections with professional ones
-      const existingHero = sections.find(s => s.type === "hero");
-      const isBasicHero = existingHero && (
-        !existingHero.content?.primaryCTA || 
-        !existingHero.content?.backgroundImage || 
-        existingHero.content?.backgroundType === "gradient"
-      );
+      // Create default professional hero section
+      autoSections.push({
+        id: "auto-hero-professional",
+        type: "hero", 
+        order: 0,
+        content: {
+          title: pageData.salon.name,
+          subtitle: "LUXURY BEAUTY & WELLNESS EXPERIENCE",
+          description: pageData.salon.description || "Experience the finest in beauty and wellness with our expert team, premium products, and luxurious atmosphere designed for your complete transformation.",
+          primaryCTA: {
+            text: "Book Your Experience",
+            link: `/site/${pageData.salon.slug}/booking`,
+            style: "primary"
+          },
+          secondaryCTA: {
+            text: "Explore Services",
+            link: `/site/${pageData.salon.slug}/services`, 
+            style: "outline"
+          },
+          backgroundImage: "/attached_assets/stock_images/luxury_beauty_salon__faee1ef1.jpg",
+          backgroundType: "image",
+          overlay: true,
+          overlayOpacity: 0.4,
+          showTrustBadges: true,
+          showContactInfo: true,
+          showOpenHours: true,
+          height: "large",
+          textColor: "white"
+        }
+      });
       
-      if (existingHero && !isBasicHero) {
-        // Keep sophisticated hero sections as-is
-        autoSections.push(existingHero);
-      } else {
-        // Create professional hero section (replacing basic ones)
-        autoSections.push({
-          id: "auto-hero-professional",
-          type: "hero", 
-          content: {
-            title: pageData.salon.name,
-            subtitle: "LUXURY BEAUTY & WELLNESS EXPERIENCE",
-            description: pageData.salon.description || "Experience the finest in beauty and wellness with our expert team, premium products, and luxurious atmosphere designed for your complete transformation.",
-            primaryCTA: {
-              text: "Book Your Experience",
-              link: `/site/${pageData.salon.slug}/booking`,
-              style: "primary"
-            },
-            secondaryCTA: {
-              text: "Explore Services",
-              link: `/site/${pageData.salon.slug}/services`, 
-              style: "outline"
-            },
-            backgroundImage: "/attached_assets/stock_images/luxury_beauty_salon__faee1ef1.jpg",
-            backgroundType: "image",
-            overlay: true,
-            overlayOpacity: 0.4,
-            showTrustBadges: true,
-            showContactInfo: true,
-            showOpenHours: true,
-            height: "large",
-            textColor: "white"
-          }
-        });
-      }
-      
-      // Add featured services if available
+      // Add default services section
       if (pageData.featuredServices && pageData.featuredServices.length > 0) {
         autoSections.push({
           id: "auto-services",
           type: "services",
+          order: 1,
           content: {
             title: "Our Signature Services",
             subtitle: "PREMIUM TREATMENTS",
@@ -182,49 +177,22 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         });
       }
       
-      // Add staff section if available
+      // Add default staff section
       if (pageData.staff && pageData.staff.length > 0) {
         autoSections.push({
           id: "auto-staff",
           type: "staff",
+          order: 2,
           content: {
             title: "Meet Our Team",
             description: "Our experienced professionals are here to help you look and feel your best",
             layout: "grid",
             columns: 3,
             showBio: true,
-            showSpecialties: true
+            showSpecialities: true
           }
         });
       }
-      
-      // Add testimonials if available
-      if (pageData.testimonials && pageData.testimonials.length > 0) {
-        autoSections.push({
-          id: "auto-testimonials",
-          type: "testimonials",
-          content: {
-            title: "What Our Clients Say",
-            description: "Read reviews from our satisfied customers",
-            layout: "carousel",
-            showRating: true
-          }
-        });
-      }
-      
-      // Add booking CTA section
-      autoSections.push({
-        id: "auto-booking-cta",
-        type: "contact",
-        data: {
-          title: "Ready to Transform Your Look?",
-          description: "Book your appointment today and experience our premium services",
-          ctaText: "Book Now",
-          ctaLink: "/booking",
-          showContactInfo: true,
-          backgroundColor: "primary"
-        }
-      });
       
       return autoSections;
     }
