@@ -139,6 +139,9 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
       queryClient.invalidateQueries({ queryKey: ['/api/public/site'] });
       queryClient.invalidateQueries({ queryKey: ['/api/public'] });
       
+      // Force refetch the current page data to ensure UI reflects saved changes
+      queryClient.refetchQueries({ queryKey: [`/api/salons/${salonId}/pages/${pageSlug}`] });
+      
       toast({
         title: "✅ Page Saved Successfully!",
         description: "Your changes are now live on your website. Check the preview to see them.",
