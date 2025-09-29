@@ -122,9 +122,9 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
       // Replace basic hero sections with professional ones
       const existingHero = sections.find(s => s.type === "hero");
       const isBasicHero = existingHero && (
-        !existingHero.data?.primaryCTA || 
-        !existingHero.data?.backgroundImage || 
-        existingHero.data?.backgroundType === "gradient"
+        !existingHero.content?.primaryCTA || 
+        !existingHero.content?.backgroundImage || 
+        existingHero.content?.backgroundType === "gradient"
       );
       
       if (existingHero && !isBasicHero) {
@@ -135,7 +135,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         autoSections.push({
           id: "auto-hero-professional",
           type: "hero", 
-          data: {
+          content: {
             title: pageData.salon.name,
             subtitle: "LUXURY BEAUTY & WELLNESS EXPERIENCE",
             description: pageData.salon.description || "Experience the finest in beauty and wellness with our expert team, premium products, and luxurious atmosphere designed for your complete transformation.",
@@ -167,7 +167,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         autoSections.push({
           id: "auto-services",
           type: "services",
-          data: {
+          content: {
             title: "Our Signature Services",
             subtitle: "PREMIUM TREATMENTS",
             description: "Indulge in our carefully curated selection of luxury beauty and wellness treatments, performed by expert professionals using only the finest products.",
@@ -187,7 +187,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         autoSections.push({
           id: "auto-staff",
           type: "staff",
-          data: {
+          content: {
             title: "Meet Our Team",
             description: "Our experienced professionals are here to help you look and feel your best",
             layout: "grid",
@@ -203,7 +203,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         autoSections.push({
           id: "auto-testimonials",
           type: "testimonials",
-          data: {
+          content: {
             title: "What Our Clients Say",
             description: "Read reviews from our satisfied customers",
             layout: "carousel",
@@ -265,7 +265,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         >
           <SectionComponent 
             data={{ 
-              ...section.data, 
+              ...section.content, 
               salon: pageData.salon,
               services: pageData.featuredServices,
               staff: pageData.staff,
