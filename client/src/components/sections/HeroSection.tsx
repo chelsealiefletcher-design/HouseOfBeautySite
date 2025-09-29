@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star, Phone, MapPin, Clock } from "lucide-react";
+import { useLocation } from "wouter";
 import type { SectionProps } from "@/components/templates/TemplateRegistry";
 
 interface HeroData {
@@ -35,6 +36,7 @@ interface HeroData {
 export function HeroSection({ data, theme, className = "" }: SectionProps) {
   const heroData = data as HeroData;
   const salon = heroData.salon || {};
+  const [, setLocation] = useLocation();
 
   // Default values
   const title = heroData.title || salon.name || "Welcome to Our Salon";
@@ -97,34 +99,38 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
 
   return (
     <section 
-      className={`hero-section relative flex items-center justify-center ${heightClasses[height]} ${className}`}
+      className={`hero-section relative flex items-center justify-center ${heightClasses[height]} overflow-hidden ${className}`}
       style={getBackgroundStyles()}
       data-testid="hero-section"
     >
-      {/* Overlay */}
+      {/* Enhanced overlay with gradient */}
       {overlay && (backgroundType === "image" || backgroundType === "gradient") && (
-        <div 
-          className="absolute inset-0 bg-black"
-          style={{ opacity: overlayOpacity }}
-        />
+        <div className="absolute inset-0">
+          <div 
+            className="absolute inset-0 bg-gradient-to-br from-black/40 via-black/30 to-black/50"
+            style={{ opacity: overlayOpacity }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+        </div>
       )}
 
-      {/* Content */}
-      <div className={`relative z-10 max-w-6xl mx-auto px-4 flex flex-col ${alignmentClasses[alignment]}`}>
+      {/* Enhanced content with backdrop blur */}
+      <div className={`relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col ${alignmentClasses[alignment]}`}>
+        <div className="backdrop-blur-sm bg-white/5 dark:bg-black/10 rounded-3xl p-8 sm:p-12 border border-white/20 shadow-2xl">
         
-        {/* Trust Badges */}
+        {/* Enhanced Trust Badges */}
         {heroData.showTrustBadges && (
-          <div className="flex flex-wrap justify-center gap-3 mb-6">
-            <Badge variant="secondary" className="bg-white/20 text-white border-white/30 backdrop-blur-sm">
-              <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
+          <div className="flex flex-wrap justify-center gap-3 mb-8">
+            <Badge variant="secondary" className="bg-white/25 text-white border-white/40 backdrop-blur-md shadow-lg hover:bg-white/30 transition-all duration-200 px-4 py-2">
+              <Star className="h-4 w-4 mr-2 fill-yellow-400 text-yellow-400" />
               4.9/5 Rating
             </Badge>
-            <Badge variant="secondary" className="bg-white/20 text-white border-white/30 backdrop-blur-sm">
-              <MapPin className="h-3 w-3 mr-1" />
+            <Badge variant="secondary" className="bg-white/25 text-white border-white/40 backdrop-blur-md shadow-lg hover:bg-white/30 transition-all duration-200 px-4 py-2">
+              <MapPin className="h-4 w-4 mr-2" />
               Premium Location
             </Badge>
-            <Badge variant="secondary" className="bg-white/20 text-white border-white/30 backdrop-blur-sm">
-              <Clock className="h-3 w-3 mr-1" />
+            <Badge variant="secondary" className="bg-white/25 text-white border-white/40 backdrop-blur-md shadow-lg hover:bg-white/30 transition-all duration-200 px-4 py-2">
+              <Clock className="h-4 w-4 mr-2" />
               Same Day Booking
             </Badge>
           </div>
@@ -140,11 +146,11 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
         )}
         
         <h1 
-          className="text-4xl md:text-5xl lg:text-7xl font-bold mb-6 leading-tight tracking-tight"
+          className="text-4xl md:text-6xl lg:text-7xl xl:text-8xl font-bold mb-8 leading-tight tracking-tight animate-in slide-in-from-bottom-4 duration-1000"
           style={{ 
             color: heroData.textColor || "white",
             fontFamily: theme?.typography?.headingFont || theme?.typography?.fontFamily,
-            textShadow: '0 2px 4px rgba(0,0,0,0.3)'
+            textShadow: '0 4px 20px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.2)'
           }}
           data-testid="hero-title"
         >
@@ -153,10 +159,10 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
         
         {description && (
           <p 
-            className="text-lg md:text-xl lg:text-2xl mb-8 max-w-3xl opacity-95 leading-relaxed"
+            className="text-lg md:text-xl lg:text-2xl mb-10 max-w-4xl opacity-95 leading-relaxed animate-in slide-in-from-bottom-6 duration-1000 delay-300"
             style={{ 
               color: heroData.textColor || "white",
-              textShadow: '0 1px 2px rgba(0,0,0,0.2)'
+              textShadow: '0 2px 8px rgba(0,0,0,0.3)'
             }}
             data-testid="hero-description"
           >
@@ -164,19 +170,19 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
           </p>
         )}
 
-        {/* CTA Buttons */}
+        {/* Enhanced CTA Buttons */}
         {(heroData.primaryCTA || heroData.secondaryCTA) && (
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-6 justify-center animate-in slide-in-from-bottom-8 duration-1000 delay-500">
             {heroData.primaryCTA && (
               <Button
                 variant={buttonStyle(heroData.primaryCTA.style) as any}
                 size="lg"
-                className="text-lg px-10 py-7 font-semibold shadow-2xl hover:scale-105 transition-all duration-200 backdrop-blur-sm"
+                className="text-lg px-12 py-8 font-semibold shadow-2xl hover:shadow-3xl hover:scale-105 active:scale-95 transition-all duration-300 backdrop-blur-md bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 border-0 text-white"
                 onClick={() => {
                   if (heroData.primaryCTA?.link.startsWith('http')) {
-                    window.open(heroData.primaryCTA.link, '_blank');
+                    window.open(heroData.primaryCTA.link, '_blank', 'noopener,noreferrer');
                   } else {
-                    window.location.href = heroData.primaryCTA?.link || '#';
+                    setLocation(heroData.primaryCTA?.link || '#');
                   }
                 }}
                 data-testid="hero-primary-cta"
@@ -187,14 +193,14 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
             
             {heroData.secondaryCTA && (
               <Button
-                variant={buttonStyle(heroData.secondaryCTA.style) as any}
+                variant="outline"
                 size="lg"
-                className="text-lg px-10 py-7 font-semibold shadow-xl hover:scale-105 transition-all duration-200 backdrop-blur-sm border-2 border-white/30"
+                className="text-lg px-12 py-8 font-semibold shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 backdrop-blur-md border-2 border-white/50 bg-white/10 hover:bg-white/20 text-white hover:text-white"
                 onClick={() => {
                   if (heroData.secondaryCTA?.link.startsWith('http')) {
-                    window.open(heroData.secondaryCTA.link, '_blank');
+                    window.open(heroData.secondaryCTA.link, '_blank', 'noopener,noreferrer');
                   } else {
-                    window.location.href = heroData.secondaryCTA?.link || '#';
+                    setLocation(heroData.secondaryCTA?.link || '#');
                   }
                 }}
                 data-testid="hero-secondary-cta"
@@ -204,6 +210,7 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
             )}
           </div>
         )}
+        </div>
       </div>
     </section>
   );
