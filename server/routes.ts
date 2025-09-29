@@ -2056,7 +2056,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Page not found" });
       }
 
-      const validatedData = insertSalonPageSchema.partial().parse(req.body);
+      // Ensure sections have proper order values before validation
+      const requestData = { ...req.body };
+      if (requestData.sections) {
+        requestData.sections = requestData.sections.map((section: any, index: number) => ({
+          ...section,
+          order: section.order !== undefined ? section.order : index
+        }));
+      }
+      
+      const validatedData = insertSalonPageSchema.partial().parse(requestData);
       const updatedPage = await storage.updateSalonPage(salonId, page.id, validatedData);
       
       // Invalidate public cache when pages are updated
