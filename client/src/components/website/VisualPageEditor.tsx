@@ -477,7 +477,7 @@ function SectionEditor({ section, onUpdate, salonId }: SectionEditorProps) {
 function HeroSectionEditor({ section, onUpdate, salonId }: SectionEditorProps) {
   const form = useForm({
     resolver: zodResolver(heroSectionSchema),
-    defaultValues: section.data,
+    defaultValues: section.content || {},
   });
 
   const handleUpdate = (data: any) => {
@@ -626,7 +626,7 @@ function HeroSectionEditor({ section, onUpdate, salonId }: SectionEditorProps) {
 function ServicesSectionEditor({ section, onUpdate }: Omit<SectionEditorProps, "salonId">) {
   const form = useForm({
     resolver: zodResolver(servicesSectionSchema),
-    defaultValues: section.data,
+    defaultValues: section.content || {},
   });
 
   const handleUpdate = (data: any) => {
@@ -750,7 +750,7 @@ function ServicesSectionEditor({ section, onUpdate }: Omit<SectionEditorProps, "
 function StaffSectionEditor({ section, onUpdate }: Omit<SectionEditorProps, "salonId">) {
   const form = useForm({
     resolver: zodResolver(staffSectionSchema),
-    defaultValues: section.data,
+    defaultValues: section.content || {},
   });
 
   const handleUpdate = (data: any) => {
