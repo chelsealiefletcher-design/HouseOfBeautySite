@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Globe, Eye, Edit, Settings, BarChart3, Users, Calendar, ExternalLink, Palette, FileText, Clock } from "lucide-react";
 import { Link } from "wouter";
 import { VisualPageEditor } from "@/components/website/VisualPageEditor";
@@ -52,171 +53,298 @@ export default function WebsiteDashboard() {
     queryKey: ["/api/admin/website/overview-stats"],
   });
 
+  // Get current user's salon
+  const currentSalon = salons?.find(s => s.id === user?.salonId) || salons?.[0];
+
   return (
     <AppShell>
-      <div className="p-4 sm:p-6 space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground" data-testid="text-website-dashboard-title">
-              Website Management
-            </h1>
-            <p className="text-muted-foreground mt-1">Manage your salon website and monitor performance</p>
-          </div>
-        </div>
-
-        {/* Tabbed Interface */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:w-auto">
-            <TabsTrigger value="overview" className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Overview</span>
-            </TabsTrigger>
-            <TabsTrigger value="editor" className="flex items-center gap-2">
-              <Edit className="h-4 w-4" />
-              <span className="hidden sm:inline">Page Editor</span>
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">Settings</span>
-            </TabsTrigger>
-            <TabsTrigger value="analytics" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Analytics</span>
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="overview" className="space-y-8">
-            {/* Salon-Specific Overview Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card data-testid="card-website-visits" className="bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-900/20 dark:to-blue-800/10 border-blue-200 dark:border-blue-800">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">Website Visits</CardTitle>
-                  <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold text-blue-900 dark:text-blue-100">1,247</div>
-                  <p className="text-xs text-blue-600 dark:text-blue-400">
-                    +12% from last month
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card data-testid="card-online-bookings" className="bg-gradient-to-br from-green-50 to-emerald-100/50 dark:from-green-900/20 dark:to-emerald-800/10 border-green-200 dark:border-green-800">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">Online Bookings</CardTitle>
-                  <Calendar className="h-4 w-4 text-green-600 dark:text-green-400" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold text-green-900 dark:text-green-100">89</div>
-                  <p className="text-xs text-green-600 dark:text-green-400">
-                    This month
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card data-testid="card-conversion-rate" className="bg-gradient-to-br from-purple-50 to-purple-100/50 dark:from-purple-900/20 dark:to-purple-800/10 border-purple-200 dark:border-purple-800">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300">Conversion Rate</CardTitle>
-                  <BarChart3 className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold text-purple-900 dark:text-purple-100">7.1%</div>
-                  <p className="text-xs text-purple-600 dark:text-purple-400">
-                    Visitors to bookings
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card data-testid="card-website-status" className="bg-gradient-to-br from-orange-50 to-amber-100/50 dark:from-orange-900/20 dark:to-amber-800/10 border-orange-200 dark:border-orange-800">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-300">Website Status</CardTitle>
-                  <Globe className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                    <span className="text-lg font-bold text-orange-900 dark:text-orange-100">Live</span>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
+        <div className="p-4 sm:p-6 lg:p-8 space-y-8">
+          {/* Enhanced Page Header */}
+          <div className="relative">
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5 rounded-3xl" />
+            <div className="relative bg-white/70 dark:bg-gray-800/70 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 rounded-3xl p-6 sm:p-8 shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl text-white shadow-lg">
+                      <Globe className="h-6 w-6" />
+                    </div>
+                    <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-300 bg-clip-text text-transparent" data-testid="text-website-dashboard-title">
+                      Website Management
+                    </h1>
                   </div>
-                  <p className="text-xs text-orange-600 dark:text-orange-400">
-                    Published & active
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Quick Actions */}
-            <Card className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-700">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Globe className="h-5 w-5" />
-                  Quick Actions
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Manage your salon website efficiently
-                </p>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <Button className="h-auto p-4 flex flex-col items-center gap-2 bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800" onClick={() => setActiveTab("editor")}>
-                    <Edit className="h-6 w-6" />
-                    <span className="font-medium">Edit Pages</span>
-                  </Button>
-                  <Button variant="outline" className="h-auto p-4 flex flex-col items-center gap-2 hover:bg-purple-50 dark:hover:bg-purple-900/20" asChild>
-                    <a href={`/site/${user?.salonId ? 'luxe-beauty-studio' : 'preview'}`} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-6 w-6" />
-                      <span className="font-medium">View Live Site</span>
+                  <p className="text-lg text-muted-foreground">Manage your salon website and monitor performance</p>
+                  <div className="flex items-center gap-4 pt-2">
+                    <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                      <span className="font-medium">Website Live</span>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {currentSalon?.website?.lastUpdated ? 
+                        `Last updated ${new Date(currentSalon.website.lastUpdated).toLocaleDateString()}` : 
+                        'Last updated recently'
+                      }
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button 
+                    variant="outline" 
+                    size="lg"
+                    className="bg-white/50 hover:bg-white/80 dark:bg-gray-800/50 dark:hover:bg-gray-800/80 backdrop-blur-sm border-white/20 dark:border-gray-700/50 shadow-lg transition-all duration-300 hover:scale-105"
+                    asChild
+                  >
+                    <a href={`/site/${currentSalon?.slug || 'preview'}`} target="_blank" rel="noopener noreferrer" data-testid="link-view-live-site-header">
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      View Live Site
                     </a>
                   </Button>
-                  <Button variant="outline" className="h-auto p-4 flex flex-col items-center gap-2 hover:bg-green-50 dark:hover:bg-green-900/20" onClick={() => setActiveTab("settings")}>
-                    <Settings className="h-6 w-6" />
-                    <span className="font-medium">Settings</span>
-                  </Button>
-                  <Button variant="outline" className="h-auto p-4 flex flex-col items-center gap-2 hover:bg-orange-50 dark:hover:bg-orange-900/20" onClick={() => setActiveTab("analytics")}>
-                    <BarChart3 className="h-6 w-6" />
-                    <span className="font-medium">Analytics</span>
-                  </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
+          </div>
 
-            {/* Recent Activity */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
-                  Recent Activity
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Latest updates and changes to your website
-                </p>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">Website sections updated</p>
-                      <p className="text-xs text-muted-foreground">2 hours ago</p>
+          {/* Enhanced Tabbed Interface */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 rounded-2xl p-2 shadow-xl">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-transparent gap-2 h-auto p-0">
+                <TabsTrigger 
+                  value="overview" 
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 hover:scale-105"
+                  data-testid="tab-overview"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  <span className="hidden sm:inline font-medium">Overview</span>
+                  <span className="sm:hidden text-xs">Stats</span>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="editor" 
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 hover:scale-105"
+                  data-testid="tab-editor"
+                >
+                  <Edit className="h-4 w-4" />
+                  <span className="hidden sm:inline font-medium">Page Editor</span>
+                  <span className="sm:hidden text-xs">Edit</span>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="settings" 
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 hover:scale-105"
+                  data-testid="tab-settings"
+                >
+                  <Settings className="h-4 w-4" />
+                  <span className="hidden sm:inline font-medium">Settings</span>
+                  <span className="sm:hidden text-xs">Config</span>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="analytics" 
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 hover:scale-105"
+                  data-testid="tab-analytics"
+                >
+                  <Users className="h-4 w-4" />
+                  <span className="hidden sm:inline font-medium">Analytics</span>
+                  <span className="sm:hidden text-xs">Data</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="overview" className="space-y-8 mt-8">
+              {/* Enhanced Salon-Specific Overview Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <Card data-testid="card-website-visits" className="group relative overflow-hidden bg-gradient-to-br from-blue-50/80 to-blue-100/40 dark:from-blue-900/30 dark:to-blue-800/20 border border-blue-200/50 dark:border-blue-800/50 backdrop-blur-sm hover:shadow-xl transition-all duration-300 hover:scale-105">
+                  <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <CardTitle className="text-sm font-semibold text-blue-700 dark:text-blue-300 tracking-wide">Website Visits</CardTitle>
+                    <div className="p-2 bg-blue-500/10 rounded-lg">
+                      <Eye className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {statsLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-10 w-24" />
+                        <Skeleton className="h-4 w-32" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-4xl font-bold text-blue-900 dark:text-blue-100 tracking-tight" data-testid="text-visits-count">
+                          {overviewStats?.monthlyVisits?.toLocaleString() || '0'}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <div className="text-xs font-medium text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded-full">
+                            ↗ +{overviewStats?.visitGrowth || 0}%
+                          </div>
+                          <span className="text-xs text-blue-600/70 dark:text-blue-400/70">from last month</span>
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+                
+                <Card data-testid="card-online-bookings" className="group relative overflow-hidden bg-gradient-to-br from-green-50/80 to-emerald-100/40 dark:from-green-900/30 dark:to-emerald-800/20 border border-green-200/50 dark:border-green-800/50 backdrop-blur-sm hover:shadow-xl transition-all duration-300 hover:scale-105">
+                  <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <CardTitle className="text-sm font-semibold text-green-700 dark:text-green-300 tracking-wide">Online Bookings</CardTitle>
+                    <div className="p-2 bg-green-500/10 rounded-lg">
+                      <Calendar className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {statsLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-10 w-16" />
+                        <Skeleton className="h-4 w-20" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-4xl font-bold text-green-900 dark:text-green-100 tracking-tight" data-testid="text-bookings-count">
+                          {overviewStats?.onlineBookings || 0}
+                        </div>
+                        <div className="text-xs text-green-600/70 dark:text-green-400/70 font-medium">This month</div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+                
+                <Card data-testid="card-conversion-rate" className="group relative overflow-hidden bg-gradient-to-br from-purple-50/80 to-purple-100/40 dark:from-purple-900/30 dark:to-purple-800/20 border border-purple-200/50 dark:border-purple-800/50 backdrop-blur-sm hover:shadow-xl transition-all duration-300 hover:scale-105">
+                  <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <CardTitle className="text-sm font-semibold text-purple-700 dark:text-purple-300 tracking-wide">Conversion Rate</CardTitle>
+                    <div className="p-2 bg-purple-500/10 rounded-lg">
+                      <BarChart3 className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {statsLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-10 w-20" />
+                        <Skeleton className="h-4 w-28" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-4xl font-bold text-purple-900 dark:text-purple-100 tracking-tight" data-testid="text-conversion-rate">
+                          {overviewStats?.avgPerformance ? `${overviewStats.avgPerformance.toFixed(1)}%` : '0%'}
+                        </div>
+                        <div className="text-xs text-purple-600/70 dark:text-purple-400/70 font-medium">Visitors to bookings</div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+                
+                <Card data-testid="card-website-status" className="group relative overflow-hidden bg-gradient-to-br from-orange-50/80 to-amber-100/40 dark:from-orange-900/30 dark:to-amber-800/20 border border-orange-200/50 dark:border-orange-800/50 backdrop-blur-sm hover:shadow-xl transition-all duration-300 hover:scale-105">
+                  <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <CardTitle className="text-sm font-semibold text-orange-700 dark:text-orange-300 tracking-wide">Website Status</CardTitle>
+                    <div className="p-2 bg-orange-500/10 rounded-lg">
+                      <Globe className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse shadow-lg shadow-green-500/50"></div>
+                      <span className="text-2xl font-bold text-orange-900 dark:text-orange-100">Live</span>
+                    </div>
+                    <div className="text-xs text-orange-600/70 dark:text-orange-400/70 font-medium">Published & active</div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Enhanced Quick Actions */}
+              <Card className="relative overflow-hidden bg-gradient-to-br from-gray-50/80 to-white/60 dark:from-gray-800/80 dark:to-gray-700/60 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 shadow-xl">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5" />
+                <CardHeader className="relative">
+                  <CardTitle className="flex items-center gap-3 text-xl">
+                    <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl text-white shadow-lg">
+                      <Globe className="h-5 w-5" />
+                    </div>
+                    Quick Actions
+                  </CardTitle>
+                  <p className="text-muted-foreground">
+                    Manage your salon website efficiently
+                  </p>
+                </CardHeader>
+                <CardContent className="relative">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <Button 
+                      className="h-auto p-6 flex flex-col items-center gap-3 bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105" 
+                      onClick={() => setActiveTab("editor")}
+                      data-testid="button-edit-pages"
+                    >
+                      <Edit className="h-7 w-7" />
+                      <span className="font-semibold">Edit Pages</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto p-6 flex flex-col items-center gap-3 bg-white/50 hover:bg-purple-50 dark:bg-gray-800/50 dark:hover:bg-purple-900/20 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105" 
+                      asChild
+                    >
+                      <a href={`/site/${currentSalon?.slug || 'preview'}`} target="_blank" rel="noopener noreferrer" data-testid="link-view-live-site">
+                        <ExternalLink className="h-7 w-7" />
+                        <span className="font-semibold">View Live Site</span>
+                      </a>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto p-6 flex flex-col items-center gap-3 bg-white/50 hover:bg-green-50 dark:bg-gray-800/50 dark:hover:bg-green-900/20 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105" 
+                      onClick={() => setActiveTab("settings")}
+                      data-testid="button-settings"
+                    >
+                      <Settings className="h-7 w-7" />
+                      <span className="font-semibold">Settings</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto p-6 flex flex-col items-center gap-3 bg-white/50 hover:bg-orange-50 dark:bg-gray-800/50 dark:hover:bg-orange-900/20 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105" 
+                      onClick={() => setActiveTab("analytics")}
+                      data-testid="button-analytics"
+                    >
+                      <BarChart3 className="h-7 w-7" />
+                      <span className="font-semibold">Analytics</span>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Enhanced Recent Activity */}
+              <Card className="relative overflow-hidden bg-gradient-to-br from-gray-50/80 to-white/60 dark:from-gray-800/80 dark:to-gray-700/60 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 shadow-xl">
+                <div className="absolute inset-0 bg-gradient-to-r from-green-500/5 to-blue-500/5" />
+                <CardHeader className="relative">
+                  <CardTitle className="flex items-center gap-3 text-xl">
+                    <div className="p-2 bg-gradient-to-br from-green-500 to-blue-600 rounded-xl text-white shadow-lg">
+                      <Clock className="h-5 w-5" />
+                    </div>
+                    Recent Activity
+                  </CardTitle>
+                  <p className="text-muted-foreground">
+                    Latest updates and changes to your website
+                  </p>
+                </CardHeader>
+                <CardContent className="relative">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4 p-4 bg-blue-50/70 dark:bg-blue-900/30 rounded-xl border border-blue-200/50 dark:border-blue-800/50 backdrop-blur-sm hover:shadow-lg transition-all duration-300" data-testid="activity-website-update">
+                      <div className="w-3 h-3 bg-blue-500 rounded-full shadow-lg shadow-blue-500/50"></div>
+                      <div className="flex-1">
+                        <p className="font-medium text-blue-900 dark:text-blue-100">Website sections updated</p>
+                        <p className="text-xs text-blue-600/70 dark:text-blue-400/70">2 hours ago</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 p-4 bg-green-50/70 dark:bg-green-900/30 rounded-xl border border-green-200/50 dark:border-green-800/50 backdrop-blur-sm hover:shadow-lg transition-all duration-300" data-testid="activity-booking-received">
+                      <div className="w-3 h-3 bg-green-500 rounded-full shadow-lg shadow-green-500/50"></div>
+                      <div className="flex-1">
+                        <p className="font-medium text-green-900 dark:text-green-100">New booking received</p>
+                        <p className="text-xs text-green-600/70 dark:text-green-400/70">4 hours ago</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 p-4 bg-purple-50/70 dark:bg-purple-900/30 rounded-xl border border-purple-200/50 dark:border-purple-800/50 backdrop-blur-sm hover:shadow-lg transition-all duration-300" data-testid="activity-services-modified">
+                      <div className="w-3 h-3 bg-purple-500 rounded-full shadow-lg shadow-purple-500/50"></div>
+                      <div className="flex-1">
+                        <p className="font-medium text-purple-900 dark:text-purple-100">Services section modified</p>
+                        <p className="text-xs text-purple-600/70 dark:text-purple-400/70">1 day ago</p>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">New booking received</p>
-                      <p className="text-xs text-muted-foreground">4 hours ago</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">Services section modified</p>
-                      <p className="text-xs text-muted-foreground">1 day ago</p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                </CardContent>
+              </Card>
+            </TabsContent>
 
           <TabsContent value="editor" className="space-y-6">
             <Card>
@@ -294,14 +422,38 @@ export default function WebsiteDashboard() {
                 <CardContent className="space-y-6">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                      <div className="text-2xl font-bold text-blue-600">1,247</div>
-                      <div className="text-sm text-muted-foreground">Total Visits</div>
-                      <div className="text-xs text-green-600 mt-1">↗ +12%</div>
+                      {statsLoading ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-8 w-16 mx-auto" />
+                          <Skeleton className="h-4 w-20 mx-auto" />
+                          <Skeleton className="h-3 w-12 mx-auto" />
+                        </div>
+                      ) : (
+                        <>
+                          <div className="text-2xl font-bold text-blue-600" data-testid="text-analytics-total-visits">
+                            {overviewStats?.monthlyVisits?.toLocaleString() || '0'}
+                          </div>
+                          <div className="text-sm text-muted-foreground">Total Visits</div>
+                          <div className="text-xs text-green-600 mt-1">↗ +{overviewStats?.visitGrowth || 0}%</div>
+                        </>
+                      )}
                     </div>
                     <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                      <div className="text-2xl font-bold text-purple-600">3:42</div>
-                      <div className="text-sm text-muted-foreground">Avg. Duration</div>
-                      <div className="text-xs text-green-600 mt-1">↗ +5%</div>
+                      {statsLoading ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-8 w-16 mx-auto" />
+                          <Skeleton className="h-4 w-24 mx-auto" />
+                          <Skeleton className="h-3 w-12 mx-auto" />
+                        </div>
+                      ) : (
+                        <>
+                          <div className="text-2xl font-bold text-purple-600" data-testid="text-analytics-avg-duration">
+                            {overviewStats?.avgPerformance ? `${Math.floor(overviewStats.avgPerformance / 60)}:${String(overviewStats.avgPerformance % 60).padStart(2, '0')}` : '0:00'}
+                          </div>
+                          <div className="text-sm text-muted-foreground">Avg. Duration</div>
+                          <div className="text-xs text-green-600 mt-1">↗ +5%</div>
+                        </>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -344,14 +496,38 @@ export default function WebsiteDashboard() {
                 <CardContent className="space-y-6">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                      <div className="text-2xl font-bold text-green-600">89</div>
-                      <div className="text-sm text-muted-foreground">This Month</div>
-                      <div className="text-xs text-green-600 mt-1">↗ +8%</div>
+                      {statsLoading ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-8 w-12 mx-auto" />
+                          <Skeleton className="h-4 w-20 mx-auto" />
+                          <Skeleton className="h-3 w-12 mx-auto" />
+                        </div>
+                      ) : (
+                        <>
+                          <div className="text-2xl font-bold text-green-600" data-testid="text-analytics-bookings-count">
+                            {overviewStats?.onlineBookings || 0}
+                          </div>
+                          <div className="text-sm text-muted-foreground">This Month</div>
+                          <div className="text-xs text-green-600 mt-1">↗ +8%</div>
+                        </>
+                      )}
                     </div>
                     <div className="text-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                      <div className="text-2xl font-bold text-orange-600">7.1%</div>
-                      <div className="text-sm text-muted-foreground">Conversion</div>
-                      <div className="text-xs text-green-600 mt-1">↗ +2%</div>
+                      {statsLoading ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-8 w-16 mx-auto" />
+                          <Skeleton className="h-4 w-20 mx-auto" />
+                          <Skeleton className="h-3 w-12 mx-auto" />
+                        </div>
+                      ) : (
+                        <>
+                          <div className="text-2xl font-bold text-orange-600" data-testid="text-analytics-conversion-rate">
+                            {overviewStats?.avgPerformance ? `${overviewStats.avgPerformance.toFixed(1)}%` : '0%'}
+                          </div>
+                          <div className="text-sm text-muted-foreground">Conversion</div>
+                          <div className="text-xs text-green-600 mt-1">↗ +2%</div>
+                        </>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-3">
@@ -413,7 +589,8 @@ export default function WebsiteDashboard() {
               </CardContent>
             </Card>
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </div>
       </div>
     </AppShell>
   );
