@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { PublicSalonHeader } from "@/components/public/PublicSalonHeader";
+import { CartProvider } from "@/components/booking/CartContext";
 
 export function PublicSalonAbout() {
   const params = useParams();
@@ -93,19 +94,21 @@ export function PublicSalonAbout() {
   // Success state
   if (pageData) {
     return (
-      <div className="public-salon-about" data-testid="public-salon-about">
-        <PublicSalonHeader 
-          salonSlug={slug || ''}
-          salonName={pageData.salon.name}
-          salonLogo={pageData.salon.logoUrl}
-          primaryColor={pageData.salon.primaryColor}
-        />
-        <TemplateRenderer
+      <CartProvider>
+        <div className="public-salon-about" data-testid="public-salon-about">
+          <PublicSalonHeader 
+            salonSlug={slug || ''}
+            salonName={pageData.salon.name}
+            salonLogo={pageData.salon.logoUrl}
+            primaryColor={pageData.salon.primaryColor}
+          />
+          <TemplateRenderer
           templateKey={templateKey}
           pageData={pageData}
           className="min-h-screen"
-        />
-      </div>
+          />
+        </div>
+      </CartProvider>
     );
   }
 
