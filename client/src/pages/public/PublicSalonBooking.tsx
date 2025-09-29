@@ -9,6 +9,7 @@ import { AlertCircle, RefreshCw, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CartProvider } from "@/components/booking/CartContext";
 import { EnhancedBookingWidget } from "@/components/booking/EnhancedBookingWidget";
+import { PublicSalonHeader } from "@/components/public/PublicSalonHeader";
 
 export function PublicSalonBooking() {
   const params = useParams();
@@ -260,6 +261,12 @@ export function PublicSalonBooking() {
     return (
       <CartProvider>
         <div className="public-salon-booking min-h-screen bg-background" data-testid="public-salon-booking">
+          <PublicSalonHeader 
+            salonSlug={slug}
+            salonName={pageData.salon.name}
+            salonLogo={pageData.salon.logoUrl}
+            primaryColor={pageData.salon.primaryColor}
+          />
           <div className="container mx-auto px-4 py-8">
             <EnhancedBookingWidget 
               data={{
