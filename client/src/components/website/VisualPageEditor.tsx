@@ -303,11 +303,12 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
                 Add Section
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Add New Section</DialogTitle>
+            <DialogContent className="w-[95vw] max-w-[95vw] h-[85vh] max-h-[85vh] sm:w-auto sm:max-w-2xl sm:h-auto sm:max-h-[90vh] p-3 sm:p-6">
+              <DialogHeader className="pb-3">
+                <DialogTitle className="text-lg sm:text-xl">Add New Section</DialogTitle>
               </DialogHeader>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <div className="overflow-y-auto flex-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 {SECTION_TYPES.map((sectionType) => {
                   const Icon = sectionType.icon;
                   return (
@@ -316,16 +317,17 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
                       className="cursor-pointer hover:shadow-md transition-shadow"
                       onClick={() => addSection(sectionType.id)}
                     >
-                      <CardContent className="p-4 text-center">
-                        <Icon className="h-8 w-8 mx-auto mb-2 text-primary" />
-                        <h4 className="font-semibold mb-1">{sectionType.name}</h4>
-                        <p className="text-xs text-muted-foreground">
+                      <CardContent className="p-3 sm:p-4 text-center">
+                        <Icon className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-2 text-primary" />
+                        <h4 className="font-semibold mb-1 text-sm sm:text-base">{sectionType.name}</h4>
+                        <p className="text-xs text-muted-foreground hidden sm:block">
                           {sectionType.description}
                         </p>
                       </CardContent>
                     </Card>
                   );
                 })}
+                </div>
               </div>
             </DialogContent>
           </Dialog>
