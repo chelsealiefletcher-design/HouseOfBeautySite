@@ -1991,6 +1991,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // API endpoint for salon page editing by slug (for visual page builder)
+  app.get('/api/salons/:salonId/pages/:pageSlug', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId, pageSlug } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      // Check if user has access to this salon
+      const hasAccess = user?.role === 'super_admin' || 
+        (user?.role === 'salon_admin' && user?.salonId === salonId);
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const page = await storage.getSalonPageBySlug(salonId, pageSlug);
+      
+      if (!page) {
+        // Create default page if it doesn't exist
+        const salon = await storage.getSalonById(salonId);
+        if (!salon) {
+          return res.status(404).json({ message: "Salon not found" });
+        }
+        
+        const newPage = await storage.createSalonPage(salonId, {
+          slug: pageSlug,
+          title: `${salon.name} - ${pageSlug}`,
+          type: pageSlug === 'home' ? 'home' : 'custom',
+          sections: [],
+          isPublished: true,
+        });
+        
+        return res.json(newPage);
+      }
+      
+      res.json(page);
+    } catch (error) {
+      console.error("Error fetching salon page:", error);
+      res.status(500).json({ message: "Failed to fetch salon page" });
+    }
+  });
+
+  // API endpoint for updating salon page content (for visual page builder)
+  app.patch('/api/salons/:salonId/pages/:pageSlug', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId, pageSlug } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      // Check if user has access to this salon
+      const hasAccess = user?.role === 'super_admin' || 
+        (user?.role === 'salon_admin' && user?.salonId === salonId);
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const salon = await storage.getSalonById(salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      const page = await storage.getSalonPageBySlug(salonId, pageSlug);
+      if (!page) {
+        return res.status(404).json({ message: "Page not found" });
+      }
+
+      const validatedData = insertSalonPageSchema.partial().parse(req.body);
+      const updatedPage = await storage.updateSalonPage(salonId, page.id, validatedData);
+      
+      // Invalidate public cache when pages are updated
+      invalidatePublicSalonCache(salon.slug);
+      
+      res.json(updatedPage);
+    } catch (error) {
+      console.error("Error updating salon page:", error);
+      res.status(500).json({ message: "Failed to update salon page" });
+    }
+  });
+
+  // API endpoint for media upload (for visual page builder)
+  app.post('/api/salons/:salonId/media/upload', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      // Check if user has access to this salon
+      const hasAccess = user?.role === 'super_admin' || 
+        (user?.role === 'salon_admin' && user?.salonId === salonId);
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // For now, return a placeholder response - in production this would integrate with object storage
+      // This would typically upload to AWS S3, Google Cloud Storage, or similar
+      const mockUrl = `/api/salons/${salonId}/media/placeholder-image.jpg`;
+      
+      res.json({ 
+        url: mockUrl,
+        message: "Media upload functionality ready for object storage integration" 
+      });
+    } catch (error) {
+      console.error("Error uploading media:", error);
+      res.status(500).json({ message: "Failed to upload media" });
+    }
+  });
+
   // Subscription Plan routes (public for pricing page)
   app.get('/api/subscription-plans', async (req: any, res) => {
     try {

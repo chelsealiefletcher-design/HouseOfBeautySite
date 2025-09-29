@@ -27,7 +27,10 @@ import {
   Smartphone,
   Monitor,
   Tablet,
+  Layout,
+  FileEdit,
 } from "lucide-react";
+import { VisualPageEditor } from "./VisualPageEditor";
 
 interface SalonSite {
   id: string;
@@ -80,6 +83,8 @@ const templates = [
 
 export function WebsiteManagement({ salonId }: { salonId: string }) {
   const [isEditing, setIsEditing] = useState(false);
+  const [currentView, setCurrentView] = useState<"overview" | "visual-editor">("overview");
+  const [editingPage, setEditingPage] = useState<string>("home");
   const { toast } = useToast();
 
   const { data: website, isLoading } = useQuery<SalonSite>({
@@ -188,6 +193,40 @@ export function WebsiteManagement({ salonId }: { salonId: string }) {
             </Card>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  // Show visual page editor if in editing mode
+  if (currentView === "visual-editor") {
+    return (
+      <div className="h-screen">
+        <div className="bg-white dark:bg-gray-900 border-b p-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="outline"
+              onClick={() => setCurrentView("overview")}
+              data-testid="back-to-overview"
+            >
+              ← Back to Overview
+            </Button>
+            <h2 className="text-xl font-semibold">
+              Editing {editingPage.charAt(0).toUpperCase() + editingPage.slice(1)} Page
+            </h2>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => window.open(`/site/${website?.salon?.slug}`, "_blank")}
+          >
+            <Eye className="h-4 w-4 mr-2" />
+            Preview Live Site
+          </Button>
+        </div>
+        <VisualPageEditor
+          salonId={salonId}
+          pageSlug={editingPage}
+          pageType={editingPage as "home" | "services" | "about" | "booking" | "custom"}
+        />
       </div>
     );
   }
@@ -456,15 +495,38 @@ export function WebsiteManagement({ salonId }: { salonId: string }) {
               <Eye className="h-4 w-4 mr-2" />
               Preview Website
             </Button>
-            <Button variant="outline" className="w-full justify-start" disabled>
-              <Image className="h-4 w-4 mr-2" />
-              Manage Media
-              <Badge variant="secondary" className="ml-auto">Coming Soon</Badge>
+            <Button 
+              variant="outline" 
+              className="w-full justify-start"
+              onClick={() => {
+                setEditingPage("home");
+                setCurrentView("visual-editor");
+              }}
+            >
+              <FileEdit className="h-4 w-4 mr-2" />
+              Edit Home Page
             </Button>
-            <Button variant="outline" className="w-full justify-start" disabled>
+            <Button 
+              variant="outline" 
+              className="w-full justify-start"
+              onClick={() => {
+                setEditingPage("services");
+                setCurrentView("visual-editor");
+              }}
+            >
+              <Layout className="h-4 w-4 mr-2" />
+              Edit Services Page
+            </Button>
+            <Button 
+              variant="outline" 
+              className="w-full justify-start"
+              onClick={() => {
+                setEditingPage("about");
+                setCurrentView("visual-editor");
+              }}
+            >
               <Type className="h-4 w-4 mr-2" />
-              Edit Content
-              <Badge variant="secondary" className="ml-auto">Coming Soon</Badge>
+              Edit About Page
             </Button>
           </CardContent>
         </Card>
