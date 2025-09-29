@@ -22,6 +22,8 @@ import {
 import { generatePublicNavigation } from "@/pages/public";
 import { useState } from "react";
 import { useCart } from "@/components/booking/CartContext";
+import { AuthModal } from "./AuthModal";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface PublicSalonHeaderProps {
   salonSlug: string;
@@ -40,9 +42,12 @@ export function PublicSalonHeader({
   const normalizeSlug = (s: string) => s.replace(/^\/?site\//, "").replace(/^\//, "");
   const slug = normalizeSlug(salonSlug);
   
-  const { customer, isAuthenticated } = useSalonAuth(slug);
+  const { customer, isAuthenticated, refetch } = useSalonAuth(slug);
   const { cartItems } = useCart();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<"login" | "register">("login");
+  const queryClient = useQueryClient();
 
   const navigation = generatePublicNavigation(slug, isAuthenticated);
   
@@ -64,6 +69,16 @@ export function PublicSalonHeader({
 
   const handleLogout = () => {
     window.location.href = `/api/salons/${slug}/auth/logout`;
+  };
+
+  const handleAuthSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/salons", slug, "auth", "me"] });
+    refetch?.();
+  };
+
+  const openAuthModal = (tab: "login" | "register") => {
+    setAuthModalTab(tab);
+    setAuthModalOpen(true);
   };
 
   return (
@@ -185,16 +200,21 @@ export function PublicSalonHeader({
               </DropdownMenu>
             ) : (
               <div className="hidden md:flex items-center space-x-2">
-                <Button variant="ghost" size="sm" asChild data-testid="login-button">
-                  <Link href={`/site/${slug}/login`}>
-                    <UserCircle className="h-4 w-4 mr-2" />
-                    Login
-                  </Link>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => openAuthModal("login")}
+                  data-testid="login-button"
+                >
+                  <UserCircle className="h-4 w-4 mr-2" />
+                  Login
                 </Button>
-                <Button size="sm" asChild data-testid="register-button">
-                  <Link href={`/site/${slug}/register`}>
-                    Sign Up
-                  </Link>
+                <Button 
+                  size="sm" 
+                  onClick={() => openAuthModal("register")}
+                  data-testid="register-button"
+                >
+                  Sign Up
                 </Button>
               </div>
             )}
@@ -250,28 +270,41 @@ export function PublicSalonHeader({
               {/* Mobile auth buttons for non-authenticated users */}
               {!isAuthenticated && (
                 <div className="pt-2 border-t border-gray-200 dark:border-gray-700 space-y-2">
-                  <Link 
-                    href={`/site/${slug}/login`}
-                    className="block px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md"
-                    onClick={() => setIsMobileMenuOpen(false)}
+                  <button 
+                    className="block w-full text-left px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md"
+                    onClick={() => {
+                      openAuthModal("login");
+                      setIsMobileMenuOpen(false);
+                    }}
                     data-testid="mobile-login-button"
                   >
                     Login
-                  </Link>
-                  <Link 
-                    href={`/site/${slug}/register`}
-                    className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-md"
-                    onClick={() => setIsMobileMenuOpen(false)}
+                  </button>
+                  <button 
+                    className="block w-full text-left px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-md"
+                    onClick={() => {
+                      openAuthModal("register");
+                      setIsMobileMenuOpen(false);
+                    }}
                     data-testid="mobile-register-button"
                   >
                     Sign Up
-                  </Link>
+                  </button>
                 </div>
               )}
             </div>
           </div>
         )}
       </div>
+      
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={handleAuthSuccess}
+        salonSlug={slug}
+        salonName={salonName || "Salon"}
+        defaultTab={authModalTab}
+      />
     </header>
   );
 }

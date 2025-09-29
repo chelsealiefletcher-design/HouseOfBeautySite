@@ -20,10 +20,11 @@ export function useSalonAuth(salonSlug: string | undefined) {
         customer: undefined,
         isLoading: false,
         isAuthenticated: false,
+        refetch: undefined,
       };
     }
 
-    const { data: customer, isLoading } = useQuery<SalonCustomer>({
+    const { data: customer, isLoading, refetch } = useQuery<SalonCustomer>({
       queryKey: ["/api/salons", salonSlug, "auth", "me"],
       queryFn: getQueryFn({ on401: "returnNull" }),
       retry: false,
@@ -33,6 +34,7 @@ export function useSalonAuth(salonSlug: string | undefined) {
       customer,
       isLoading,
       isAuthenticated: !!customer,
+      refetch,
     };
   } catch (error) {
     // Fallback for any React Context issues
@@ -41,6 +43,7 @@ export function useSalonAuth(salonSlug: string | undefined) {
       customer: undefined,
       isLoading: false,
       isAuthenticated: false,
+      refetch: undefined,
     };
   }
 }
