@@ -84,6 +84,7 @@ export interface IStorage {
   
   // Customer operations
   createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer>;
+  updateCustomer(customerId: string, updates: Partial<InsertCustomer>): Promise<Customer>;
   getCustomersBySalon(salonId: string): Promise<Customer[]>;
   getCustomerByEmail(email: string, salonId: string): Promise<Customer | undefined>;
   
@@ -539,6 +540,15 @@ export class DatabaseStorage implements IStorage {
   async createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer> {
     const [newCustomer] = await db.insert(customers).values([customer]).returning();
     return newCustomer;
+  }
+
+  async updateCustomer(customerId: string, updates: Partial<InsertCustomer>): Promise<Customer> {
+    const [updatedCustomer] = await db
+      .update(customers)
+      .set(updates)
+      .where(eq(customers.id, customerId))
+      .returning();
+    return updatedCustomer;
   }
 
   async getCustomersBySalon(salonId: string): Promise<Customer[]> {
