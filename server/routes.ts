@@ -741,64 +741,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Customer Login
-  app.post('/api/salons/:salonId/auth/login', authRateLimit, async (req, res) => {
-    try {
-      const salonId = req.params.salonId;
-      const { email, password } = req.body;
-      
-      if (!email || !password) {
-        return res.status(400).json({ message: "Email and password are required" });
-      }
-
-      // Verify salon exists
-      const salon = await storage.getSalonById(salonId);
-      if (!salon) {
-        return res.status(404).json({ message: "Salon not found" });
-      }
-
-      const customer = await storage.validateSalonCustomerPassword(salonId, email, password);
-      if (!customer) {
-        return res.status(401).json({ message: "Invalid email or password" });
-      }
-
-      // Regenerate session ID to prevent session fixation attacks
-      req.session.regenerate((err) => {
-        if (err) {
-          console.error('Session regeneration error:', err);
-          return res.status(500).json({ message: "Login failed" });
-        }
-        
-        // Store customer session after regeneration
-        (req.session as any).salonCustomer = {
-          id: customer.id,
-          salonId: customer.salonId,
-          email: customer.email,
-          firstName: customer.firstName,
-          lastName: customer.lastName,
-        };
-        
-        // Save session and respond
-        req.session.save((err) => {
-          if (err) {
-            console.error('Session save error:', err);
-            return res.status(500).json({ message: "Login failed" });
-          }
-          
-          // Remove password hash from response
-          const { passwordHash, resetPasswordToken, resetPasswordExpires, verificationToken, ...customerResponse } = customer;
-          
-          res.json({ 
-            message: "Login successful", 
-            customer: customerResponse 
-          });
-        });
-      });
-    } catch (error) {
-      console.error("Error logging in customer:", error);
-      res.status(500).json({ message: "Login failed" });
-    }
-  });
 
   // Customer Logout
   app.post('/api/salons/:salonId/auth/logout', async (req, res) => {
