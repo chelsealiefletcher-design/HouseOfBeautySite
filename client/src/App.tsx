@@ -62,6 +62,9 @@ function AppRoutes() {
       <Route path="/site/:slug/login" component={PublicSalonLogin} />
       <Route path="/site/:slug/register" component={PublicSalonRegister} />
       <Route path="/site/:slug/account" component={PublicSalonAccount} />
+      <Route path="/site/:slug/test">
+        {() => <div>TEST PAGE WORKS!</div>}
+      </Route>
       <Route path="/site/:slug/reset-password" component={PublicSalonResetPassword} />
       
       {/* Generic salon home route - MUST be last to avoid shadowing specific routes */}

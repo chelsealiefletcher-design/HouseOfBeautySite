@@ -180,12 +180,12 @@ export function PublicSalonHeader({
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 
-                    onClick={() => window.location.href = `/site/${slug}/account`} 
+                    onClick={() => window.location.href = `/site/${slug}/test`} 
                     className="w-full cursor-pointer" 
                     data-testid="account-link"
                   >
                     <User className="mr-2 h-4 w-4" />
-                    My Account
+                    TEST ROUTE
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/site/${slug}/booking`} className="w-full" data-testid="my-bookings-link">
