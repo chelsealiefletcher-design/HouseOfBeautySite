@@ -1013,11 +1013,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const salonId = req.salonId!;
       const { email, password } = req.body;
       
+      console.log(`🔐 LOGIN DEBUG: Attempting login for email=${email}, salonId=${salonId}, slug=${req.params.slug}`);
+      
       if (!email || !password) {
         return res.status(400).json({ message: "Email and password are required" });
       }
 
       const customer = await storage.validateSalonCustomerPassword(salonId, email, password);
+      console.log(`🔐 LOGIN DEBUG: Customer validation result: ${customer ? 'SUCCESS' : 'FAILED'}`);
+      
       if (!customer) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
