@@ -229,7 +229,7 @@ function QuickBookingForm({
               <SelectItem value="any">Any available staff</SelectItem>
               {staff.map(staffMember => (
                 <SelectItem key={staffMember.id} value={staffMember.id}>
-                  {staffMember.firstName} {staffMember.lastName}
+                  {staffMember.name || `${staffMember.firstName || ''} ${staffMember.lastName || ''}`.trim() || 'Staff Member'}
                 </SelectItem>
               ))}
             </SelectContent>

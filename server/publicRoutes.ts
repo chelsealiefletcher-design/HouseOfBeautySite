@@ -569,6 +569,8 @@ router.get('/api/public/site/:slug/booking', async (req: SiteRequest, res) => {
         category: service.category,
       })),
       sections,
+      // Ensure staff data is available for booking
+      staff: baseData.staff,
     };
 
     // Add shorter cache time for booking data (more dynamic)
