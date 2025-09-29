@@ -447,7 +447,7 @@ function MultiTreatmentBookingForm({
                 </div>
                 <div className="flex justify-between font-semibold">
                   <span>Total Price:</span>
-                  <span>${cartSummary.totalPrice.toFixed(2)}</span>
+                  <span>${(cartSummary.totalPrice || 0).toFixed(2)}</span>
                 </div>
               </div>
             </CardContent>

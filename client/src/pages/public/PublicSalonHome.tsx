@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Wifi, RefreshCw } from "lucide-react";
+import { PublicSalonHeader } from "@/components/public/PublicSalonHeader";
 
 export function PublicSalonHome() {
   const params = useParams();
@@ -148,6 +149,12 @@ export function PublicSalonHome() {
   if (pageData) {
     return (
       <div className="public-salon-home bg-white dark:bg-gray-900 transition-colors duration-300" data-testid="public-salon-home">
+        <PublicSalonHeader 
+          salonSlug={slug || ''}
+          salonName={pageData.salon.name}
+          salonLogo={pageData.salon.logoUrl}
+          primaryColor={pageData.salon.primaryColor}
+        />
         <TemplateRenderer
           templateKey={templateKey}
           pageData={pageData}

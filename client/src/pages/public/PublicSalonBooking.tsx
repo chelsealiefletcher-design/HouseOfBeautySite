@@ -262,7 +262,7 @@ export function PublicSalonBooking() {
       <CartProvider>
         <div className="public-salon-booking min-h-screen bg-background" data-testid="public-salon-booking">
           <PublicSalonHeader 
-            salonSlug={slug}
+            salonSlug={slug || ''}
             salonName={pageData.salon.name}
             salonLogo={pageData.salon.logoUrl}
             primaryColor={pageData.salon.primaryColor}
