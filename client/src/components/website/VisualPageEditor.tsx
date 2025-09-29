@@ -253,8 +253,9 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
       {/* Left Sidebar - Section List & Controls */}
-      <div className="w-80 bg-white dark:bg-gray-800 border-r overflow-y-auto">
-        <div className="p-4 border-b">
+      <div className="w-80 bg-white dark:bg-gray-800 border-r flex flex-col">
+        {/* Sticky Header with Save Button */}
+        <div className="sticky top-0 bg-white dark:bg-gray-800 p-4 border-b z-10">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold">Page Editor</h3>
             <Button
@@ -262,6 +263,7 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
               onClick={() => savePageMutation.mutate({ sections })}
               disabled={savePageMutation.isPending}
               data-testid="save-page-button"
+              className="shadow-md"
             >
               <Save className="h-4 w-4 mr-2" />
               {savePageMutation.isPending ? "Saving..." : "Save"}
@@ -287,8 +289,10 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
           </div>
         </div>
 
-        {/* Add Section Button */}
-        <div className="p-4 border-b">
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto">
+          {/* Add Section Button */}
+          <div className="p-4 border-b">
           <Dialog open={isAddingSectionOpen} onOpenChange={setIsAddingSectionOpen}>
             <DialogTrigger asChild>
               <Button className="w-full" data-testid="add-section-button">
@@ -387,6 +391,7 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
               )}
             </Droppable>
           </DragDropContext>
+          </div>
         </div>
       </div>
 
