@@ -179,11 +179,13 @@ export function PublicSalonHeader({
                     </div>
                   </div>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <a href={`/site/${slug}/account`} className="w-full" data-testid="account-link">
-                      <User className="mr-2 h-4 w-4" />
-                      My Account
-                    </a>
+                  <DropdownMenuItem 
+                    onClick={() => window.location.href = `/site/${slug}/account`} 
+                    className="w-full cursor-pointer" 
+                    data-testid="account-link"
+                  >
+                    <User className="mr-2 h-4 w-4" />
+                    My Account
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/site/${slug}/booking`} className="w-full" data-testid="my-bookings-link">
