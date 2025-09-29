@@ -3,6 +3,7 @@ import {
   salons,
   services,
   bookings,
+  bookingItems,
   customers,
   staffMembers,
   salonSites,
@@ -18,6 +19,8 @@ import {
   type InsertService,
   type Booking,
   type InsertBooking,
+  type BookingItem,
+  type InsertBookingItem,
   type Customer,
   type InsertCustomer,
   type StaffMember,
@@ -72,6 +75,12 @@ export interface IStorage {
   getBookingsByStatus(salonId: string, status: string): Promise<Booking[]>;
   checkBookingConflict(salonId: string, appointmentDate: Date, duration: number, staffMemberId?: string): Promise<boolean>;
   createBookingWithConflictCheck(salonId: string, appointmentDate: Date, duration: number, staffMemberId: string, bookingData: InsertBooking & { salonId: string }): Promise<Booking>;
+  
+  // Multi-treatment booking operations
+  createMultiTreatmentBooking(bookingData: InsertBooking & { salonId: string }, treatments: InsertBookingItem[]): Promise<Booking>;
+  getBookingItems(bookingId: string): Promise<BookingItem[]>;
+  createBookingItem(bookingItem: InsertBookingItem & { bookingId: string }): Promise<BookingItem>;
+  checkMultiTreatmentConflicts(salonId: string, treatments: { startTime: Date; duration: number; staffMemberId?: string }[]): Promise<boolean>;
   
   // Customer operations
   createCustomer(customer: InsertCustomer & { salonId: string }): Promise<Customer>;
@@ -513,7 +522,8 @@ export class DatabaseStorage implements IStorage {
     // Check for time overlaps with existing bookings
     for (const booking of existingBookings) {
       const existingStart = new Date(booking.appointmentDate);
-      const existingEnd = new Date(booking.appointmentDate.getTime() + booking.duration * 60 * 1000);
+      const duration = booking.duration || 0; // Handle nullable duration
+      const existingEnd = new Date(booking.appointmentDate.getTime() + duration * 60 * 1000);
 
       // Check if the proposed booking overlaps with this existing booking
       // Overlap exists if: proposed_start < existing_end AND proposed_end > existing_start
@@ -969,7 +979,8 @@ export class DatabaseStorage implements IStorage {
 
     for (const booking of existingBookings) {
       const existingStart = new Date(booking.appointmentDate);
-      const existingEnd = new Date(booking.appointmentDate.getTime() + booking.duration * 60 * 1000);
+      const duration = booking.duration || 0; // Handle nullable duration
+      const existingEnd = new Date(booking.appointmentDate.getTime() + duration * 60 * 1000);
 
       if (proposedStart < existingEnd && proposedEnd > existingStart) {
         return true;
@@ -977,6 +988,175 @@ export class DatabaseStorage implements IStorage {
     }
 
     return false;
+  }
+
+  // Multi-treatment booking operations
+  async createMultiTreatmentBooking(
+    bookingData: InsertBooking & { salonId: string }, 
+    treatments: InsertBookingItem[]
+  ): Promise<Booking> {
+    return await db.transaction(async (tx) => {
+      // Check conflicts for all treatments first
+      const conflicts = await this.checkMultiTreatmentConflicts(
+        bookingData.salonId,
+        treatments.map(t => ({
+          startTime: t.startTime,
+          duration: t.duration,
+          staffMemberId: t.staffMemberId || undefined // Convert null to undefined
+        }))
+      );
+
+      if (conflicts) {
+        throw new Error('MULTI_TREATMENT_BOOKING_CONFLICT');
+      }
+
+      // Calculate total duration and price
+      const totalDuration = treatments.reduce((sum, t) => sum + t.duration, 0);
+      const totalPrice = treatments.reduce((sum, t) => sum + parseFloat(t.price.toString()), 0);
+
+      // Create the main booking with multi-treatment flag
+      const mainBooking = {
+        ...bookingData,
+        isMultiTreatment: true,
+        totalDuration,
+        totalPrice: totalPrice.toString(),
+        // For multi-treatment, we don't set single service/staff fields
+        serviceId: null,
+        staffMemberId: null,
+        duration: null
+      };
+
+      const [newBooking] = await tx.insert(bookings).values([mainBooking]).returning();
+
+      // Create individual booking items
+      const bookingItemsData = treatments.map((treatment, index) => ({
+        ...treatment,
+        bookingId: newBooking.id,
+        sortOrder: index
+      }));
+
+      await tx.insert(bookingItems).values(bookingItemsData);
+
+      return newBooking;
+    });
+  }
+
+  async getBookingItems(bookingId: string): Promise<BookingItem[]> {
+    return await db
+      .select()
+      .from(bookingItems)
+      .where(eq(bookingItems.bookingId, bookingId))
+      .orderBy(bookingItems.sortOrder);
+  }
+
+  async createBookingItem(bookingItem: InsertBookingItem & { bookingId: string }): Promise<BookingItem> {
+    const [newBookingItem] = await db.insert(bookingItems).values([bookingItem]).returning();
+    return newBookingItem;
+  }
+
+  async checkMultiTreatmentConflicts(
+    salonId: string, 
+    treatments: { startTime: Date; duration: number; staffMemberId?: string }[]
+  ): Promise<boolean> {
+    // Check for conflicts within the treatment cart itself
+    for (let i = 0; i < treatments.length; i++) {
+      const treatment1 = treatments[i];
+      if (!treatment1.staffMemberId) continue;
+      
+      for (let j = i + 1; j < treatments.length; j++) {
+        const treatment2 = treatments[j];
+        if (!treatment2.staffMemberId || treatment1.staffMemberId !== treatment2.staffMemberId) continue;
+        
+        // Check if treatments for same staff overlap
+        const start1 = new Date(treatment1.startTime);
+        const end1 = new Date(start1.getTime() + treatment1.duration * 60 * 1000);
+        const start2 = new Date(treatment2.startTime);
+        const end2 = new Date(start2.getTime() + treatment2.duration * 60 * 1000);
+        
+        if (start1 < end2 && end1 > start2) {
+          return true; // Overlap found within cart
+        }
+      }
+    }
+    
+    // Check each treatment against existing bookings and booking items
+    for (const treatment of treatments) {
+      if (!treatment.staffMemberId) continue;
+      
+      // Check against legacy single-treatment bookings
+      const legacyConflict = await this.checkBookingConflict(
+        salonId,
+        treatment.startTime,
+        treatment.duration,
+        treatment.staffMemberId
+      );
+      
+      if (legacyConflict) {
+        return true;
+      }
+      
+      // Check against existing booking items
+      const itemConflict = await this.checkBookingItemConflict(
+        salonId,
+        treatment.startTime,
+        treatment.duration,
+        treatment.staffMemberId
+      );
+      
+      if (itemConflict) {
+        return true;
+      }
+    }
+    
+    return false;
+  }
+
+  // New method to check conflicts against booking items
+  private async checkBookingItemConflict(
+    salonId: string,
+    appointmentDate: Date,
+    duration: number,
+    staffMemberId: string
+  ): Promise<boolean> {
+    const proposedStart = new Date(appointmentDate);
+    const proposedEnd = new Date(appointmentDate.getTime() + duration * 60 * 1000);
+
+    // Get all booking items on the same day for this staff member
+    const dayStart = new Date(appointmentDate);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(appointmentDate);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const existingItems = await db
+      .select({
+        startTime: bookingItems.startTime,
+        duration: bookingItems.duration,
+        bookingStatus: bookings.status
+      })
+      .from(bookingItems)
+      .innerJoin(bookings, eq(bookingItems.bookingId, bookings.id))
+      .where(
+        and(
+          eq(bookings.salonId, salonId),
+          eq(bookingItems.staffMemberId, staffMemberId),
+          sql`${bookings.status} IN ('confirmed', 'pending')`,
+          gte(bookingItems.startTime, dayStart),
+          lte(bookingItems.startTime, dayEnd)
+        )
+      );
+
+    // Check for time overlaps with existing booking items
+    for (const item of existingItems) {
+      const existingStart = new Date(item.startTime);
+      const existingEnd = new Date(item.startTime.getTime() + item.duration * 60 * 1000);
+
+      // Check if the proposed booking overlaps with this existing item
+      if (proposedStart < existingEnd && proposedEnd > existingStart) {
+        return true; // Conflict found
+      }
+    }
+
+    return false; // No conflicts
   }
 
   // Subscription Plan operations

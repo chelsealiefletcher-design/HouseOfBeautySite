@@ -132,20 +132,26 @@ export const customers = pgTable("customers", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Bookings table
+// Bookings table - Enhanced to support multiple treatments
 export const bookings = pgTable("bookings", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   salonId: uuid("salon_id").notNull().references(() => salons.id, { onDelete: "cascade" }),
   customerId: uuid("customer_id").notNull().references(() => customers.id),
+  // For backwards compatibility with single-treatment bookings
   staffMemberId: uuid("staff_member_id").references(() => staffMembers.id),
-  serviceId: uuid("service_id").notNull().references(() => services.id),
+  serviceId: uuid("service_id").references(() => services.id),
   appointmentDate: timestamp("appointment_date").notNull(),
-  duration: integer("duration").notNull(),
+  // Total duration for all treatments in this booking session
+  totalDuration: integer("total_duration").notNull().default(0),
+  // Legacy duration field for backwards compatibility
+  duration: integer("duration"),
   totalPrice: decimal("total_price", { precision: 10, scale: 2 }).notNull(),
   commissionAmount: decimal("commission_amount", { precision: 10, scale: 2 }),
   status: bookingStatusEnum("status").notNull().default("pending"),
   notes: text("notes"),
   paymentIntentId: varchar("payment_intent_id"),
+  // Indicates if this is a multi-treatment booking or legacy single treatment
+  isMultiTreatment: boolean("is_multi_treatment").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
@@ -155,6 +161,32 @@ export const bookings = pgTable("bookings", {
   index("bookings_staff_date_idx").on(table.staffMemberId, table.appointmentDate),
   // Index for booking status queries
   index("bookings_status_idx").on(table.status),
+  // Index for multi-treatment bookings
+  index("bookings_multi_treatment_idx").on(table.isMultiTreatment),
+]);
+
+// Booking Items table - Individual treatments within a booking session
+export const bookingItems = pgTable("booking_items", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
+  serviceId: uuid("service_id").notNull().references(() => services.id),
+  staffMemberId: uuid("staff_member_id").references(() => staffMembers.id),
+  // Absolute start time for this treatment (not relative to booking)
+  startTime: timestamp("start_time").notNull(),
+  duration: integer("duration").notNull(),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  commissionAmount: decimal("commission_amount", { precision: 10, scale: 2 }),
+  notes: text("notes"),
+  // Order of treatments in the booking session
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  // Performance index for booking items lookup
+  index("booking_items_booking_idx").on(table.bookingId),
+  // Index for staff scheduling
+  index("booking_items_staff_time_idx").on(table.staffMemberId, table.startTime),
+  // Index for sorting items within a booking
+  index("booking_items_sort_idx").on(table.bookingId, table.sortOrder),
 ]);
 
 // Salon Sites table
@@ -314,7 +346,7 @@ export const customersRelations = relations(customers, ({ one, many }) => ({
   bookings: many(bookings),
 }));
 
-export const bookingsRelations = relations(bookings, ({ one }) => ({
+export const bookingsRelations = relations(bookings, ({ one, many }) => ({
   salon: one(salons, {
     fields: [bookings.salonId],
     references: [salons.id],
@@ -330,6 +362,22 @@ export const bookingsRelations = relations(bookings, ({ one }) => ({
   service: one(services, {
     fields: [bookings.serviceId],
     references: [services.id],
+  }),
+  bookingItems: many(bookingItems),
+}));
+
+export const bookingItemsRelations = relations(bookingItems, ({ one }) => ({
+  booking: one(bookings, {
+    fields: [bookingItems.bookingId],
+    references: [bookings.id],
+  }),
+  service: one(services, {
+    fields: [bookingItems.serviceId],
+    references: [services.id],
+  }),
+  staffMember: one(staffMembers, {
+    fields: [bookingItems.staffMemberId],
+    references: [staffMembers.id],
   }),
 }));
 
@@ -373,6 +421,14 @@ export const insertBookingSchema = createInsertSchema(bookings).omit({
   updatedAt: true,
 }).extend({
   appointmentDate: z.coerce.date()
+});
+
+export const insertBookingItemSchema = createInsertSchema(bookingItems).omit({
+  id: true,
+  bookingId: true,  // bookingId comes from parent booking
+  createdAt: true,
+}).extend({
+  startTime: z.coerce.date()
 });
 
 export const insertCustomerSchema = createInsertSchema(customers).omit({
@@ -582,6 +638,7 @@ export type User = typeof users.$inferSelect;
 export type Salon = typeof salons.$inferSelect;
 export type Service = typeof services.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
+export type BookingItem = typeof bookingItems.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type StaffMember = typeof staffMembers.$inferSelect;
 export type SalonSite = typeof salonSites.$inferSelect;
@@ -594,6 +651,7 @@ export type InsertUser = typeof users.$inferInsert;
 export type InsertSalon = z.infer<typeof insertSalonSchema>;
 export type InsertService = z.infer<typeof insertServiceSchema>;
 export type InsertBooking = z.infer<typeof insertBookingSchema>;
+export type InsertBookingItem = z.infer<typeof insertBookingItemSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type InsertStaffMember = z.infer<typeof insertStaffMemberSchema>;
 export type InsertSalonSite = z.infer<typeof insertSalonSiteSchema>;
