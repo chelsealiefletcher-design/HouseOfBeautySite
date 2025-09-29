@@ -181,7 +181,7 @@ export function BookingForm({ salonId, trigger, onSuccess }: BookingFormProps) {
     const bookingData = {
       customerId: data.customerId,
       serviceId: data.serviceId,
-      staffMemberId: (data.staffMemberId && data.staffMemberId !== "any") ? data.staffMemberId : null,
+      staffMemberId: (data.staffMemberId && data.staffMemberId !== "any") ? data.staffMemberId : staff[0]?.id || null,
       appointmentDate: appointmentDateTime.toISOString(),
       duration: selectedService.duration,
       totalPrice: selectedService.price,
@@ -332,7 +332,7 @@ export function BookingForm({ salonId, trigger, onSuccess }: BookingFormProps) {
                   name="staffMemberId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Staff Member (Optional)</FormLabel>
+                      <FormLabel>Staff Member</FormLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger data-testid="select-staff">
@@ -340,6 +340,7 @@ export function BookingForm({ salonId, trigger, onSuccess }: BookingFormProps) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
+                          <SelectItem value="any">Any Available Staff</SelectItem>
                           {staff.map((member: StaffMember) => (
                             <SelectItem key={member.id} value={member.id}>
                               {member.userId}

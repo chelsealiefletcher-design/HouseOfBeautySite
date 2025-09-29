@@ -50,9 +50,13 @@ export function ServiceSelector({ services, open, onOpenChange, disabled = false
   });
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-US', {
+    // Use salon's currency if available, otherwise default to GBP
+    const currency = 'GBP'; // TODO: Get from salon context
+    const locale = currency === 'GBP' ? 'en-GB' : 'en-US';
+    
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: 'USD',
+      currency: currency,
     }).format(price);
   };
 
