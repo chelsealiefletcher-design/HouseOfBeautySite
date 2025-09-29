@@ -76,26 +76,23 @@ export function PublicSalonAccount() {
     if (!slug) return;
     
     try {
-      const response = await apiRequest(`/api/salons/${slug}/auth/me`);
+      const customerData = await apiRequest(`/api/salons/${slug}/auth/me`);
       
-      if (response.ok) {
-        const customerData = await response.json();
-        setCustomer(customerData);
-        profileForm.reset({
-          firstName: customerData.firstName || "",
-          lastName: customerData.lastName || "",
-          phone: customerData.phone || "",
-        });
-      } else if (response.status === 401) {
+      setCustomer(customerData);
+      profileForm.reset({
+        firstName: customerData.firstName || "",
+        lastName: customerData.lastName || "",
+        phone: customerData.phone || "",
+      });
+    } catch (error: any) {
+      console.error("Auth check error:", error);
+      if (error.message?.includes('401')) {
         // Not authenticated, redirect to login
         setLocation(`/site/${slug}/login`);
         return;
       } else {
         setError("Failed to load profile");
       }
-    } catch (err) {
-      console.error("Auth check error:", err);
-      setError("Network error. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -108,7 +105,7 @@ export function PublicSalonAccount() {
     setError("");
 
     try {
-      const response = await apiRequest(`/api/salons/${slug}/auth/me`, {
+      const result = await apiRequest(`/api/salons/${slug}/auth/me`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -116,17 +113,11 @@ export function PublicSalonAccount() {
         body: JSON.stringify(data),
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        setCustomer(result.customer);
-        toast({
-          title: "Profile updated!",
-          description: "Your profile information has been saved.",
-        });
-      } else {
-        const errorData = await response.json();
-        setError(errorData.message || "Failed to update profile");
-      }
+      setCustomer(result.customer);
+      toast({
+        title: "Profile updated!",
+        description: "Your profile information has been saved.",
+      });
     } catch (err) {
       console.error("Profile update error:", err);
       setError("Network error. Please try again.");
