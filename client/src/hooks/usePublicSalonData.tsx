@@ -88,7 +88,10 @@ function processPageData(data: any, pageType: "home" | "services" | "about" | "b
     },
     site: data.site || undefined,
     pages: data.pages || [],
-    seo: data.seo || {},
+    seo: { 
+      ...(data.seo || {}), 
+      pageName: pageType 
+    },
   };
 
   // Add page-specific data
