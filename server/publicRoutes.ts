@@ -699,7 +699,9 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     const dayName = dayNames[appointmentDay];
     const dayHours = activeSettings.businessHours[dayName];
 
-    if (!dayHours.isOpen) {
+    console.log('[BOOKING DEBUG] Day:', dayName, 'Hours:', dayHours);
+
+    if (!dayHours || !dayHours.isOpen) {
       return res.status(400).json({
         success: false,
         error: "This salon is closed on the selected day. Please choose a different date.",

@@ -631,25 +631,21 @@ export const salonSchedulingSettingsSchema = z.object({
 });
 
 // Default salon scheduling settings
-export const defaultSalonSchedulingSettings: z.infer<typeof salonSchedulingSettingsSchema> = {
+export const defaultSalonSchedulingSettings: any = {
   timezone: "Europe/London", // Default to UK timezone
   businessHours: {
-    "1": [{ open: "09:00", close: "17:00" }], // Monday
-    "2": [{ open: "09:00", close: "17:00" }], // Tuesday
-    "3": [{ open: "09:00", close: "17:00" }], // Wednesday
-    "4": [{ open: "09:00", close: "17:00" }], // Thursday
-    "5": [{ open: "09:00", close: "17:00" }], // Friday
-    "0": [], // Sunday - closed
-    "6": [], // Saturday - closed
+    monday: { isOpen: true, openTime: "09:00", closeTime: "17:00" },
+    tuesday: { isOpen: true, openTime: "09:00", closeTime: "17:00" },
+    wednesday: { isOpen: true, openTime: "09:00", closeTime: "17:00" },
+    thursday: { isOpen: true, openTime: "09:00", closeTime: "17:00" },
+    friday: { isOpen: true, openTime: "09:00", closeTime: "17:00" },
+    saturday: { isOpen: false, openTime: "09:00", closeTime: "17:00" },
+    sunday: { isOpen: false, openTime: "09:00", closeTime: "17:00" },
   },
-  leadTimeMinutes: 120, // 2 hours lead time
-  bookingWindow: {
-    maxDaysFromNow: 30, // Can book up to 30 days ahead
-  },
-  buffers: {
-    beforeMinutes: 5,
-    afterMinutes: 5,
-  },
+  leadTime: 120, // 2 hours lead time in minutes
+  bookingWindow: 30, // Can book up to 30 days ahead
+  bufferBeforeMinutes: 5,
+  bufferAfterMinutes: 5,
 };
 
 // Select types
