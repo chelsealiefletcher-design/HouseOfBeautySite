@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { CartProvider } from "@/components/booking/CartContext";
 
 export function PublicSalonBooking() {
   const params = useParams();
@@ -268,13 +269,15 @@ export function PublicSalonBooking() {
     };
 
     return (
-      <div className="public-salon-booking" data-testid="public-salon-booking">
-        <TemplateRenderer
-          templateKey={templateKey}
-          pageData={enhancedPageData}
-          className="min-h-screen"
-        />
-      </div>
+      <CartProvider>
+        <div className="public-salon-booking" data-testid="public-salon-booking">
+          <TemplateRenderer
+            templateKey={templateKey}
+            pageData={enhancedPageData}
+            className="min-h-screen"
+          />
+        </div>
+      </CartProvider>
     );
   }
 

@@ -197,6 +197,45 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
       return autoSections;
     }
     
+    // Auto-generate booking section for booking pages
+    if (pageData.seo?.pageName === "booking") {
+      const autoSections = [];
+      
+      // Type assertion for booking-specific properties added by PublicSalonBooking
+      const bookingPageData = pageData as PageData & {
+        services?: any[];
+        onBookingSubmit?: (data: any) => void;
+        onMultiTreatmentBookingSubmit?: (cartData: any[], customerData: any) => void;
+        preSelectedService?: string;
+        preSelectedStaff?: string;
+        isSubmittingBooking?: boolean;
+      };
+      
+      // Create professional booking section with enhanced widget
+      autoSections.push({
+        id: "auto-booking-enhanced",
+        type: "custom", // Use "custom" type since "enhanced-booking" may not be in enum
+        order: 0,
+        content: {
+          componentType: "enhanced-booking", // Store actual component type in content
+          title: `Book Your ${pageData.salon.name} Experience`,
+          subtitle: "SCHEDULE YOUR PERFECT APPOINTMENT",
+          description: "Select your preferred treatments and schedule your appointment. Choose from individual services or create a personalized multi-treatment experience.",
+          showQuickBooking: true,
+          enableMultiTreatmentBooking: true,
+          services: bookingPageData.services || [],
+          staff: pageData.staff || [],
+          onBookingSubmit: bookingPageData.onBookingSubmit,
+          onMultiTreatmentBookingSubmit: bookingPageData.onMultiTreatmentBookingSubmit,
+          preSelectedService: bookingPageData.preSelectedService,
+          preSelectedStaff: bookingPageData.preSelectedStaff,
+          isSubmitting: bookingPageData.isSubmittingBooking,
+        }
+      });
+      
+      return autoSections;
+    }
+    
     return sections;
   };
   
@@ -223,7 +262,9 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
     }
 
     return sectionsToRender.map((section) => {
-      const SectionComponent = TemplateRegistry.getSection(section.type) || DefaultSection;
+      // For custom sections with componentType, use that for component lookup
+      const componentType = section.content?.componentType || section.type;
+      const SectionComponent = TemplateRegistry.getSection(componentType) || DefaultSection;
       
       return (
         <SectionWrapper 
