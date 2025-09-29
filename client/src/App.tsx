@@ -63,7 +63,9 @@ function AppRoutes() {
       
       {/* Customer authentication routes */}
       <Route path="/site/:slug/login" component={PublicSalonLogin} />
-      <Route path="/site/:slug/register" component={PublicSalonRegister} />
+      <Route path="/site/:slug/register">
+        <PublicSalonRegister />
+      </Route>
       <Route path="/site/:slug/account" component={PublicSalonAccount} />
       <Route path="/site/:slug/reset-password" component={PublicSalonResetPassword} />
       
