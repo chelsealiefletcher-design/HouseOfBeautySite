@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CartProvider } from "@/components/booking/CartContext";
+import { EnhancedBookingWidget } from "@/components/booking/EnhancedBookingWidget";
 
 export function PublicSalonBooking() {
   const params = useParams();
@@ -254,28 +255,30 @@ export function PublicSalonBooking() {
     );
   }
 
-  // Success state - render template with booking functionality
+  // Success state - render EnhancedBookingWidget directly with proper data structure
   if (pageData) {
-    // Enhance page data with booking handlers
-    const enhancedPageData = {
-      ...pageData,
-      onBookingSubmit: handleBookingSubmit,
-      onMultiTreatmentBookingSubmit: handleMultiTreatmentBookingSubmit,
-      preSelectedService,
-      preSelectedStaff,
-      isSubmittingBooking: isSubmittingBooking || isSubmittingMultiBooking, // Expose mutation loading state
-      enableMultiTreatmentBooking: true, // Enable new cart functionality
-      showQuickBooking: true, // Show both tabs
-    };
-
     return (
       <CartProvider>
-        <div className="public-salon-booking" data-testid="public-salon-booking">
-          <TemplateRenderer
-            templateKey={templateKey}
-            pageData={enhancedPageData}
-            className="min-h-screen"
-          />
+        <div className="public-salon-booking min-h-screen bg-background" data-testid="public-salon-booking">
+          <div className="container mx-auto px-4 py-8">
+            <EnhancedBookingWidget 
+              data={{
+                title: `Book Your ${pageData?.salon?.name || 'Salon'} Experience`,
+                subtitle: "SCHEDULE YOUR PERFECT APPOINTMENT", 
+                description: "Select your preferred treatments and schedule your appointment. Choose from individual services or create a personalized multi-treatment experience.",
+                availableServices: pageData?.featuredServices || [],
+                availableStaff: pageData?.staff || [],
+                salon: pageData?.salon,
+                preSelectedService,
+                preSelectedStaff,
+                onBookingSubmit: handleBookingSubmit,
+                onMultiTreatmentBookingSubmit: handleMultiTreatmentBookingSubmit,
+                enableMultiTreatmentBooking: true,
+                showQuickBooking: true,
+                isSubmittingBooking: isSubmittingBooking || isSubmittingMultiBooking
+              }}
+            />
+          </div>
         </div>
       </CartProvider>
     );
