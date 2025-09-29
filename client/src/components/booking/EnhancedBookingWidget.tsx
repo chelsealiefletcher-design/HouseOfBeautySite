@@ -166,10 +166,16 @@ function QuickBookingForm({
         return;
       }
       
+      // Format date in local timezone to avoid UTC conversion issues
+      const year = formData.appointmentDate?.getFullYear();
+      const month = String(formData.appointmentDate?.getMonth()! + 1).padStart(2, '0');
+      const day = String(formData.appointmentDate?.getDate()).padStart(2, '0');
+      const localDateString = `${year}-${month}-${day}`;
+      
       await onSubmit({
         serviceId: formData.serviceId,
         staffMemberId: staffMemberId,
-        appointmentDate: formData.appointmentDate?.toISOString().split('T')[0] || '', // Send as YYYY-MM-DD
+        appointmentDate: localDateString, // Send as YYYY-MM-DD in local timezone
         appointmentTime: formData.appointmentTime,
         customerInfo: {
           firstName: firstName,
