@@ -93,10 +93,10 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
   };
 
   return (
-    <section className={`services-section py-16 ${className}`} data-testid="services-section">
-      <div className="container mx-auto px-4">
+    <section className={`services-section py-20 bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 ${className}`} data-testid="services-section">
+      <div className="container mx-auto px-4 max-w-7xl">
         {/* Header */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-16">
           {subtitle && (
             <div 
               className="text-sm font-medium uppercase tracking-wide mb-4"
@@ -108,7 +108,7 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
           )}
           
           <h2 
-            className="text-3xl md:text-4xl font-bold mb-6"
+            className="text-4xl md:text-5xl lg:text-6xl font-bold mb-8 tracking-tight"
             style={{ 
               color: theme?.colors?.text,
               fontFamily: theme?.typography?.headingFont 
@@ -120,7 +120,7 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
           
           {description && (
             <p 
-              className="text-lg max-w-3xl mx-auto"
+              className="text-xl md:text-2xl max-w-4xl mx-auto leading-relaxed opacity-90"
               style={{ color: theme?.colors?.textSecondary }}
               data-testid="services-description"
             >
@@ -157,19 +157,21 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
             {filteredServices.map((service: Service) => (
               <Card 
                 key={service.id} 
-                className="h-full hover:shadow-lg transition-shadow duration-300"
+                className="h-full hover:shadow-2xl hover:scale-105 transition-all duration-500 bg-white dark:bg-gray-800 border-0 shadow-xl overflow-hidden group"
                 data-testid={`service-card-${service.id}`}
               >
-                <CardHeader>
+                <CardHeader className="bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/10 to-transparent group-hover:from-blue-50/20 group-hover:to-purple-50/20 transition-all duration-500" />
+                  <div className="relative z-10">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
-                      <CardTitle className="text-xl mb-2" data-testid={`service-name-${service.id}`}>
+                      <CardTitle className="text-2xl font-bold mb-3 bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-200 bg-clip-text text-transparent" data-testid={`service-name-${service.id}`}>
                         {service.name}
                       </CardTitle>
                       {showCategories && service.category && (
                         <Badge 
                           variant="secondary" 
-                          className="mb-2"
+                          className="mb-3 bg-gradient-to-r from-blue-100 to-purple-100 text-blue-800 border-0 font-medium"
                           data-testid={`service-category-${service.id}`}
                         >
                           {service.category}
@@ -179,20 +181,20 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
                     
                     {showPricing && (
                       <div 
-                        className="text-lg font-bold"
-                        style={{ color: theme?.colors?.primary }}
+                        className="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent"
                         data-testid={`service-price-${service.id}`}
                       >
                         {formatPrice(service.price)}
                       </div>
                     )}
                   </div>
+                  </div>
                 </CardHeader>
                 
-                <CardContent>
+                <CardContent className="p-6">
                   {service.description && (
                     <CardDescription 
-                      className="mb-4"
+                      className="mb-6 text-base leading-relaxed text-gray-600 dark:text-gray-300"
                       data-testid={`service-description-${service.id}`}
                     >
                       {service.description}
@@ -212,11 +214,12 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
                     
                     {showBookingButton && (
                       <Button
-                        size="sm"
+                        size="lg"
+                        className="w-full font-semibold shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
                         onClick={() => handleBookService(service)}
                         data-testid={`service-book-${service.id}`}
                       >
-                        Book Now
+                        Book This Service
                       </Button>
                     )}
                   </div>

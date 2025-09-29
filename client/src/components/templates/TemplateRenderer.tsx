@@ -115,38 +115,49 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
   const getEnhancedSections = () => {
     let sections = pageData.sections || [];
     
-    // For home pages with minimal sections, auto-populate with available data
-    if (pageData.seo?.pageName === "home" && sections.length <= 1) {
+    // For home pages, enhance with professional sections 
+    if (pageData.seo?.pageName === "home") {
       const autoSections = [];
       
-      // Keep existing hero section if it exists
+      // Replace basic hero sections with professional ones
       const existingHero = sections.find(s => s.type === "hero");
-      if (existingHero) {
+      const isBasicHero = existingHero && (
+        !existingHero.data?.primaryCTA || 
+        !existingHero.data?.backgroundImage || 
+        existingHero.data?.backgroundType === "gradient"
+      );
+      
+      if (existingHero && !isBasicHero) {
+        // Keep sophisticated hero sections as-is
         autoSections.push(existingHero);
       } else {
-        // Create default hero section
+        // Create professional hero section (replacing basic ones)
         autoSections.push({
-          id: "auto-hero",
-          type: "hero",
+          id: "auto-hero-professional",
+          type: "hero", 
           data: {
             title: pageData.salon.name,
-            subtitle: "EXPERIENCE PREMIUM BEAUTY SERVICES",
-            description: pageData.salon.description || "Transform your look with our expert stylists and premium treatments in a luxurious setting.",
+            subtitle: "LUXURY BEAUTY & WELLNESS EXPERIENCE",
+            description: pageData.salon.description || "Experience the finest in beauty and wellness with our expert team, premium products, and luxurious atmosphere designed for your complete transformation.",
             primaryCTA: {
-              text: "Book Appointment",
-              link: "/booking",
+              text: "Book Your Experience",
+              link: `/site/${pageData.salon.slug}/booking`,
               style: "primary"
             },
             secondaryCTA: {
-              text: "View Services",
-              link: "/services",
+              text: "Explore Services",
+              link: `/site/${pageData.salon.slug}/services`, 
               style: "outline"
             },
-            backgroundType: "gradient",
+            backgroundImage: "/attached_assets/stock_images/luxury_beauty_salon__faee1ef1.jpg",
+            backgroundType: "image",
+            overlay: true,
+            overlayOpacity: 0.4,
             showTrustBadges: true,
             showContactInfo: true,
             showOpenHours: true,
-            height: "large"
+            height: "large",
+            textColor: "white"
           }
         });
       }
@@ -157,13 +168,16 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
           id: "auto-services",
           type: "services",
           data: {
-            title: "Our Featured Services",
-            description: "Discover our range of professional beauty and wellness treatments",
+            title: "Our Signature Services",
+            subtitle: "PREMIUM TREATMENTS",
+            description: "Indulge in our carefully curated selection of luxury beauty and wellness treatments, performed by expert professionals using only the finest products.",
             showPricing: true,
-            showDuration: true,
+            showDuration: true, 
             showBookingButton: true,
+            showCategories: true,
             layout: "grid",
-            columns: 3
+            columns: 3,
+            maxItems: 6
           }
         });
       }
