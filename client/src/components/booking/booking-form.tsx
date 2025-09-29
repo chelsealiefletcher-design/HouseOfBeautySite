@@ -181,7 +181,7 @@ export function BookingForm({ salonId, trigger, onSuccess }: BookingFormProps) {
     const bookingData = {
       customerId: data.customerId,
       serviceId: data.serviceId,
-      staffMemberId: data.staffMemberId || null,
+      staffMemberId: (data.staffMemberId && data.staffMemberId !== "any") ? data.staffMemberId : null,
       appointmentDate: appointmentDateTime.toISOString(),
       duration: selectedService.duration,
       totalPrice: selectedService.price,

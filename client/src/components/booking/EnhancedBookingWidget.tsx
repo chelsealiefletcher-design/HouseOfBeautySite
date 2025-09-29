@@ -72,7 +72,7 @@ function QuickBookingForm({
   const { toast } = useToast();
   const [formData, setFormData] = useState<QuickBookingFormData>({
     serviceId: preSelectedService || "",
-    staffMemberId: preSelectedStaff || "",
+    staffMemberId: preSelectedStaff || "any",
     appointmentDate: undefined,
     appointmentTime: "",
     customerName: "",
@@ -221,7 +221,7 @@ function QuickBookingForm({
               <SelectValue placeholder="Any available staff" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Any available staff</SelectItem>
+              <SelectItem value="any">Any available staff</SelectItem>
               {staff.map(staffMember => (
                 <SelectItem key={staffMember.id} value={staffMember.id}>
                   {staffMember.firstName} {staffMember.lastName}

@@ -61,11 +61,11 @@ function TimeSlotPicker({ cartItem, availableStaff, onUpdate }: TimeSlotPickerPr
       const startTime = new Date(selectedDate);
       startTime.setHours(hours, minutes, 0, 0);
 
-      const staffMember = availableStaff.find(staff => staff.id === selectedStaff);
+      const staffMember = (selectedStaff && selectedStaff !== "any") ? availableStaff.find(staff => staff.id === selectedStaff) : undefined;
       
       onUpdate({
         startTime,
-        staffMemberId: selectedStaff || undefined,
+        staffMemberId: (selectedStaff && selectedStaff !== "any") ? selectedStaff : undefined,
         staffName: staffMember?.firstName ? `${staffMember.firstName} ${staffMember.lastName}` : undefined,
         notes,
       });
@@ -143,7 +143,7 @@ function TimeSlotPicker({ cartItem, availableStaff, onUpdate }: TimeSlotPickerPr
                   <SelectValue placeholder="Any available staff" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Any available staff</SelectItem>
+                  <SelectItem value="any">Any available staff</SelectItem>
                   {availableStaff.map(staff => (
                     <SelectItem key={staff.id} value={staff.id}>
                       {staff.firstName} {staff.lastName}
