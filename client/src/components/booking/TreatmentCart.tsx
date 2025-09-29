@@ -65,7 +65,7 @@ function TimeSlotPicker({ cartItem, availableStaff, onUpdate }: TimeSlotPickerPr
       
       onUpdate({
         startTime,
-        staffMemberId: (selectedStaff && selectedStaff !== "any") ? selectedStaff : undefined,
+        staffMemberId: (selectedStaff && selectedStaff !== "any") ? selectedStaff : (availableStaff[0]?.id || undefined),
         staffName: staffMember?.firstName ? `${staffMember.firstName} ${staffMember.lastName}` : undefined,
         notes,
       });

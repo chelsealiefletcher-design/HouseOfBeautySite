@@ -149,6 +149,7 @@ function QuickBookingForm({
     try {
       await onSubmit({
         ...formData,
+        staffMemberId: formData.staffMemberId === "any" ? (staff[0]?.id || null) : formData.staffMemberId,
         appointmentDateTime: formData.appointmentDate && formData.appointmentTime
           ? (() => {
               const [hours, minutes] = formData.appointmentTime.split(':').map(Number);
