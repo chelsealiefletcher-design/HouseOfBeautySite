@@ -55,19 +55,17 @@ function AppRoutes() {
       <Route path="/" component={Landing} />
       <Route path="/pricing" component={Pricing} />
       
-      {/* Public salon website routes */}
-      <Route path="/site/:slug" component={PublicSalonHome} />
+      {/* Public salon website routes - specific routes BEFORE generic ones */}
       <Route path="/site/:slug/services" component={PublicSalonServices} />
       <Route path="/site/:slug/about" component={PublicSalonAbout} />
       <Route path="/site/:slug/booking" component={PublicSalonBooking} />
-      
-      {/* Customer authentication routes */}
       <Route path="/site/:slug/login" component={PublicSalonLogin} />
-      <Route path="/site/:slug/register">
-        <PublicSalonRegister />
-      </Route>
+      <Route path="/site/:slug/register" component={PublicSalonRegister} />
       <Route path="/site/:slug/account" component={PublicSalonAccount} />
       <Route path="/site/:slug/reset-password" component={PublicSalonResetPassword} />
+      
+      {/* Generic salon home route - MUST be last to avoid shadowing specific routes */}
+      <Route path="/site/:slug" component={PublicSalonHome} />
       
       {/* Authentication flow */}
       <Route path="/post-login" component={PostLogin} />
