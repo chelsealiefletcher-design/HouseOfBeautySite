@@ -76,7 +76,7 @@ export function PublicSalonAccount() {
     if (!slug) return;
     
     try {
-      const response = await apiRequest(`/api/salons/${slug}/auth/profile`);
+      const response = await apiRequest(`/api/salons/${slug}/auth/me`);
       
       if (response.ok) {
         const customerData = await response.json();
@@ -108,7 +108,7 @@ export function PublicSalonAccount() {
     setError("");
 
     try {
-      const response = await apiRequest(`/api/salons/${slug}/auth/profile`, {
+      const response = await apiRequest(`/api/salons/${slug}/auth/me`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

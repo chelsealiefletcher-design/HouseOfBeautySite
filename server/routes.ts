@@ -1065,6 +1065,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update salon customer profile (slug-based)
+  app.put('/api/salons/:slug/auth/me', siteResolver, async (req: SiteRequest, res) => {
+    try {
+      const salonCustomer = (req.session as any).salonCustomer;
+      if (!salonCustomer || salonCustomer.salonId !== req.salonId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { firstName, lastName, phone } = req.body;
+      
+      const updatedCustomer = await storage.updateSalonCustomerAuth(
+        salonCustomer.salonId, 
+        salonCustomer.id, 
+        { firstName, lastName, phone }
+      );
+
+      // Remove sensitive fields from response
+      const { passwordHash, resetPasswordToken, resetPasswordExpires, verificationToken, ...customerResponse } = updatedCustomer;
+      
+      res.json({ 
+        message: "Profile updated successfully", 
+        customer: customerResponse 
+      });
+    } catch (error) {
+      console.error("Error updating customer profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
   // Salon analytics
   app.get('/api/salons/:salonId/stats', isAuthenticated, async (req: any, res) => {
     try {
