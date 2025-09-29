@@ -740,6 +740,8 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     const openTimeMinutes = openHour * 60 + openMin;
     const closeTimeMinutes = closeHour * 60 + closeMin;
 
+    console.log('[BOOKING DEBUG] Appointment time check:', { appointmentTime, openTimeMinutes, closeTimeMinutes });
+    
     if (appointmentTime < openTimeMinutes || appointmentTime >= closeTimeMinutes) {
       return res.status(400).json({
         success: false,
@@ -794,6 +796,7 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     // SCHEDULING VALIDATION: Lead time validation
     const leadTimeMinutes = activeSettings.leadTime;
     const leadTimeBuffer = new Date(now.getTime() + leadTimeMinutes * 60 * 1000);
+    console.log('[BOOKING DEBUG] Lead time check:', { leadTimeMinutes, now, appointmentDateTime, leadTimeBuffer });
     if (appointmentDateTime < leadTimeBuffer) {
       const leadTimeHours = Math.floor(leadTimeMinutes / 60);
       const leadTimeMins = leadTimeMinutes % 60;
@@ -809,6 +812,7 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     }
 
     // SCHEDULING VALIDATION: Booking window validation
+    console.log('[BOOKING DEBUG] Booking window:', activeSettings.bookingWindow);
     if (activeSettings.bookingWindow > 0) {
       const maxBookingDate = new Date(now.getTime() + activeSettings.bookingWindow * 24 * 60 * 60 * 1000);
       if (appointmentDateTime > maxBookingDate) {
