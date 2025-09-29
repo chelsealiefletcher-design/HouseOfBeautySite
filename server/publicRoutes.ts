@@ -607,8 +607,11 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     console.log('[BOOKING DEBUG] Validated data:', JSON.stringify(validatedData, null, 2));
 
     // Salon scoping validation: Ensure service belongs to this salon
+    console.log('[BOOKING DEBUG] Checking if service belongs to salon...');
     const serviceExists = await storage.validateServiceBelongsToSalon(validatedData.serviceId, salonId);
+    console.log('[BOOKING DEBUG] Service exists for salon:', serviceExists);
     if (!serviceExists) {
+      console.log('[BOOKING DEBUG] Service validation failed');
       return res.status(400).json({
         success: false,
         error: "Service not found or not available for this salon",
@@ -618,6 +621,7 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
 
     // SECURITY FIX: Require staff member selection for proper conflict checking
     if (!validatedData.staffMemberId) {
+      console.log('[BOOKING DEBUG] No staff member ID provided');
       return res.status(400).json({
         success: false,
         error: "Staff member selection is required for booking",
@@ -626,8 +630,11 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     }
 
     // Salon scoping validation: Ensure staff member belongs to this salon
+    console.log('[BOOKING DEBUG] Checking if staff belongs to salon...');
     const staffExists = await storage.validateStaffBelongsToSalon(validatedData.staffMemberId, salonId);
+    console.log('[BOOKING DEBUG] Staff exists for salon:', staffExists);
     if (!staffExists) {
+      console.log('[BOOKING DEBUG] Staff validation failed');
       return res.status(400).json({
         success: false,
         error: "Staff member not found or not available for this salon",

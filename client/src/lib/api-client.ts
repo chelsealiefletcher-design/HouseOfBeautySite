@@ -67,7 +67,9 @@ export async function apiRequest<T = any>(
 
     if (!response.ok) {
       // Handle different HTTP status codes with user-friendly messages
-      let errorMessage = data.message || getDefaultErrorMessage(response.status);
+      // Try to get error message from either 'message' or 'error' field
+      const errorText = typeof data.error === 'string' ? data.error : data.message;
+      let errorMessage = errorText || getDefaultErrorMessage(response.status);
       
       if (showErrorToast) {
         const { error: showError } = useEnhancedToast();
@@ -77,9 +79,9 @@ export async function apiRequest<T = any>(
       throw new ApiError(
         errorMessage,
         response.status,
-        data.error?.code,
-        data.error?.details,
-        data.error?.requestId
+        typeof data.error === 'object' ? data.error?.code : (data as any).details?.code,
+        typeof data.error === 'object' ? data.error?.details : (data as any).details,
+        typeof data.error === 'object' ? data.error?.requestId : undefined
       );
     }
 
