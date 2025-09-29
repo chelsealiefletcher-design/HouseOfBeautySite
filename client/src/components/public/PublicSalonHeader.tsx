@@ -180,10 +180,10 @@ export function PublicSalonHeader({
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href={`/site/${slug}/account`} className="w-full" data-testid="account-link">
+                    <a href={`/site/${slug}/account`} className="w-full" data-testid="account-link">
                       <User className="mr-2 h-4 w-4" />
                       My Account
-                    </Link>
+                    </a>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/site/${slug}/booking`} className="w-full" data-testid="my-bookings-link">
