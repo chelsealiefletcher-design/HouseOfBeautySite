@@ -245,6 +245,36 @@ export function useCreatePublicBooking(slug: string) {
   };
 }
 
+// Hook for creating multi-treatment bookings (public multi-treatment booking submission)
+export function useCreatePublicMultiTreatmentBooking(slug: string) {
+  const queryClient = useQueryClient();
+  
+  const mutation = useMutation({
+    mutationFn: async ({ cartData, customerData }: { cartData: any[], customerData: any }) => {
+      return apiRequest(`/api/public/site/${slug}/multi-booking`, {
+        method: "POST",
+        body: JSON.stringify({ cartData, customerData }),
+      });
+    },
+    onSuccess: () => {
+      // Invalidate booking-related queries
+      queryClient.invalidateQueries({
+        queryKey: ["public-salon", slug, "booking"],
+      });
+    },
+  });
+  
+  return {
+    createMultiTreatmentBooking: mutation.mutate,
+    createMultiTreatmentBookingAsync: mutation.mutateAsync,
+    isPending: mutation.isPending,
+    isError: mutation.isError,
+    error: mutation.error,
+    isSuccess: mutation.isSuccess,
+    reset: mutation.reset,
+  };
+}
+
 // Hook for managing loading states and errors
 export function usePublicSalonStatus(slug: string, pageType: string) {
   const { isLoading, isError, error } = usePublicSalonData(slug, pageType as any);

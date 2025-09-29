@@ -5,6 +5,7 @@ import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { FooterSection } from "@/components/sections/FooterSection";
 import { BookingWidget } from "@/components/sections/BookingWidget";
+import { EnhancedBookingWidget } from "@/components/booking/EnhancedBookingWidget";
 import type { TemplateConfig } from "./TemplateRegistry";
 
 export const DefaultTemplate: TemplateConfig = {
@@ -21,7 +22,8 @@ export const DefaultTemplate: TemplateConfig = {
     "reviews": TestimonialsSection, // Alias for testimonials
     "contact": ContactSection,
     "footer": FooterSection,
-    "booking": BookingWidget,
+    "booking": BookingWidget, // Legacy single-treatment booking
+    "enhanced-booking": EnhancedBookingWidget, // New multi-treatment booking
   },
   layout: {
     maxWidth: "1200px",

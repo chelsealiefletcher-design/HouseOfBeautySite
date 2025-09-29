@@ -28,6 +28,7 @@ interface BookingWidgetData {
   availableStaff?: any[];
   onBookingSubmit?: (bookingData: any) => Promise<void>;
   salon?: any;
+  isSubmittingBooking?: boolean;
 }
 
 interface BookingFormData {

@@ -1,7 +1,7 @@
 import { useParams, useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { TemplateRenderer } from "@/components/templates/TemplateRenderer";
-import { usePublicSalonData, useCreatePublicBooking } from "@/hooks/usePublicSalonData";
+import { usePublicSalonData, useCreatePublicBooking, useCreatePublicMultiTreatmentBooking } from "@/hooks/usePublicSalonData";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,13 @@ export function PublicSalonBooking() {
     error: bookingError 
   } = useCreatePublicBooking(slug || "");
 
+  const { 
+    createMultiTreatmentBookingAsync, 
+    isPending: isSubmittingMultiBooking, 
+    isError: isMultiBookingError, 
+    error: multiBookingError 
+  } = useCreatePublicMultiTreatmentBooking(slug || "");
+
   // Extract query parameters for pre-selection
   useEffect(() => {
     const searchParams = new URLSearchParams(location.split('?')[1] || '');
@@ -47,7 +54,7 @@ export function PublicSalonBooking() {
   // SEO meta tags are handled by server-side seoInjection middleware
   // No need for client-side override
 
-  // Handle booking submission
+  // Handle single-treatment booking submission
   const handleBookingSubmit = async (bookingData: any) => {
     try {
       await createBookingAsync({
@@ -67,6 +74,33 @@ export function PublicSalonBooking() {
       
     } catch (error) {
       console.error('Booking error:', error);
+      toast({
+        title: "Booking Failed",
+        description: error instanceof Error ? error.message : "Please try again or call us directly.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Handle multi-treatment booking submission
+  const handleMultiTreatmentBookingSubmit = async (cartData: any[], customerData: any) => {
+    try {
+      await createMultiTreatmentBookingAsync({
+        cartData,
+        customerData,
+      });
+      
+      setBookingSuccess(true);
+      toast({
+        title: "Multi-Treatment Booking Sent!",
+        description: `Your booking for ${cartData.length} treatment${cartData.length !== 1 ? 's' : ''} has been submitted. We'll contact you soon to confirm.`,
+      });
+      
+      // Scroll to top to show success message
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
+    } catch (error) {
+      console.error('Multi-treatment booking error:', error);
       toast({
         title: "Booking Failed",
         description: error instanceof Error ? error.message : "Please try again or call us directly.",
@@ -225,9 +259,12 @@ export function PublicSalonBooking() {
     const enhancedPageData = {
       ...pageData,
       onBookingSubmit: handleBookingSubmit,
+      onMultiTreatmentBookingSubmit: handleMultiTreatmentBookingSubmit,
       preSelectedService,
       preSelectedStaff,
-      isSubmittingBooking, // Expose mutation loading state
+      isSubmittingBooking: isSubmittingBooking || isSubmittingMultiBooking, // Expose mutation loading state
+      enableMultiTreatmentBooking: true, // Enable new cart functionality
+      showQuickBooking: true, // Show both tabs
     };
 
     return (
