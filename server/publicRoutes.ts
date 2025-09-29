@@ -599,8 +599,12 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     const salon = req.salon!;
     const salonId = req.salonId!;
 
+    console.log('[BOOKING DEBUG] Request body:', JSON.stringify(req.body, null, 2));
+
     // Validate request using the new public booking schema
     const validatedData = publicBookingSchema.parse(req.body);
+    
+    console.log('[BOOKING DEBUG] Validated data:', JSON.stringify(validatedData, null, 2));
 
     // Salon scoping validation: Ensure service belongs to this salon
     const serviceExists = await storage.validateServiceBelongsToSalon(validatedData.serviceId, salonId);
@@ -877,9 +881,11 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
     res.status(201).json(response);
   } catch (error) {
     if (error instanceof z.ZodError) {
+      console.error('[BOOKING ERROR] Validation failed:', JSON.stringify(error.errors, null, 2));
       return res.status(400).json({ 
         success: false,
         error: "Validation error",
+        message: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', '),
         details: { 
           code: "VALIDATION_ERROR",
           errors: error.errors 
@@ -887,7 +893,7 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
       });
     }
     
-    console.error('Error creating booking:', error);
+    console.error('[BOOKING ERROR] Error creating booking:', error);
     res.status(500).json({ 
       success: false,
       error: "Failed to create booking",
