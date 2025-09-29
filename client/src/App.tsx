@@ -27,7 +27,11 @@ import {
   PublicSalonHome, 
   PublicSalonServices, 
   PublicSalonAbout, 
-  PublicSalonBooking 
+  PublicSalonBooking,
+  PublicSalonLogin,
+  PublicSalonRegister,
+  PublicSalonAccount,
+  PublicSalonResetPassword
 } from "@/pages/public";
 
 // Simple loading component
@@ -56,6 +60,12 @@ function AppRoutes() {
       <Route path="/site/:slug/services" component={PublicSalonServices} />
       <Route path="/site/:slug/about" component={PublicSalonAbout} />
       <Route path="/site/:slug/booking" component={PublicSalonBooking} />
+      
+      {/* Customer authentication routes */}
+      <Route path="/site/:slug/login" component={PublicSalonLogin} />
+      <Route path="/site/:slug/register" component={PublicSalonRegister} />
+      <Route path="/site/:slug/account" component={PublicSalonAccount} />
+      <Route path="/site/:slug/reset-password" component={PublicSalonResetPassword} />
       
       {/* Authentication flow */}
       <Route path="/post-login" component={PostLogin} />
