@@ -752,10 +752,18 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
 
     // SCHEDULING VALIDATION: Check if appointment end time is within business hours
     const appointmentEndTime = appointmentTime + requestedService.duration;
+    console.log('[BOOKING DEBUG] End time check:', { 
+      serviceName: requestedService.name,
+      serviceDuration: requestedService.duration, 
+      appointmentEndTime, 
+      closeTimeMinutes,
+      wouldEndAfter: appointmentEndTime > closeTimeMinutes 
+    });
+    
     if (appointmentEndTime > closeTimeMinutes) {
       return res.status(400).json({
         success: false,
-        error: `This appointment would end after closing time. Please select an earlier time to allow for the full service duration.`,
+        error: `This appointment would end after closing time. The ${requestedService.name} service takes ${requestedService.duration} minutes and would end at ${Math.floor(appointmentEndTime/60)}:${String(appointmentEndTime%60).padStart(2,'0')}, but we close at ${dayHours.closeTime}. Please select an earlier time.`,
         details: { code: "APPOINTMENT_ENDS_AFTER_CLOSE" }
       });
     }
