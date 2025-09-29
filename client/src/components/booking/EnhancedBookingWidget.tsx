@@ -147,17 +147,23 @@ function QuickBookingForm({
     }
 
     try {
+      // Split full name into first and last name
+      const nameParts = formData.customerName.trim().split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      
       await onSubmit({
-        ...formData,
+        serviceId: formData.serviceId,
         staffMemberId: formData.staffMemberId === "any" ? (staff[0]?.id || null) : formData.staffMemberId,
-        appointmentDateTime: formData.appointmentDate && formData.appointmentTime
-          ? (() => {
-              const [hours, minutes] = formData.appointmentTime.split(':').map(Number);
-              const datetime = new Date(formData.appointmentDate);
-              datetime.setHours(hours, minutes, 0, 0);
-              return datetime;
-            })()
-          : undefined,
+        appointmentDate: formData.appointmentDate?.toISOString() || '',
+        appointmentTime: formData.appointmentTime,
+        customerInfo: {
+          firstName: firstName,
+          lastName: lastName || 'Customer', // Fallback if no last name provided
+          email: formData.customerEmail,
+          phone: formData.customerPhone || '',
+          notes: formData.notes || '',
+        },
       });
     } catch (error) {
       // Error handling is done by the parent component
