@@ -568,6 +568,25 @@ export const publicBookingSchema = z.object({
   }),
 });
 
+// Multi-treatment booking schema for cart-based bookings
+export const multiTreatmentBookingSchema = z.object({
+  cartData: z.array(z.object({
+    serviceId: z.string().uuid("Service ID must be a valid UUID"),
+    startTime: z.string().refine((val) => {
+      const date = new Date(val);
+      return !isNaN(date.getTime()) && date > new Date();
+    }, "Start time must be a valid ISO date string and not in the past"),
+    staffMemberId: z.string().uuid("Staff member ID must be a valid UUID").optional(),
+    notes: z.string().max(500, "Notes too long").optional(),
+  })).min(1, "Cart must contain at least one treatment"),
+  customerData: z.object({
+    customerName: z.string().min(1, "Customer name is required").max(200, "Customer name too long"),
+    customerEmail: z.string().email("Invalid email address"),
+    customerPhone: z.string().max(20, "Phone number too long").optional(),
+    notes: z.string().max(500, "Notes too long").optional(),
+  }),
+});
+
 // Salon Scheduling Settings Schema
 export const timeSlotSchema = z.object({
   open: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Time must be in HH:MM format"),
@@ -658,6 +677,7 @@ export type InsertSalonSite = z.infer<typeof insertSalonSiteSchema>;
 export type InsertSalonPage = z.infer<typeof insertSalonPageSchema>;
 export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
 export type PublicBooking = z.infer<typeof publicBookingSchema>;
+export type MultiTreatmentBooking = z.infer<typeof multiTreatmentBookingSchema>;
 
 // SEO and Theme types
 export type SeoData = z.infer<typeof seoSchema>;

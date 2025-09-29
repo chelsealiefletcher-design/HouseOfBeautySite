@@ -3,7 +3,7 @@ import { z } from "zod";
 import { storage } from "./storage";
 import { siteResolver, type SiteRequest, invalidateSalonCache } from "./middleware/siteResolver";
 import { seoInjection } from "./middleware/seoInjection";
-import { insertBookingSchema, insertCustomerSchema, publicBookingSchema } from "@shared/schema";
+import { insertBookingSchema, insertCustomerSchema, publicBookingSchema, multiTreatmentBookingSchema } from "@shared/schema";
 import { URL } from "url";
 import { salonCache, generateCacheKey } from "./services/cache";
 import { 
@@ -114,7 +114,8 @@ const createRateLimit = (windowMs: number, max: number, customStore?: Map<string
 const createBookingRateLimit = (windowMs: number, max: number) => {
   return (req: any, res: any, next: any) => {
     const salonId = req.salonId;
-    const email = req.body?.customerInfo?.email;
+    // Support both single booking (customerInfo.email) and multi-booking (customerData.customerEmail) schemas
+    const email = req.body?.customerInfo?.email || req.body?.customerData?.customerEmail;
     
     if (!salonId || !email) {
       return next(); // Skip if no salon or email
@@ -889,6 +890,223 @@ router.post('/api/public/site/:slug/booking', bookingRateLimit, perSalonBookingR
       success: false,
       error: "Failed to create booking",
       details: { code: "BOOKING_ERROR" }
+    });
+  }
+});
+
+/**
+ * Multi-Treatment Booking Endpoint
+ * POST /api/public/site/:slug/multi-booking
+ * Creates a booking with multiple treatments from cart
+ */
+router.post('/api/public/site/:slug/multi-booking', bookingRateLimit, perSalonBookingRateLimit, async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+
+    // Validate request using the multi-treatment booking schema
+    const validatedRequest = multiTreatmentBookingSchema.parse(req.body);
+    const { cartData, customerData } = validatedRequest;
+
+    if (!cartData || !Array.isArray(cartData) || cartData.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Cart data is required and must contain at least one treatment",
+        details: { code: "EMPTY_CART" }
+      });
+    }
+
+    if (!customerData || !customerData.customerName || !customerData.customerEmail) {
+      return res.status(400).json({
+        success: false,
+        error: "Customer name and email are required",
+        details: { code: "MISSING_CUSTOMER_INFO" }
+      });
+    }
+
+    // Validate cart items have required fields and verify services exist
+    const validatedCartItems = [];
+    for (const item of cartData) {
+      if (!item.serviceId || !item.startTime) {
+        return res.status(400).json({
+          success: false,
+          error: "All treatments must have a service and scheduled time",
+          details: { code: "INCOMPLETE_TREATMENT_DATA" }
+        });
+      }
+
+      // Validate start time is not in the past
+      const startTime = new Date(item.startTime);
+      if (startTime <= new Date()) {
+        return res.status(400).json({
+          success: false,
+          error: "Treatment times cannot be in the past",
+          details: { code: "PAST_TREATMENT_TIME" }
+        });
+      }
+
+      // SECURITY: Fetch service data server-side to prevent price/duration tampering
+      const service = await storage.getServiceById(item.serviceId);
+      if (!service) {
+        return res.status(400).json({
+          success: false,
+          error: `Service with ID ${item.serviceId} not found`,
+          details: { code: "INVALID_SERVICE" }
+        });
+      }
+
+      // Prevent booking of inactive services
+      if (service.isActive !== true) {
+        return res.status(400).json({
+          success: false,
+          error: `Service "${service.name}" is currently unavailable`,
+          details: { code: "INACTIVE_SERVICE" }
+        });
+      }
+
+      // Verify service belongs to this salon
+      const serviceExists = await storage.validateServiceBelongsToSalon(item.serviceId, salonId);
+      if (!serviceExists) {
+        return res.status(400).json({
+          success: false,
+          error: "One or more services are not available for this salon",
+          details: { code: "INVALID_SERVICE_FOR_SALON" }
+        });
+      }
+
+      // Validate staff member if provided
+      if (item.staffMemberId) {
+        const staffExists = await storage.validateStaffBelongsToSalon(item.staffMemberId, salonId);
+        if (!staffExists) {
+          return res.status(400).json({
+            success: false,
+            error: "One or more staff members are not available for this salon",
+            details: { code: "INVALID_STAFF_FOR_SALON" }
+          });
+        }
+      }
+
+      // Store server-validated item with canonical price and duration
+      validatedCartItems.push({
+        serviceId: item.serviceId,
+        startTime: startTime,
+        staffMemberId: item.staffMemberId || null,
+        notes: item.notes || '',
+        // Use server-side canonical values to prevent tampering
+        duration: service.duration,
+        price: parseFloat(service.price),
+        serviceName: service.name
+      });
+    }
+
+    // Prepare treatments for conflict checking using server-validated data
+    const treatments = validatedCartItems.map((item: any) => ({
+      startTime: item.startTime,
+      duration: item.duration,
+      staffMemberId: item.staffMemberId || undefined,
+    }));
+
+    // Check for conflicts
+    const hasConflicts = await storage.checkMultiTreatmentConflicts(salonId, treatments);
+    if (hasConflicts) {
+      return res.status(409).json({
+        success: false,
+        error: "One or more treatments have scheduling conflicts. Please adjust your times and try again.",
+        details: { code: "MULTI_TREATMENT_CONFLICT" }
+      });
+    }
+
+    // Create customer if they don't exist
+    let existingCustomer = await storage.getCustomerByEmail(customerData.customerEmail, salonId);
+    
+    if (!existingCustomer) {
+      existingCustomer = await storage.createCustomer({
+        salonId,
+        firstName: customerData.customerName.split(' ')[0] || customerData.customerName,
+        lastName: customerData.customerName.split(' ').slice(1).join(' ') || '',
+        email: customerData.customerEmail,
+        phone: customerData.customerPhone || '',
+      });
+    }
+
+    // Calculate total duration and price using server-validated data
+    const totalDuration = validatedCartItems.reduce((sum: number, item: any) => sum + item.duration, 0);
+    const totalPrice = validatedCartItems.reduce((sum: number, item: any) => sum + item.price, 0);
+
+    // Create the multi-treatment booking using server-validated data
+    const bookingData = {
+      salonId,
+      customerId: existingCustomer.id,
+      appointmentDate: validatedCartItems[0].startTime, // Use earliest treatment time
+      status: 'confirmed' as const,
+      serviceId: null, // Multi-treatment bookings don't have a single service
+      staffMemberId: null, // Multi-treatment bookings don't have a single staff member
+      duration: null, // Individual durations are in booking_items
+      totalPrice,
+      isMultiTreatment: true,
+      totalDuration,
+      notes: customerData.notes || '',
+    };
+
+    // Prepare booking items using server-validated data
+    const bookingItems = validatedCartItems.map((item: any, index: number) => ({
+      serviceId: item.serviceId,
+      staffMemberId: item.staffMemberId,
+      startTime: item.startTime,
+      duration: item.duration,
+      price: item.price,
+      notes: item.notes,
+      sortOrder: index,
+    }));
+
+    // Create the booking with items
+    const newBooking = await storage.createMultiTreatmentBooking(bookingData, bookingItems);
+
+    res.status(201).json({
+      success: true,
+      booking: {
+        id: newBooking.id,
+        appointmentDate: newBooking.appointmentDate,
+        status: newBooking.status,
+        totalTreatments: cartData.length,
+        totalDuration,
+        totalPrice,
+        customer: {
+          id: existingCustomer.id,
+          name: customerData.customerName,
+          email: customerData.customerEmail,
+        }
+      },
+      message: `Multi-treatment booking with ${validatedCartItems.length} treatment${validatedCartItems.length !== 1 ? 's' : ''} submitted successfully. You will receive a confirmation shortly.`
+    });
+
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid booking data",
+        details: {
+          code: "VALIDATION_ERROR",
+          errors: error.errors
+        }
+      });
+    }
+
+    if (error instanceof Error) {
+      if (error.message === 'MULTI_TREATMENT_BOOKING_CONFLICT') {
+        return res.status(409).json({
+          success: false,
+          error: "One or more treatments have scheduling conflicts. Please adjust your times and try again.",
+          details: { code: "MULTI_TREATMENT_CONFLICT" }
+        });
+      }
+    }
+
+    console.error('Multi-treatment booking error:', error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to create multi-treatment booking. Please try again or contact us directly.",
+      details: { code: "INTERNAL_ERROR" }
     });
   }
 });
