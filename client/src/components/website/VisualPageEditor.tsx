@@ -16,6 +16,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import type { PageSection, SalonPage } from "@shared/schema";
 import {
   GripVertical,
   Plus,
@@ -104,11 +105,12 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
   const [sections, setSections] = useState<PageSection[]>([]);
   const [selectedSection, setSelectedSection] = useState<PageSection | null>(null);
   const [isAddingSectionOpen, setIsAddingSectionOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const { toast } = useToast();
 
-  // Fetch page data
-  const { data: pageData, isLoading } = useQuery({
+  // Fetch page data with proper typing
+  const { data: pageData, isLoading } = useQuery<SalonPage>({
     queryKey: [`/api/salons/${salonId}/pages/${pageSlug}`],
     enabled: !!salonId && !!pageSlug,
   });
@@ -123,7 +125,7 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
     }
   }, [pageData]);
 
-  // Save page mutation
+  // Save page mutation with comprehensive cache invalidation
   const savePageMutation = useMutation({
     mutationFn: async (data: { sections: PageSection[] }) => {
       return await apiRequest(`/api/salons/${salonId}/pages/${pageSlug}`, {
@@ -134,16 +136,20 @@ export function VisualPageEditor({ salonId, pageSlug, pageType }: VisualPageEdit
       });
     },
     onSuccess: () => {
-      toast({
-        title: "Page Saved! 🎉",
-        description: "Your page changes have been saved successfully.",
-      });
+      // Invalidate all relevant caches to ensure changes appear on live website
       queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/pages/${pageSlug}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/salons/${salonId}/pages`] });
+      queryClient.invalidateQueries({ queryKey: ['/api/public/site'] });
+      
+      toast({
+        title: "✅ Page Saved Successfully!",
+        description: "Your changes are now live on your website.",
+      });
     },
     onError: (error: Error) => {
       toast({
-        title: "Save Failed",
-        description: error.message || "Failed to save page changes",
+        title: "❌ Save Failed",
+        description: error.message || "Failed to save page changes. Please try again.",
         variant: "destructive",
       });
     },

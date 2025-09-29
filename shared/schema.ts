@@ -394,11 +394,22 @@ export const insertSalonSiteSchema = createInsertSchema(salonSites).omit({
   updatedAt: true,
 });
 
+// Page section schemas for proper validation
+export const pageSectionSchema = z.object({
+  id: z.string(),
+  type: z.enum(["hero", "services", "about", "gallery", "contact", "custom"]),
+  order: z.number(),
+  content: z.record(z.any()), // Flexible content object
+  styles: z.record(z.any()).optional(), // Optional styling
+});
+
 export const insertSalonPageSchema = createInsertSchema(salonPages).omit({
   id: true,
   salonId: true,  // salonId comes from URL parameter, not request body
   createdAt: true,
   updatedAt: true,
+}).extend({
+  sections: z.array(pageSectionSchema).optional(),
 });
 
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({
@@ -430,6 +441,9 @@ export const insertSalonCustomerAuthSchema = createInsertSchema(salonCustomerAut
 });
 
 export type InsertSalonCustomerAuthForm = z.infer<typeof insertSalonCustomerAuthSchema>;
+
+// Page section types
+export type PageSection = z.infer<typeof pageSectionSchema>;
 
 // SEO and Theme interfaces for SalonSite
 export const seoSchema = z.object({
