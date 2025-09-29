@@ -999,6 +999,164 @@ router.post('/api/public/site/:slug/multi-booking', bookingRateLimit, perSalonBo
       });
     }
 
+    // Get salon scheduling settings for comprehensive validation
+    const salonSettings = (salon.settings as any) || {};
+    const schedulingSettings = salonSettings.scheduling || {};
+    
+    // Import default settings if no custom settings exist
+    const { defaultSalonSchedulingSettings } = await import("@shared/schema");
+    
+    // Deep merge settings to preserve per-day defaults
+    const activeSettings = {
+      ...defaultSalonSchedulingSettings,
+      ...schedulingSettings,
+      businessHours: {
+        ...defaultSalonSchedulingSettings.businessHours
+      }
+    };
+    
+    // Merge business hours per day to avoid overwriting defaults
+    if (schedulingSettings.businessHours) {
+      Object.keys(schedulingSettings.businessHours).forEach(day => {
+        activeSettings.businessHours[day] = {
+          ...defaultSalonSchedulingSettings.businessHours[day],
+          ...schedulingSettings.businessHours[day]
+        };
+      });
+    }
+
+    const now = new Date();
+
+    // Validate each treatment comprehensively
+    for (const item of validatedCartItems) {
+      const treatmentStart = item.startTime;
+      const treatmentEnd = new Date(treatmentStart.getTime() + item.duration * 60 * 1000);
+      
+      // LEAD TIME VALIDATION
+      const leadTimeMinutes = activeSettings.leadTime || 120;
+      const leadTimeBuffer = new Date(now.getTime() + leadTimeMinutes * 60 * 1000);
+      if (treatmentStart < leadTimeBuffer) {
+        const leadTimeHours = Math.floor(leadTimeMinutes / 60);
+        const leadTimeMins = leadTimeMinutes % 60;
+        const leadTimeDisplay = leadTimeHours > 0 
+          ? `${leadTimeHours} hour${leadTimeHours > 1 ? 's' : ''}${leadTimeMins > 0 ? ` and ${leadTimeMins} minutes` : ''}`
+          : `${leadTimeMins} minutes`;
+        
+        return res.status(400).json({
+          success: false,
+          error: `All treatments must be booked at least ${leadTimeDisplay} in advance. Treatment "${item.serviceName}" violates this requirement.`,
+          details: { code: "LEAD_TIME_NOT_MET" }
+        });
+      }
+
+      // BOOKING WINDOW VALIDATION
+      if (activeSettings.bookingWindow > 0) {
+        const maxBookingDate = new Date(now.getTime() + activeSettings.bookingWindow * 24 * 60 * 60 * 1000);
+        if (treatmentStart > maxBookingDate) {
+          return res.status(400).json({
+            success: false,
+            error: `Treatments can only be booked up to ${activeSettings.bookingWindow} days in advance. Treatment "${item.serviceName}" exceeds this limit.`,
+            details: { code: "BOOKING_WINDOW_EXCEEDED" }
+          });
+        }
+      }
+
+      // BUSINESS HOURS VALIDATION
+      const treatmentDay = treatmentStart.getDay(); // 0 = Sunday, 1 = Monday, etc.
+      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const dayName = dayNames[treatmentDay];
+      const dayHours = activeSettings.businessHours[dayName];
+
+      if (!dayHours.isOpen) {
+        return res.status(400).json({
+          success: false,
+          error: `This salon is closed on ${dayName}s. Treatment "${item.serviceName}" is scheduled for a closed day.`,
+          details: { code: "SALON_CLOSED" }
+        });
+      }
+
+      // Validate business hours format
+      if (!dayHours.openTime || !dayHours.closeTime || 
+          !dayHours.openTime.match(/^\d{1,2}:\d{2}$/) || 
+          !dayHours.closeTime.match(/^\d{1,2}:\d{2}$/)) {
+        return res.status(500).json({
+          success: false,
+          error: "Salon business hours are not properly configured. Please contact the salon.",
+          details: { code: "INVALID_BUSINESS_HOURS_CONFIG" }
+        });
+      }
+      
+      const [openHour, openMin] = dayHours.openTime.split(':').map(Number);
+      const [closeHour, closeMin] = dayHours.closeTime.split(':').map(Number);
+      
+      // Validate parsed times
+      if (isNaN(openHour) || isNaN(openMin) || isNaN(closeHour) || isNaN(closeMin) ||
+          openHour < 0 || openHour > 23 || closeHour < 0 || closeHour > 23 ||
+          openMin < 0 || openMin > 59 || closeMin < 0 || closeMin > 59) {
+        return res.status(500).json({
+          success: false,
+          error: "Salon business hours are not properly configured. Please contact the salon.",
+          details: { code: "INVALID_BUSINESS_HOURS_CONFIG" }
+        });
+      }
+      
+      const openTimeMinutes = openHour * 60 + openMin;
+      const closeTimeMinutes = closeHour * 60 + closeMin;
+      const treatmentTimeMinutes = treatmentStart.getHours() * 60 + treatmentStart.getMinutes();
+      const treatmentEndMinutes = treatmentEnd.getHours() * 60 + treatmentEnd.getMinutes();
+
+      // Check if treatment start is within business hours
+      if (treatmentTimeMinutes < openTimeMinutes || treatmentTimeMinutes >= closeTimeMinutes) {
+        return res.status(400).json({
+          success: false,
+          error: `This salon is only open from ${dayHours.openTime} to ${dayHours.closeTime} on ${dayName}s. Treatment "${item.serviceName}" is scheduled outside business hours.`,
+          details: { code: "OUTSIDE_BUSINESS_HOURS" }
+        });
+      }
+
+      // Check if treatment end is within business hours
+      if (treatmentEndMinutes > closeTimeMinutes) {
+        return res.status(400).json({
+          success: false,
+          error: `Treatment "${item.serviceName}" would end after closing time. Please select an earlier time.`,
+          details: { code: "APPOINTMENT_ENDS_AFTER_CLOSE" }
+        });
+      }
+
+      // BUFFER TIME VALIDATION
+      const bufferBefore = activeSettings.bufferBeforeMinutes || 0;
+      const bufferAfter = activeSettings.bufferAfterMinutes || 0;
+      
+      // Validate buffer values
+      if (bufferBefore < 0 || bufferAfter < 0 || bufferBefore > 240 || bufferAfter > 240) {
+        return res.status(500).json({
+          success: false,
+          error: "Salon buffer time settings are invalid. Please contact the salon.",
+          details: { code: "INVALID_BUFFER_CONFIG" }
+        });
+      }
+      
+      // Check if treatment with buffer fits within business hours
+      const treatmentStartWithBuffer = treatmentTimeMinutes - bufferBefore;
+      const treatmentEndWithBuffer = treatmentEndMinutes + bufferAfter;
+      
+      if (treatmentStartWithBuffer < openTimeMinutes) {
+        return res.status(400).json({
+          success: false,
+          error: `Treatment "${item.serviceName}" requires a ${bufferBefore}-minute buffer before the service, which would start before opening time. Please select a later time.`,
+          details: { code: "BUFFER_BEFORE_VIOLATION" }
+        });
+      }
+      
+      if (treatmentEndWithBuffer > closeTimeMinutes) {
+        return res.status(400).json({
+          success: false,
+          error: `Treatment "${item.serviceName}" requires a ${bufferAfter}-minute buffer after the service, which would extend past closing time. Please select an earlier time.`,
+          details: { code: "BUFFER_AFTER_VIOLATION" }
+        });
+      }
+    }
+
     // Prepare treatments for conflict checking using server-validated data
     const treatments = validatedCartItems.map((item: any) => ({
       startTime: item.startTime,
@@ -1006,12 +1164,12 @@ router.post('/api/public/site/:slug/multi-booking', bookingRateLimit, perSalonBo
       staffMemberId: item.staffMemberId || undefined,
     }));
 
-    // Check for conflicts
+    // Check for conflicts with existing bookings
     const hasConflicts = await storage.checkMultiTreatmentConflicts(salonId, treatments);
     if (hasConflicts) {
       return res.status(409).json({
         success: false,
-        error: "One or more treatments have scheduling conflicts. Please adjust your times and try again.",
+        error: "One or more treatments have scheduling conflicts with existing bookings. Please adjust your times and try again.",
         details: { code: "MULTI_TREATMENT_CONFLICT" }
       });
     }
@@ -1042,7 +1200,7 @@ router.post('/api/public/site/:slug/multi-booking', bookingRateLimit, perSalonBo
       serviceId: null, // Multi-treatment bookings don't have a single service
       staffMemberId: null, // Multi-treatment bookings don't have a single staff member
       duration: null, // Individual durations are in booking_items
-      totalPrice,
+      totalPrice: totalPrice.toString(),
       isMultiTreatment: true,
       totalDuration,
       notes: customerData.notes || '',
