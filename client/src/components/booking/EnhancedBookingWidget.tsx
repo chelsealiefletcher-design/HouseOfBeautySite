@@ -129,8 +129,10 @@ function QuickBookingForm({
     if (!formData.serviceId) errors.push("Please select a service");
     if (!formData.appointmentDate) errors.push("Please select a date");
     if (!formData.appointmentTime) errors.push("Please select a time");
+    if (!formData.staffMemberId || formData.staffMemberId === "") errors.push("Please select a staff member");
     if (!formData.customerName.trim()) errors.push("Please enter your name");
     if (!formData.customerEmail.trim()) errors.push("Please enter your email");
+    if (!formData.customerPhone.trim()) errors.push("Please enter your phone number");
     
     return errors;
   };
@@ -152,16 +154,28 @@ function QuickBookingForm({
       const firstName = nameParts[0] || '';
       const lastName = nameParts.slice(1).join(' ') || '';
       
+      // Ensure we have a valid staff member ID
+      const staffMemberId = formData.staffMemberId === "any" ? staff[0]?.id : formData.staffMemberId;
+      
+      if (!staffMemberId) {
+        toast({
+          title: "Staff Selection Required",
+          description: "Please select a staff member for your appointment.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       await onSubmit({
         serviceId: formData.serviceId,
-        staffMemberId: formData.staffMemberId === "any" ? (staff[0]?.id || null) : formData.staffMemberId,
-        appointmentDate: formData.appointmentDate?.toISOString() || '',
+        staffMemberId: staffMemberId,
+        appointmentDate: formData.appointmentDate?.toISOString().split('T')[0] || '', // Send as YYYY-MM-DD
         appointmentTime: formData.appointmentTime,
         customerInfo: {
           firstName: firstName,
           lastName: lastName || 'Customer', // Fallback if no last name provided
           email: formData.customerEmail,
-          phone: formData.customerPhone || '',
+          phone: formData.customerPhone || 'Not provided',
           notes: formData.notes || '',
         },
       });
@@ -223,13 +237,13 @@ function QuickBookingForm({
       {/* Staff Selection */}
       {staff.length > 0 && (
         <div className="space-y-2">
-          <label className="text-sm font-medium">Preferred Staff (Optional)</label>
+          <label className="text-sm font-medium">Staff Member *</label>
           <Select 
             value={formData.staffMemberId} 
             onValueChange={(value) => handleInputChange('staffMemberId', value)}
           >
             <SelectTrigger data-testid="select-staff">
-              <SelectValue placeholder="Any available staff" />
+              <SelectValue placeholder="Select staff member" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="any">Any available staff</SelectItem>
@@ -303,7 +317,7 @@ function QuickBookingForm({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Phone Number</label>
+            <label className="text-sm font-medium">Phone Number *</label>
             <Input
               placeholder="Enter your phone number"
               value={formData.customerPhone}
