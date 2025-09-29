@@ -37,10 +37,10 @@ interface StaffData {
 export function StaffSection({ data, theme, className = "" }: SectionProps) {
   const staffData = data as StaffData;
   
-  // Default values
-  const title = staffData.title || "Meet Our Team";
-  const subtitle = staffData.subtitle || "";
-  const description = staffData.description || "Our experienced professionals are here to serve you";
+  // Enhanced professional default values
+  const title = staffData.title || "Meet Our Artisans";
+  const subtitle = staffData.subtitle || "EXPERT BEAUTY PROFESSIONALS";
+  const description = staffData.description || "Our talented team of certified beauty experts brings years of specialized training and passion to deliver exceptional, personalized services tailored to your unique needs.";
   const layout = staffData.layout || "grid";
   const columns = staffData.columns || 3;
   const showSpecialties = staffData.showSpecialties !== false;

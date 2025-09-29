@@ -44,16 +44,16 @@ export function ContactSection({ data, theme, className = "" }: SectionProps) {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // Default values
-  const title = contactData.title || "Contact Us";
-  const subtitle = contactData.subtitle || "";
-  const description = contactData.description || "Get in touch with us today";
+  // Enhanced professional default values
+  const title = contactData.title || "Visit Our Sanctuary";
+  const subtitle = contactData.subtitle || "CONNECT WITH US";
+  const description = contactData.description || "Ready to begin your beauty journey? Contact our friendly team to schedule your personalized consultation and discover the perfect treatments for you.";
   const showContactForm = contactData.showContactForm !== false;
   const showMap = contactData.showMap !== false;
   const showBusinessInfo = contactData.showBusinessInfo !== false;
   const showHours = contactData.showHours !== false;
-  const formTitle = contactData.formTitle || "Send us a message";
-  const formDescription = contactData.formDescription || "We'll get back to you as soon as possible";
+  const formTitle = contactData.formTitle || "Book Your Consultation";
+  const formDescription = contactData.formDescription || "Share your beauty goals with us and we'll create the perfect experience for you.";
   
   const salon = contactData.salon || {};
   
@@ -110,13 +110,14 @@ export function ContactSection({ data, theme, className = "" }: SectionProps) {
   const getMapEmbedUrl = () => {
     if (contactData.mapEmbedUrl) return contactData.mapEmbedUrl;
     
-    // Generate Google Maps embed URL from address
-    if (salon.address) {
+    // Only generate embed URL if we have a real API key
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (salon.address && apiKey && apiKey !== 'YOUR_API_KEY') {
       const encodedAddress = encodeURIComponent(salon.address);
-      return `https://www.google.com/maps/embed/v1/place?key=YOUR_API_KEY&q=${encodedAddress}`;
+      return `https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=${encodedAddress}`;
     }
     
-    return null;
+    return undefined;
   };
 
   return (

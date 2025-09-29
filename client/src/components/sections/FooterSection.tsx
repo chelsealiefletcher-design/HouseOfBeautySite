@@ -50,8 +50,8 @@ export function FooterSection({ data, theme, className = "" }: SectionProps) {
   const showNewsletter = footerData.showNewsletter !== false;
   const showBusinessInfo = footerData.showBusinessInfo !== false;
   const showCopyright = footerData.showCopyright !== false;
-  const newsletterTitle = footerData.newsletterTitle || "Stay Updated";
-  const newsletterDescription = footerData.newsletterDescription || "Subscribe to our newsletter for the latest news and offers";
+  const newsletterTitle = footerData.newsletterTitle || "Beauty Insider";
+  const newsletterDescription = footerData.newsletterDescription || "Join our exclusive community for beauty tips, seasonal offers, and early access to new treatments and services.";
   
   const salon = footerData.salon || {};
   

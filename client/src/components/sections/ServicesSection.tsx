@@ -35,10 +35,10 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
   const servicesData = data as ServicesData;
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   
-  // Default values
-  const title = servicesData.title || "Our Services";
-  const subtitle = servicesData.subtitle || "";
-  const description = servicesData.description || "Discover our range of professional beauty and wellness services";
+  // Enhanced professional default values
+  const title = servicesData.title || "Signature Services";
+  const subtitle = servicesData.subtitle || "LUXURY TREATMENTS & EXPERIENCES";
+  const description = servicesData.description || "Indulge in our carefully curated collection of premium beauty treatments, each designed to rejuvenate, enhance, and celebrate your unique beauty with the finest techniques and products.";
   const layout = servicesData.layout || "grid";
   const columns = servicesData.columns || 3;
   const showCategories = servicesData.showCategories !== false;

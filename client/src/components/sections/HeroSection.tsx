@@ -38,10 +38,10 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
   const salon = heroData.salon || {};
   const [, setLocation] = useLocation();
 
-  // Default values
-  const title = heroData.title || salon.name || "Welcome to Our Salon";
-  const subtitle = heroData.subtitle || "";
-  const description = heroData.description || salon.description || "Experience premium beauty and wellness services";
+  // Enhanced professional default values
+  const title = heroData.title || salon.name || "Transform Your Beauty";
+  const subtitle = heroData.subtitle || "PREMIUM BEAUTY & WELLNESS";
+  const description = heroData.description || salon.description || "Discover exceptional beauty treatments crafted by skilled professionals in a luxurious, relaxing environment designed to enhance your natural radiance.";
   const alignment = heroData.alignment || "center";
   const height = heroData.height || "large";
   const backgroundType = heroData.backgroundType || "gradient";
@@ -170,42 +170,44 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
           </p>
         )}
 
-        {/* Enhanced CTA Buttons */}
-        {(heroData.primaryCTA || heroData.secondaryCTA) && (
+        {/* Enhanced CTA Buttons with professional defaults */}
+        {(heroData.primaryCTA || heroData.secondaryCTA || (!heroData.primaryCTA && !heroData.secondaryCTA)) && (
           <div className="flex flex-col sm:flex-row gap-6 justify-center animate-in slide-in-from-bottom-8 duration-1000 delay-500">
-            {heroData.primaryCTA && (
+            {(heroData.primaryCTA || (!heroData.primaryCTA && !heroData.secondaryCTA)) && (
               <Button
-                variant={buttonStyle(heroData.primaryCTA.style) as any}
+                variant={buttonStyle(heroData.primaryCTA?.style) as any}
                 size="lg"
                 className="text-lg px-12 py-8 font-semibold shadow-2xl hover:shadow-3xl hover:scale-105 active:scale-95 transition-all duration-300 backdrop-blur-md bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 border-0 text-white"
                 onClick={() => {
-                  if (heroData.primaryCTA?.link.startsWith('http')) {
-                    window.open(heroData.primaryCTA.link, '_blank', 'noopener,noreferrer');
+                  const ctaLink = heroData.primaryCTA?.link || (salon.slug ? `/site/${salon.slug}/booking` : '/booking');
+                  if (ctaLink.startsWith('http')) {
+                    window.open(ctaLink, '_blank', 'noopener,noreferrer');
                   } else {
-                    setLocation(heroData.primaryCTA?.link || '#');
+                    setLocation(ctaLink);
                   }
                 }}
                 data-testid="hero-primary-cta"
               >
-                {heroData.primaryCTA.text}
+                {heroData.primaryCTA?.text || "Book Your Experience"}
               </Button>
             )}
             
-            {heroData.secondaryCTA && (
+            {(heroData.secondaryCTA || (!heroData.primaryCTA && !heroData.secondaryCTA)) && (
               <Button
                 variant="outline"
                 size="lg"
                 className="text-lg px-12 py-8 font-semibold shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 backdrop-blur-md border-2 border-white/50 bg-white/10 hover:bg-white/20 text-white hover:text-white"
                 onClick={() => {
-                  if (heroData.secondaryCTA?.link.startsWith('http')) {
-                    window.open(heroData.secondaryCTA.link, '_blank', 'noopener,noreferrer');
+                  const ctaLink = heroData.secondaryCTA?.link || (salon.slug ? `/site/${salon.slug}/services` : '/services');
+                  if (ctaLink.startsWith('http')) {
+                    window.open(ctaLink, '_blank', 'noopener,noreferrer');
                   } else {
-                    setLocation(heroData.secondaryCTA?.link || '#');
+                    setLocation(ctaLink);
                   }
                 }}
                 data-testid="hero-secondary-cta"
               >
-                {heroData.secondaryCTA.text}
+                {heroData.secondaryCTA?.text || "View Our Services"}
               </Button>
             )}
           </div>

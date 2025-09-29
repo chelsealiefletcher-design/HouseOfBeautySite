@@ -37,10 +37,10 @@ export function TestimonialsSection({ data, theme, className = "" }: SectionProp
   const testimonialsData = data as TestimonialsData;
   const [currentIndex, setCurrentIndex] = useState(0);
   
-  // Default values
-  const title = testimonialsData.title || "What Our Clients Say";
-  const subtitle = testimonialsData.subtitle || "";
-  const description = testimonialsData.description || "Read reviews from our satisfied customers";
+  // Enhanced professional default values
+  const title = testimonialsData.title || "Client Love Stories";
+  const subtitle = testimonialsData.subtitle || "TESTIMONIALS & REVIEWS";
+  const description = testimonialsData.description || "Discover what our valued clients are saying about their transformative beauty experiences and exceptional service at our salon.";
   const layout = testimonialsData.layout || "carousel";
   const columns = testimonialsData.columns || 2;
   const autoplay = testimonialsData.autoplay !== false;
