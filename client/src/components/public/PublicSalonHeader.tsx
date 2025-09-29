@@ -36,11 +36,15 @@ export function PublicSalonHeader({
   salonLogo, 
   primaryColor = "#3b82f6" 
 }: PublicSalonHeaderProps) {
-  const { customer, isAuthenticated } = useSalonAuth(salonSlug);
+  // Normalize slug by removing any leading "/site/" prefix
+  const normalizeSlug = (s: string) => s.replace(/^\/?site\//, "").replace(/^\//, "");
+  const slug = normalizeSlug(salonSlug);
+  
+  const { customer, isAuthenticated } = useSalonAuth(slug);
   const { cartItems } = useCart();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const navigation = generatePublicNavigation(salonSlug, isAuthenticated);
+  const navigation = generatePublicNavigation(slug, isAuthenticated);
   
   const cartItemCount = cartItems.length;
 
@@ -59,7 +63,7 @@ export function PublicSalonHeader({
   };
 
   const handleLogout = () => {
-    window.location.href = `/api/salons/${salonSlug}/auth/logout`;
+    window.location.href = `/api/salons/${slug}/auth/logout`;
   };
 
   return (
@@ -68,7 +72,7 @@ export function PublicSalonHeader({
         <div className="flex justify-between items-center h-16">
           {/* Logo/Brand */}
           <div className="flex items-center">
-            <Link href={`/site/${salonSlug}`} className="flex items-center space-x-3" data-testid="salon-logo-link">
+            <Link href={`/site/${slug}`} className="flex items-center space-x-3" data-testid="salon-logo-link">
               {salonLogo ? (
                 <img 
                   src={salonLogo} 
@@ -119,7 +123,7 @@ export function PublicSalonHeader({
           <div className="flex items-center space-x-4">
             {/* Cart Icon */}
             <Link 
-              href={`/site/${salonSlug}/booking`} 
+              href={`/site/${slug}/booking`} 
               className="relative"
               data-testid="cart-link"
             >
@@ -161,13 +165,13 @@ export function PublicSalonHeader({
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href={`/site/${salonSlug}/account`} className="w-full" data-testid="account-link">
+                    <Link href={`/site/${slug}/account`} className="w-full" data-testid="account-link">
                       <User className="mr-2 h-4 w-4" />
                       My Account
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href={`/site/${salonSlug}/booking`} className="w-full" data-testid="my-bookings-link">
+                    <Link href={`/site/${slug}/booking`} className="w-full" data-testid="my-bookings-link">
                       <Calendar className="mr-2 h-4 w-4" />
                       My Bookings
                     </Link>
@@ -182,13 +186,13 @@ export function PublicSalonHeader({
             ) : (
               <div className="hidden md:flex items-center space-x-2">
                 <Button variant="ghost" size="sm" asChild data-testid="login-button">
-                  <Link href={`/site/${salonSlug}/login`}>
+                  <Link href={`/site/${slug}/login`}>
                     <UserCircle className="h-4 w-4 mr-2" />
                     Login
                   </Link>
                 </Button>
                 <Button size="sm" asChild data-testid="register-button">
-                  <Link href={`/site/${salonSlug}/register`}>
+                  <Link href={`/site/${slug}/register`}>
                     Sign Up
                   </Link>
                 </Button>
@@ -247,7 +251,7 @@ export function PublicSalonHeader({
               {!isAuthenticated && (
                 <div className="pt-2 border-t border-gray-200 dark:border-gray-700 space-y-2">
                   <Link 
-                    href={`/site/${salonSlug}/login`}
+                    href={`/site/${slug}/login`}
                     className="block px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md"
                     onClick={() => setIsMobileMenuOpen(false)}
                     data-testid="mobile-login-button"
@@ -255,7 +259,7 @@ export function PublicSalonHeader({
                     Login
                   </Link>
                   <Link 
-                    href={`/site/${salonSlug}/register`}
+                    href={`/site/${slug}/register`}
                     className="block px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-md"
                     onClick={() => setIsMobileMenuOpen(false)}
                     data-testid="mobile-register-button"
