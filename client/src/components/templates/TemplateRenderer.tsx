@@ -111,9 +111,106 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
     return Object.keys(theme).length > 0 ? theme : undefined;
   }, [pageData.site?.theme, pageData.salon.primaryColor, pageData.salon.secondaryColor]);
 
+  // Auto-generate sections based on available data and page type
+  const getEnhancedSections = () => {
+    let sections = pageData.sections || [];
+    
+    // For home pages with minimal sections, auto-populate with available data
+    if (pageData.seo?.pageName === "home" && sections.length <= 1) {
+      const autoSections = [];
+      
+      // Keep existing hero section if it exists
+      const existingHero = sections.find(s => s.type === "hero");
+      if (existingHero) {
+        autoSections.push(existingHero);
+      } else {
+        // Create default hero section
+        autoSections.push({
+          id: "auto-hero",
+          type: "hero",
+          data: {
+            title: pageData.salon.name,
+            subtitle: "Professional Beauty Services",
+            description: pageData.salon.description || "Experience premium beauty treatments in a luxurious setting.",
+            ctaText: "Book Appointment",
+            ctaLink: "/booking",
+            backgroundType: "gradient"
+          }
+        });
+      }
+      
+      // Add featured services if available
+      if (pageData.featuredServices && pageData.featuredServices.length > 0) {
+        autoSections.push({
+          id: "auto-services",
+          type: "services",
+          data: {
+            title: "Our Featured Services",
+            description: "Discover our range of professional beauty and wellness treatments",
+            showPricing: true,
+            showDuration: true,
+            showBookingButton: true,
+            layout: "grid",
+            columns: 3
+          }
+        });
+      }
+      
+      // Add staff section if available
+      if (pageData.staff && pageData.staff.length > 0) {
+        autoSections.push({
+          id: "auto-staff",
+          type: "staff",
+          data: {
+            title: "Meet Our Team",
+            description: "Our experienced professionals are here to help you look and feel your best",
+            layout: "grid",
+            columns: 3,
+            showBio: true,
+            showSpecialties: true
+          }
+        });
+      }
+      
+      // Add testimonials if available
+      if (pageData.testimonials && pageData.testimonials.length > 0) {
+        autoSections.push({
+          id: "auto-testimonials",
+          type: "testimonials",
+          data: {
+            title: "What Our Clients Say",
+            description: "Read reviews from our satisfied customers",
+            layout: "carousel",
+            showRating: true
+          }
+        });
+      }
+      
+      // Add booking CTA section
+      autoSections.push({
+        id: "auto-booking-cta",
+        type: "contact",
+        data: {
+          title: "Ready to Transform Your Look?",
+          description: "Book your appointment today and experience our premium services",
+          ctaText: "Book Now",
+          ctaLink: "/booking",
+          showContactInfo: true,
+          backgroundColor: "primary"
+        }
+      });
+      
+      return autoSections;
+    }
+    
+    return sections;
+  };
+  
   // Render sections
   const renderSections = () => {
-    if (!pageData.sections || pageData.sections.length === 0) {
+    const sectionsToRender = getEnhancedSections();
+    
+    if (!sectionsToRender || sectionsToRender.length === 0) {
       return (
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
@@ -131,7 +228,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
       );
     }
 
-    return pageData.sections.map((section) => {
+    return sectionsToRender.map((section) => {
       const SectionComponent = TemplateRegistry.getSection(section.type) || DefaultSection;
       
       return (
@@ -141,7 +238,13 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
           template={template}
         >
           <SectionComponent 
-            data={{ ...section.data, salon: pageData.salon }}
+            data={{ 
+              ...section.data, 
+              salon: pageData.salon,
+              services: pageData.featuredServices,
+              staff: pageData.staff,
+              testimonials: pageData.testimonials
+            }}
             theme={themeConfig}
             className={template.layout.spacing}
           />
