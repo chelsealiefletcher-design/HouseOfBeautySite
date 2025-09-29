@@ -1,4 +1,4 @@
-import { useAuth } from "@/hooks/useAuth";
+import { useSalonAuth } from "@/hooks/useSalonAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -36,7 +36,7 @@ export function PublicSalonHeader({
   salonLogo, 
   primaryColor = "#3b82f6" 
 }: PublicSalonHeaderProps) {
-  const { user, isAuthenticated } = useAuth();
+  const { customer, isAuthenticated } = useSalonAuth(salonSlug);
   const { cartItems } = useCart();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -45,15 +45,15 @@ export function PublicSalonHeader({
   const cartItemCount = cartItems.length;
 
   const getUserInitials = () => {
-    if (!user) return "U";
-    if (user.firstName && user.lastName) {
-      return `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
+    if (!customer) return "U";
+    if (customer.firstName && customer.lastName) {
+      return `${customer.firstName[0]}${customer.lastName[0]}`.toUpperCase();
     }
-    if (user.firstName) {
-      return user.firstName.slice(0, 2).toUpperCase();
+    if (customer.firstName) {
+      return customer.firstName.slice(0, 2).toUpperCase();
     }
-    if (user.email) {
-      return user.email.slice(0, 2).toUpperCase();
+    if (customer.email) {
+      return customer.email.slice(0, 2).toUpperCase();
     }
     return "U";
   };
@@ -137,7 +137,7 @@ export function PublicSalonHeader({
             </Link>
 
             {/* User Menu or Auth Buttons */}
-            {isAuthenticated && user ? (
+            {isAuthenticated && customer ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full" data-testid="user-menu">
@@ -151,11 +151,11 @@ export function PublicSalonHeader({
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <div className="flex items-center justify-start gap-2 p-2">
                     <div className="flex flex-col space-y-1 leading-none">
-                      {user.firstName && user.lastName && (
-                        <p className="font-medium">{user.firstName} {user.lastName}</p>
+                      {customer.firstName && customer.lastName && (
+                        <p className="font-medium">{customer.firstName} {customer.lastName}</p>
                       )}
                       <p className="w-[200px] truncate text-sm text-muted-foreground">
-                        {user.email}
+                        {customer.email}
                       </p>
                     </div>
                   </div>
