@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Star, Phone, MapPin, Clock } from "lucide-react";
 import type { SectionProps } from "@/components/templates/TemplateRegistry";
 
 interface HeroData {
@@ -23,6 +25,10 @@ interface HeroData {
   overlayOpacity?: number;
   alignment?: "left" | "center" | "right";
   height?: "small" | "medium" | "large" | "full";
+  showTrustBadges?: boolean;
+  showContactInfo?: boolean;
+  showOpenHours?: boolean;
+  videoUrl?: string;
   salon?: any;
 }
 
@@ -104,7 +110,25 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
       )}
 
       {/* Content */}
-      <div className={`relative z-10 max-w-4xl mx-auto px-4 flex flex-col ${alignmentClasses[alignment]}`}>
+      <div className={`relative z-10 max-w-6xl mx-auto px-4 flex flex-col ${alignmentClasses[alignment]}`}>
+        
+        {/* Trust Badges */}
+        {heroData.showTrustBadges && (
+          <div className="flex flex-wrap justify-center gap-3 mb-6">
+            <Badge variant="secondary" className="bg-white/20 text-white border-white/30 backdrop-blur-sm">
+              <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
+              4.9/5 Rating
+            </Badge>
+            <Badge variant="secondary" className="bg-white/20 text-white border-white/30 backdrop-blur-sm">
+              <MapPin className="h-3 w-3 mr-1" />
+              Premium Location
+            </Badge>
+            <Badge variant="secondary" className="bg-white/20 text-white border-white/30 backdrop-blur-sm">
+              <Clock className="h-3 w-3 mr-1" />
+              Same Day Booking
+            </Badge>
+          </div>
+        )}
         {subtitle && (
           <div 
             className="text-sm font-medium uppercase tracking-wide mb-4 opacity-90"
@@ -116,10 +140,11 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
         )}
         
         <h1 
-          className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight"
+          className="text-4xl md:text-5xl lg:text-7xl font-bold mb-6 leading-tight tracking-tight"
           style={{ 
             color: heroData.textColor || "white",
-            fontFamily: theme?.typography?.headingFont || theme?.typography?.fontFamily 
+            fontFamily: theme?.typography?.headingFont || theme?.typography?.fontFamily,
+            textShadow: '0 2px 4px rgba(0,0,0,0.3)'
           }}
           data-testid="hero-title"
         >
@@ -128,8 +153,11 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
         
         {description && (
           <p 
-            className="text-lg md:text-xl mb-8 max-w-2xl opacity-90"
-            style={{ color: heroData.textColor || "white" }}
+            className="text-lg md:text-xl lg:text-2xl mb-8 max-w-3xl opacity-95 leading-relaxed"
+            style={{ 
+              color: heroData.textColor || "white",
+              textShadow: '0 1px 2px rgba(0,0,0,0.2)'
+            }}
             data-testid="hero-description"
           >
             {description}
@@ -143,7 +171,7 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
               <Button
                 variant={buttonStyle(heroData.primaryCTA.style) as any}
                 size="lg"
-                className="text-lg px-8 py-6"
+                className="text-lg px-10 py-7 font-semibold shadow-2xl hover:scale-105 transition-all duration-200 backdrop-blur-sm"
                 onClick={() => {
                   if (heroData.primaryCTA?.link.startsWith('http')) {
                     window.open(heroData.primaryCTA.link, '_blank');
@@ -161,7 +189,7 @@ export function HeroSection({ data, theme, className = "" }: SectionProps) {
               <Button
                 variant={buttonStyle(heroData.secondaryCTA.style) as any}
                 size="lg"
-                className="text-lg px-8 py-6"
+                className="text-lg px-10 py-7 font-semibold shadow-xl hover:scale-105 transition-all duration-200 backdrop-blur-sm border-2 border-white/30"
                 onClick={() => {
                   if (heroData.secondaryCTA?.link.startsWith('http')) {
                     window.open(heroData.secondaryCTA.link, '_blank');

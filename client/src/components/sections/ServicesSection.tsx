@@ -53,12 +53,12 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
   const services = maxItems ? allServices.slice(0, maxItems) : allServices;
 
   // Get unique categories
-  const categories = ["all", ...new Set(services.map(service => service.category).filter(Boolean))];
+  const categories: string[] = ["all", ...Array.from(new Set(services.map((service: Service) => service.category).filter(Boolean) as string[]))];
   
   // Filter services by category
   const filteredServices = selectedCategory === "all" 
     ? services 
-    : services.filter(service => service.category === selectedCategory);
+    : services.filter((service: Service) => service.category === selectedCategory);
 
   // Grid classes based on columns
   const gridClasses = {
@@ -132,7 +132,7 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
         {/* Category Filter */}
         {categoryFilter && categories.length > 1 && (
           <div className="flex flex-wrap justify-center gap-2 mb-8">
-            {categories.map((category) => (
+            {categories.map((category: string) => (
               <Button
                 key={category}
                 variant={selectedCategory === category ? "default" : "outline"}
@@ -154,7 +154,7 @@ export function ServicesSection({ data, theme, className = "" }: SectionProps) {
             className={`grid gap-6 ${layout === "grid" ? gridClasses[columns] : "grid-cols-1"}`}
             data-testid="services-grid"
           >
-            {filteredServices.map((service) => (
+            {filteredServices.map((service: Service) => (
               <Card 
                 key={service.id} 
                 className="h-full hover:shadow-lg transition-shadow duration-300"

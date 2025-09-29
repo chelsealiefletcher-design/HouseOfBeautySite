@@ -130,11 +130,23 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
           type: "hero",
           data: {
             title: pageData.salon.name,
-            subtitle: "Professional Beauty Services",
-            description: pageData.salon.description || "Experience premium beauty treatments in a luxurious setting.",
-            ctaText: "Book Appointment",
-            ctaLink: "/booking",
-            backgroundType: "gradient"
+            subtitle: "EXPERIENCE PREMIUM BEAUTY SERVICES",
+            description: pageData.salon.description || "Transform your look with our expert stylists and premium treatments in a luxurious setting.",
+            primaryCTA: {
+              text: "Book Appointment",
+              link: "/booking",
+              style: "primary"
+            },
+            secondaryCTA: {
+              text: "View Services",
+              link: "/services",
+              style: "outline"
+            },
+            backgroundType: "gradient",
+            showTrustBadges: true,
+            showContactInfo: true,
+            showOpenHours: true,
+            height: "large"
           }
         });
       }
