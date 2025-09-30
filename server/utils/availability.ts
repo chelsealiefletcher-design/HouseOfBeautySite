@@ -236,12 +236,24 @@ export function filterSlotsByTimeConstraints(
 ): TimeSlot[] {
   const now = new Date();
   const earliestBookable = addMinutes(now, leadTimeMinutes);
-  const latestBookable = addDays(now, bookingWindowDays);
 
-  return slots.filter(slot => 
-    isAfter(slot.startTime, earliestBookable) &&
-    isBefore(slot.startTime, latestBookable)
-  );
+  return slots.filter(slot => {
+    // Check lead time (minimum advance booking requirement)
+    if (!isAfter(slot.startTime, earliestBookable)) {
+      return false;
+    }
+
+    // Check booking window (maximum advance booking limit)
+    // bookingWindowDays === 0 means unlimited, so skip this check
+    if (bookingWindowDays > 0) {
+      const latestBookable = addDays(now, bookingWindowDays);
+      if (!isBefore(slot.startTime, latestBookable)) {
+        return false;
+      }
+    }
+
+    return true;
+  });
 }
 
 /**
