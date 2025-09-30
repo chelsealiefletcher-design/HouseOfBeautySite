@@ -132,6 +132,9 @@ function SafeAppRoutes() {
         {import.meta.env.DEV ? <DevLoginMinimal /> : <NotFound />}
       </Route>
       
+      {/* Onboarding route - PUBLIC (no auth required for new salon admins) */}
+      <Route path="/onboarding/:token" component={SalonOnboarding} />
+      
       {/* Super admin routes */}
       <Route path="/admin">
         {isAuthenticated && user?.role === "super_admin" ? (
@@ -150,14 +153,6 @@ function SafeAppRoutes() {
       </Route>
       
       {/* Salon admin routes */}
-      <Route path="/onboarding">
-        {isAuthenticated && user?.role === "salon_admin" ? (
-          <SalonOnboarding />
-        ) : (
-          <NotFound />
-        )}
-      </Route>
-      
       <Route path="/dashboard">
         {isAuthenticated && user?.role === "salon_admin" ? (
           <SalonDashboard />
