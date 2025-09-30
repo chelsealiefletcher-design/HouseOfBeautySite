@@ -84,16 +84,13 @@ export default function SalonOnboarding() {
 
   const completeOnboardingMutation = useMutation({
     mutationFn: async (data: OnboardingFormData) => {
-      console.log("Mutation triggered with data");
-      const response = await apiRequest(`/api/onboarding/${token}/complete`, {
+      return await apiRequest(`/api/onboarding/${token}/complete`, {
         method: "POST",
         body: JSON.stringify(data),
       });
-      console.log("Response received:", response);
-      return response;
     },
+    retry: false, // Don't retry - onboarding tokens are single-use
     onSuccess: (data) => {
-      console.log("Mutation success:", data);
       toast({
         title: "Welcome to your salon! 🎉",
         description: "Your account has been set up successfully. Redirecting to your dashboard...",
@@ -105,7 +102,6 @@ export default function SalonOnboarding() {
       }, 2000);
     },
     onError: (error: Error) => {
-      console.log("Mutation error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to complete onboarding",
@@ -115,7 +111,6 @@ export default function SalonOnboarding() {
   });
 
   const onSubmit = async (data: OnboardingFormData) => {
-    console.log("onSubmit called");
     // If we're at step 4 and validation passed, submit the form
     completeOnboardingMutation.mutate(data);
   };
