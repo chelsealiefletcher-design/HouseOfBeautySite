@@ -410,22 +410,30 @@ export default function SalonOnboarding() {
                   </Button>
                 )}
                 
-                <Button 
-                  type="submit"
-                  data-testid="button-next"
-                  disabled={completeOnboardingMutation.isPending}
-                >
-                  {completeOnboardingMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                      Setting up...
-                    </>
-                  ) : currentStep === 4 ? (
-                    'Complete Setup'
-                  ) : (
-                    'Next'
-                  )}
-                </Button>
+                {currentStep < 4 ? (
+                  <Button 
+                    type="button"
+                    onClick={() => setCurrentStep(currentStep + 1)}
+                    data-testid="button-next"
+                  >
+                    Next
+                  </Button>
+                ) : (
+                  <Button 
+                    type="submit"
+                    data-testid="button-complete"
+                    disabled={completeOnboardingMutation.isPending}
+                  >
+                    {completeOnboardingMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                        Setting up...
+                      </>
+                    ) : (
+                      'Complete Setup'
+                    )}
+                  </Button>
+                )}
               </div>
             </form>
           </Form>
