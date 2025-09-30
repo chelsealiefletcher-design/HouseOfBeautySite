@@ -110,27 +110,13 @@ export default function SalonOnboarding() {
     },
   });
 
-  const onSubmit = (data: OnboardingFormData) => {
-    console.log("Form submitted with data:", data);
-    console.log("Current step:", currentStep);
-    console.log("Form errors:", form.formState.errors);
-    
-    if (currentStep < 4) {
-      setCurrentStep(currentStep + 1);
-    } else {
-      completeOnboardingMutation.mutate(data);
-    }
+  const onSubmit = async (data: OnboardingFormData) => {
+    // If we're at step 4 and validation passed, submit the form
+    completeOnboardingMutation.mutate(data);
   };
   
-  const handleCompleteSetup = async () => {
-    console.log("Complete Setup button clicked");
-    const isValid = await form.trigger();
-    console.log("Form validation result:", isValid);
-    console.log("Form errors:", form.formState.errors);
-    
-    if (!isValid) {
-      const errors = form.formState.errors;
-      
+  const onError = (errors: any) => {
+    if (currentStep === 4) {
       // Find which step has the first error
       let errorStep = 4;
       if (errors.businessName || errors.description || errors.phone || errors.address) {
@@ -144,9 +130,9 @@ export default function SalonOnboarding() {
         setCurrentStep(errorStep);
       }
       
-      // Get the first error field name
+      // Get the first error field name and message
       const firstErrorField = Object.keys(errors)[0];
-      const errorMessage = errors[firstErrorField as keyof typeof errors]?.message || "Please check all fields and correct any errors.";
+      const errorMessage = errors[firstErrorField]?.message || "Please check all fields and correct any errors.";
       
       toast({
         title: "Please fix the following errors",
@@ -240,7 +226,7 @@ export default function SalonOnboarding() {
           </div>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit, onError)} className="space-y-6">
               {/* Step 1: Welcome */}
               {currentStep === 1 && (
                 <div className="text-center space-y-6">
@@ -461,9 +447,6 @@ export default function SalonOnboarding() {
                     type="submit"
                     data-testid="button-complete"
                     disabled={completeOnboardingMutation.isPending}
-                    onClick={(e) => {
-                      handleCompleteSetup();
-                    }}
                   >
                     {completeOnboardingMutation.isPending ? (
                       <>
