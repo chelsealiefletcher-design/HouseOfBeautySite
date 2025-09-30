@@ -111,22 +111,73 @@ export function generateTimeSlots(
  */
 export function getStaffWorkingPeriods(
   date: Date,
-  staffWorkingHours: Record<string, StaffDayHours> | null,
+  staffWorkingHours: Record<string, any> | null,
   dayName: string
 ): Array<{ start: Date; end: Date }> {
   if (!staffWorkingHours) {
     return [];
   }
 
-  const dayHours = staffWorkingHours[dayName];
-  if (!dayHours?.enabled || !dayHours.slots?.length) {
+  // Try day name first (e.g., 'monday', 'tuesday')
+  let dayHours = staffWorkingHours[dayName];
+  
+  // If not found, try numeric key (schema format: '0' = Sunday, '1' = Monday, etc.)
+  if (!dayHours) {
+    const dayNameToNumber: Record<string, string> = {
+      'sunday': '0',
+      'monday': '1',
+      'tuesday': '2',
+      'wednesday': '3',
+      'thursday': '4',
+      'friday': '5',
+      'saturday': '6',
+    };
+    const dayNumber = dayNameToNumber[dayName];
+    if (dayNumber) {
+      dayHours = staffWorkingHours[dayNumber];
+    }
+  }
+  
+  if (!dayHours) {
     return [];
   }
 
-  return dayHours.slots.map(slot => ({
-    start: parseTimeOnDate(date, slot.start),
-    end: parseTimeOnDate(date, slot.end),
-  }));
+  // Handle different working hours formats:
+  
+  // Format 1: { enabled: boolean, slots: [{ start, end }] }
+  if (dayHours.enabled !== undefined) {
+    if (!dayHours.enabled || !dayHours.slots?.length) {
+      return [];
+    }
+    return dayHours.slots.map((slot: any) => ({
+      start: parseTimeOnDate(date, slot.start),
+      end: parseTimeOnDate(date, slot.end),
+    }));
+  }
+  
+  // Format 2: { available: boolean, start: string, end: string }
+  if (dayHours.available !== undefined) {
+    if (!dayHours.available || !dayHours.start || !dayHours.end) {
+      return [];
+    }
+    return [{
+      start: parseTimeOnDate(date, dayHours.start),
+      end: parseTimeOnDate(date, dayHours.end),
+    }];
+  }
+
+  // Format 3: Array of { open: string, close: string } (schema format)
+  if (Array.isArray(dayHours)) {
+    if (dayHours.length === 0) {
+      return [];
+    }
+    return dayHours.map((slot: any) => ({
+      start: parseTimeOnDate(date, slot.open || slot.start),
+      end: parseTimeOnDate(date, slot.close || slot.end),
+    }));
+  }
+
+  return [];
 }
 
 /**
