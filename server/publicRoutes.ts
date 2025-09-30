@@ -490,6 +490,279 @@ router.get('/api/public/site/:slug/services', async (req: SiteRequest, res) => {
 });
 
 /**
+ * GET /api/public/site/:slug/availability - Get available time slots
+ * Query params:
+ * - date: YYYY-MM-DD (required)
+ * - serviceId: service UUID (optional, for single service)
+ * - staffMemberId: staff UUID (optional, filter by specific staff)
+ * - serviceIds: comma-separated service UUIDs (optional, for multi-treatment)
+ * Returns available time slots considering staff schedules and existing bookings
+ */
+router.get('/api/public/site/:slug/availability', async (req: SiteRequest, res) => {
+  try {
+    const salon = req.salon!;
+    const salonId = req.salonId!;
+    const { date, serviceId, staffMemberId, serviceIds } = req.query;
+
+    // Validate date parameter
+    if (!date || typeof date !== 'string') {
+      return res.status(400).json({ 
+        message: "Date parameter is required (format: YYYY-MM-DD)" 
+      });
+    }
+
+    // Import utilities
+    const {
+      parseTimeOnDate,
+      generateTimeSlots,
+      getStaffWorkingPeriods,
+      getBusinessHoursPeriods,
+      intersectPeriods,
+      subtractBookedPeriods,
+      filterSlotsByTimeConstraints,
+    } = await import('./utils/availability');
+    const { parseISO, format, startOfDay, endOfDay } = await import('date-fns');
+    const { defaultSalonSchedulingSettings } = await import('@shared/schema');
+
+    // Parse and validate the requested date
+    let requestedDate: Date;
+    try {
+      requestedDate = parseISO(date);
+      if (isNaN(requestedDate.getTime())) {
+        throw new Error('Invalid date');
+      }
+    } catch (error) {
+      return res.status(400).json({ 
+        message: "Invalid date format. Use YYYY-MM-DD" 
+      });
+    }
+
+    // Get salon scheduling settings
+    const salonSettings = salon.settings as any || {};
+    const schedulingSettings = {
+      ...defaultSalonSchedulingSettings,
+      ...(salonSettings.scheduling || {}),
+    };
+
+    // Determine which services we're checking availability for
+    let targetServiceIds: string[] = [];
+    if (serviceIds && typeof serviceIds === 'string') {
+      targetServiceIds = serviceIds.split(',').map(id => id.trim());
+    } else if (serviceId && typeof serviceId === 'string') {
+      targetServiceIds = [serviceId];
+    }
+
+    // If no services specified, return error
+    if (targetServiceIds.length === 0) {
+      return res.status(400).json({
+        message: "At least one service must be specified (serviceId or serviceIds)"
+      });
+    }
+
+    // Get service details
+    const services = await Promise.all(
+      targetServiceIds.map(id => storage.getServiceById(id))
+    );
+
+    // Validate all services exist and belong to this salon
+    for (let i = 0; i < services.length; i++) {
+      const service = services[i];
+      if (!service) {
+        return res.status(404).json({
+          message: `Service not found: ${targetServiceIds[i]}`
+        });
+      }
+      if (service.salonId !== salonId) {
+        return res.status(403).json({
+          message: `Service ${service.id} does not belong to this salon`
+        });
+      }
+    }
+
+    // Calculate total duration needed for all services
+    const totalDuration = services.reduce((sum: number, service: any) => sum + service.duration, 0);
+
+    // Get day name for schedule lookup
+    const dayName = format(requestedDate, 'EEEE').toLowerCase();
+
+    // Get business hours for this day
+    const businessHours = schedulingSettings.businessHours[dayName];
+    if (!businessHours || !businessHours.isOpen) {
+      return res.json({
+        date,
+        dayName,
+        available: false,
+        reason: `Salon is closed on ${format(requestedDate, 'EEEE')}s`,
+        slots: [],
+      });
+    }
+
+    const businessPeriods = getBusinessHoursPeriods(
+      requestedDate,
+      schedulingSettings.businessHours,
+      dayName
+    );
+
+    // Get staff members (either specific staff or all active staff)
+    let staffMembers;
+    if (staffMemberId && typeof staffMemberId === 'string') {
+      const staff = await storage.getStaffMemberById(staffMemberId);
+      if (!staff || staff.salonId !== salonId) {
+        return res.status(404).json({
+          message: "Staff member not found or doesn't belong to this salon"
+        });
+      }
+      staffMembers = [staff];
+    } else {
+      const allStaff = await storage.getStaffBySalon(salonId);
+      staffMembers = allStaff.filter(s => s.isActive);
+    }
+
+    if (staffMembers.length === 0) {
+      return res.json({
+        date,
+        dayName,
+        available: false,
+        reason: "No staff members available",
+        slots: [],
+      });
+    }
+
+    // Get existing bookings for this day
+    const dayStart = startOfDay(requestedDate);
+    const dayEnd = endOfDay(requestedDate);
+    const existingBookings = await storage.getBookingsByDateRange(
+      salonId,
+      dayStart,
+      dayEnd
+    );
+
+    // Process each staff member's availability
+    const staffAvailabilityMap = new Map<string, any[]>();
+
+    for (const staff of staffMembers) {
+      // Get staff working periods
+      const staffPeriods = getStaffWorkingPeriods(
+        requestedDate,
+        staff.workingHours as any,
+        dayName
+      );
+
+      // If staff has no working hours, skip
+      if (staffPeriods.length === 0) {
+        continue;
+      }
+
+      // Intersect staff hours with business hours
+      const availablePeriods = intersectPeriods(staffPeriods, businessPeriods);
+
+      // Get booked periods for this staff member
+      const staffBookedPeriods = [];
+      
+      for (const booking of existingBookings) {
+        if (booking.status === 'cancelled') continue;
+
+        // For multi-treatment bookings, check booking items
+        if (booking.isMultiTreatment) {
+          const items = await storage.getBookingItems(booking.id);
+          for (const item of items) {
+            if (item.staffMemberId === staff.id) {
+              const itemEnd = new Date(item.startTime);
+              itemEnd.setMinutes(itemEnd.getMinutes() + item.duration);
+              staffBookedPeriods.push({
+                startTime: new Date(item.startTime),
+                endTime: itemEnd,
+                staffMemberId: staff.id,
+              });
+            }
+          }
+        } else {
+          // Single treatment booking
+          if (booking.staffMemberId === staff.id) {
+            const bookingEnd = new Date(booking.appointmentDate);
+            bookingEnd.setMinutes(bookingEnd.getMinutes() + (booking.duration || booking.totalDuration));
+            staffBookedPeriods.push({
+              startTime: new Date(booking.appointmentDate),
+              endTime: bookingEnd,
+              staffMemberId: staff.id,
+            });
+          }
+        }
+      }
+
+      // Remove booked periods from available periods
+      const freePeriodsWithBuffer = subtractBookedPeriods(
+        availablePeriods,
+        staffBookedPeriods,
+        {
+          before: schedulingSettings.bufferBeforeMinutes || 0,
+          after: schedulingSettings.bufferAfterMinutes || 0,
+        }
+      );
+
+      // Generate time slots for free periods
+      const slots = [];
+      for (const period of freePeriodsWithBuffer) {
+        const periodSlots = generateTimeSlots(
+          period.start,
+          period.end,
+          totalDuration,
+          15 // 15-minute intervals
+        );
+        slots.push(...periodSlots);
+      }
+
+      // Filter by lead time and booking window
+      const filteredSlots = filterSlotsByTimeConstraints(
+        slots,
+        schedulingSettings.leadTime || 120,
+        schedulingSettings.bookingWindow || 30,
+        schedulingSettings.timezone
+      );
+
+      staffAvailabilityMap.set(staff.id, filteredSlots.map(slot => ({
+        startTime: slot.startTime.toISOString(),
+        endTime: slot.endTime.toISOString(),
+        staffMemberId: staff.id,
+        staffName: `${staff.userId}`, // Will need to join with user for actual name
+      })));
+    }
+
+    // Combine slots from all staff
+    const allSlots = Array.from(staffAvailabilityMap.values()).flat();
+
+    // Sort slots by start time
+    allSlots.sort((a, b) => 
+      new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+    );
+
+    res.json({
+      date,
+      dayName,
+      available: allSlots.length > 0,
+      totalDuration,
+      services: services.map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        duration: s.duration,
+      })),
+      slots: allSlots,
+      businessHours: {
+        open: businessHours.openTime,
+        close: businessHours.closeTime,
+      },
+    });
+
+  } catch (error) {
+    console.error('Error fetching availability:', error);
+    res.status(500).json({ 
+      message: "Failed to fetch availability",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
  * GET /api/public/site/:slug/about - About page
  * Returns salon information and about page content
  */
