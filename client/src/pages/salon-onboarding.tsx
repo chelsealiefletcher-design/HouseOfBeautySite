@@ -111,10 +111,48 @@ export default function SalonOnboarding() {
   });
 
   const onSubmit = (data: OnboardingFormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Current step:", currentStep);
+    console.log("Form errors:", form.formState.errors);
+    
     if (currentStep < 4) {
       setCurrentStep(currentStep + 1);
     } else {
       completeOnboardingMutation.mutate(data);
+    }
+  };
+  
+  const handleCompleteSetup = async () => {
+    console.log("Complete Setup button clicked");
+    const isValid = await form.trigger();
+    console.log("Form validation result:", isValid);
+    console.log("Form errors:", form.formState.errors);
+    
+    if (!isValid) {
+      const errors = form.formState.errors;
+      
+      // Find which step has the first error
+      let errorStep = 4;
+      if (errors.businessName || errors.description || errors.phone || errors.address) {
+        errorStep = 2;
+      } else if (errors.adminFirstName || errors.adminLastName || errors.adminEmail || errors.adminPassword || errors.confirmPassword) {
+        errorStep = 3;
+      }
+      
+      // Navigate to the step with errors
+      if (errorStep !== currentStep) {
+        setCurrentStep(errorStep);
+      }
+      
+      // Get the first error field name
+      const firstErrorField = Object.keys(errors)[0];
+      const errorMessage = errors[firstErrorField as keyof typeof errors]?.message || "Please check all fields and correct any errors.";
+      
+      toast({
+        title: "Please fix the following errors",
+        description: errorMessage,
+        variant: "destructive",
+      });
     }
   };
 
@@ -423,6 +461,9 @@ export default function SalonOnboarding() {
                     type="submit"
                     data-testid="button-complete"
                     disabled={completeOnboardingMutation.isPending}
+                    onClick={(e) => {
+                      handleCompleteSetup();
+                    }}
                   >
                     {completeOnboardingMutation.isPending ? (
                       <>

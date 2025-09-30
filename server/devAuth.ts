@@ -225,6 +225,71 @@ export function setupDevelopmentAuth(app: Express) {
     }
   });
 
+  // Login with username and password (for testing)
+  app.post('/api/dev/login-credentials', async (req, res) => {
+    // Hard guard: only allow in development mode
+    if (!shouldAllowDevBypass()) {
+      return res.status(404).json({ message: 'Not found' });
+    }
+    
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: 'Username and password are required' });
+      }
+      
+      // For development, check if the user exists in DEV_USERS
+      // In a real scenario, you'd verify the password using bcrypt
+      const devUser = DEV_USERS.find((u: typeof DEV_USERS[0]) => u.email.toLowerCase() === username.toLowerCase());
+      
+      if (!devUser) {
+        return res.status(401).json({ message: 'Invalid username or password' });
+      }
+      
+      // Get user from database
+      const user = await storage.getUser(devUser.id);
+      
+      if (!user) {
+        return res.status(404).json({ 
+          message: 'User not found in database. Please ensure database is seeded.',
+          userId: devUser.id
+        });
+      }
+      
+      if (isDevelopment()) {
+        console.log('[DEV AUTH] Credentials login for:', username);
+      }
+      
+      req.session.devUser = devUser;
+      req.session.save((err) => {
+        if (err) {
+          console.error('[DEV AUTH] Session save error:', err);
+          return res.status(500).json({ 
+            message: 'Session save failed',
+            error: err.message
+          });
+        }
+        
+        if (isDevelopment()) {
+          console.log('[DEV AUTH] ✅ Credentials login successful, session ID:', req.sessionID);
+        }
+        
+        res.json({ 
+          message: 'Login successful', 
+          user: { id: user.id, email: user.email, role: user.role },
+          sessionId: req.sessionID
+        });
+      });
+    } catch (error) {
+      console.error('[DEV AUTH] 🔴 Credentials login failed:', error);
+      res.status(500).json({ 
+        message: 'Login failed',
+        error: isDevelopment() ? (error instanceof Error ? error.message : String(error)) : 'Internal server error'
+      });
+    }
+  });
+
   app.post('/api/dev/logout', (req, res) => {
     try {
       if (req.session) {
