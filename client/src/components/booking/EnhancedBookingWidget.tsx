@@ -17,10 +17,13 @@ import {
   Phone, 
   MessageSquare,
   ShoppingCart,
-  Plus
+  Plus,
+  Loader2
 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { useAvailableSlots } from "@/hooks/useAvailableSlots";
+import { useParams } from "wouter";
 import type { SectionProps } from "@/components/templates/TemplateRegistry";
 import { CartProvider, useCart } from "./CartContext";
 import { TreatmentCart } from "./TreatmentCart";
@@ -62,7 +65,8 @@ function QuickBookingForm({
   isSubmitting,
   preSelectedService,
   preSelectedStaff,
-  loggedInCustomer 
+  loggedInCustomer,
+  salon
 }: {
   services: any[];
   staff: any[];
@@ -71,8 +75,11 @@ function QuickBookingForm({
   preSelectedService?: string;
   preSelectedStaff?: string;
   loggedInCustomer?: any;
+  salon?: any;
 }) {
   const { toast } = useToast();
+  const params = useParams();
+  const slug = params.slug || salon?.slug;
   const autofilledUserRef = useRef<string | null>(null);
   const [formData, setFormData] = useState<QuickBookingFormData>({
     serviceId: preSelectedService || "",
@@ -85,6 +92,14 @@ function QuickBookingForm({
     notes: "",
   });
   const [selectedService, setSelectedService] = useState<any>(null);
+
+  // Fetch available slots from the API
+  const { data: availabilityData, isLoading: isLoadingSlots } = useAvailableSlots({
+    slug: slug || '',
+    date: formData.appointmentDate,
+    serviceIds: formData.serviceId ? [formData.serviceId] : [],
+    staffMemberId: formData.staffMemberId && formData.staffMemberId !== 'any' ? formData.staffMemberId : undefined
+  });
 
   // Auto-fill customer data when logged in (only once per user to avoid overwriting edits)
   useEffect(() => {
@@ -106,14 +121,8 @@ function QuickBookingForm({
     }
   }, [loggedInCustomer, formData.customerName, formData.customerEmail, formData.customerPhone]);
 
-  // Generate time slots (9 AM to 6 PM, 30-minute intervals)
-  const timeSlots = [];
-  for (let hour = 9; hour <= 17; hour++) {
-    timeSlots.push(`${hour.toString().padStart(2, '0')}:00`);
-    if (hour < 17) {
-      timeSlots.push(`${hour.toString().padStart(2, '0')}:30`);
-    }
-  }
+  // Use available slots from API or empty array
+  const timeSlots = availabilityData?.slots?.map(slot => slot.time) || [];
 
   const handleInputChange = (field: keyof QuickBookingFormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -315,18 +324,49 @@ function QuickBookingForm({
           <Select 
             value={formData.appointmentTime} 
             onValueChange={(value) => handleInputChange('appointmentTime', value)}
+            disabled={isLoadingSlots || !formData.appointmentDate || !formData.serviceId}
           >
             <SelectTrigger data-testid="select-time">
-              <SelectValue placeholder="Select time" />
+              {isLoadingSlots ? (
+                <div className="flex items-center">
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Loading slots...
+                </div>
+              ) : (
+                <SelectValue placeholder={
+                  !formData.appointmentDate || !formData.serviceId 
+                    ? "Select date and service first"
+                    : timeSlots.length === 0 && formData.appointmentDate && formData.serviceId
+                    ? "No slots available"
+                    : "Select time"
+                } />
+              )}
             </SelectTrigger>
             <SelectContent>
-              {timeSlots.map(time => (
-                <SelectItem key={time} value={time}>
-                  {format(new Date(`2024-01-01 ${time}`), "h:mm a")}
+              {timeSlots.length > 0 ? (
+                timeSlots.map(time => (
+                  <SelectItem key={time} value={time}>
+                    {format(new Date(`2024-01-01 ${time}`), "h:mm a")}
+                  </SelectItem>
+                ))
+              ) : (
+                <SelectItem value="_placeholder" disabled>
+                  {formData.appointmentDate && formData.serviceId 
+                    ? "No available time slots for this date"
+                    : "Please select a date and service first"}
                 </SelectItem>
-              ))}
+              )}
             </SelectContent>
           </Select>
+          {!formData.appointmentDate || !formData.serviceId ? (
+            <p className="text-xs text-muted-foreground">
+              Please select a service and date to see available times
+            </p>
+          ) : availabilityData && !availabilityData.available ? (
+            <p className="text-xs text-destructive">
+              {availabilityData.message || 'No slots available for selected date'}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -665,6 +705,7 @@ function EnhancedBookingWidgetContent({ data, theme, className = "" }: SectionPr
                       preSelectedService={bookingData.preSelectedService}
                       preSelectedStaff={bookingData.preSelectedStaff}
                       loggedInCustomer={bookingData.loggedInCustomer}
+                      salon={bookingData.salon}
                     />
                   </TabsContent>
                   
@@ -695,6 +736,7 @@ function EnhancedBookingWidgetContent({ data, theme, className = "" }: SectionPr
                   preSelectedService={bookingData.preSelectedService}
                   preSelectedStaff={bookingData.preSelectedStaff}
                   loggedInCustomer={bookingData.loggedInCustomer}
+                  salon={bookingData.salon}
                 />
               )}
             </CardContent>
