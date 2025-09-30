@@ -258,7 +258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate crypto-secure onboarding token
-      const onboardingToken = `obt_${require('crypto').randomBytes(32).toString('base64url')}`;
+      const onboardingToken = `obt_${crypto.randomBytes(32).toString('base64url')}`;
       const onboardingExpiresAt = new Date();
       onboardingExpiresAt.setDate(onboardingExpiresAt.getDate() + 7); // 7 days from now
       

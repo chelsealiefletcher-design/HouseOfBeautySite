@@ -311,18 +311,23 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                   )}
                 />
 
-                {form.watch("paymentModel") === "subscription" && (
+                {(form.watch("paymentModel") === "subscription" || form.watch("paymentModel") === "hybrid") && (
                   <FormField
                     control={form.control}
                     name="subscriptionFee"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Monthly Subscription Fee (£)</FormLabel>
+                        <FormLabel>
+                          Monthly Subscription Fee (£)
+                          {form.watch("paymentModel") === "hybrid" && (
+                            <span className="text-xs text-muted-foreground ml-2">(Lower fee for hybrid model)</span>
+                          )}
+                        </FormLabel>
                         <FormControl>
                           <Input 
                             type="number" 
                             step="0.01" 
-                            placeholder="89.00" 
+                            placeholder={form.watch("paymentModel") === "hybrid" ? "29.00" : "89.00"}
                             {...field}
                             value={field.value || ""}
                             data-testid="input-subscription-fee"
@@ -340,12 +345,17 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                     name="commissionRate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Commission Rate (%)</FormLabel>
+                        <FormLabel>
+                          Commission Rate (%)
+                          {form.watch("paymentModel") === "hybrid" && (
+                            <span className="text-xs text-muted-foreground ml-2">(Lower rate for hybrid model)</span>
+                          )}
+                        </FormLabel>
                         <FormControl>
                           <Input 
                             type="number" 
                             step="0.01" 
-                            placeholder="5.00" 
+                            placeholder={form.watch("paymentModel") === "hybrid" ? "2.50" : "5.00"}
                             {...field}
                             value={field.value || ""}
                             data-testid="input-commission-rate"
