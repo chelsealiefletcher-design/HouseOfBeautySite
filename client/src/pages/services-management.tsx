@@ -427,7 +427,14 @@ export default function ServicesManagement() {
             </DialogHeader>
             
             <Form {...serviceForm}>
-              <form onSubmit={serviceForm.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                console.log('[FORM] Submit event triggered');
+                console.log('[FORM] Form values:', serviceForm.getValues());
+                console.log('[FORM] Form errors:', serviceForm.formState.errors);
+                console.log('[FORM] Is form valid?', serviceForm.formState.isValid);
+                serviceForm.handleSubmit(onSubmit)(e);
+              }} className="space-y-4">
                 <FormField
                   control={serviceForm.control}
                   name="name"
