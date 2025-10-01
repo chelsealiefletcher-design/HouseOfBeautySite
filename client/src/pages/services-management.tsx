@@ -108,11 +108,16 @@ export default function ServicesManagement() {
 
   const addServiceMutation = useMutation({
     mutationFn: async (data: ServiceFormData) => {
+      console.log('[SERVICE MUTATION] Starting mutation with data:', data);
+      console.log('[SERVICE MUTATION] Salon ID:', salonId);
       const response = await apiRequest(`/api/salons/${salonId}/services`, {
         method: "POST",
         body: JSON.stringify(data),
       });
-      return response.json();
+      console.log('[SERVICE MUTATION] Response status:', response.status);
+      const result = await response.json();
+      console.log('[SERVICE MUTATION] Response body:', result);
+      return result;
     },
     onSuccess: () => {
       toast({
@@ -206,6 +211,8 @@ export default function ServicesManagement() {
   };
 
   const onSubmit = (data: ServiceFormData) => {
+    console.log('[SERVICE FORM] Submitting service:', data);
+    console.log('[SERVICE FORM] Form errors:', serviceForm.formState.errors);
     if (editingService) {
       updateServiceMutation.mutate(data);
     } else {
