@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Star, MapPin, Clock } from "lucide-react";
 
 interface HeroSectionProps {
-  data: {
+  data?: {
     title?: string;
     subtitle?: string;
     description?: string;
@@ -31,7 +31,7 @@ interface HeroSectionProps {
   className?: string;
 }
 
-export function HeroSection({ data, className = "" }: HeroSectionProps) {
+export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
   const {
     title,
     subtitle,

@@ -50,8 +50,8 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
   const template = useMemo(() => {
     const foundTemplate = TemplateRegistry.getTemplate(templateKey);
     if (!foundTemplate) {
-      console.warn(`Template "${templateKey}" not found, using default template`);
-      return TemplateRegistry.getTemplate("default") || {
+      console.warn(`Template "${templateKey}" not found, using premium salon template`);
+      return TemplateRegistry.getTemplate("premium-salon") || TemplateRegistry.getTemplate("default") || {
         key: "fallback",
         name: "Fallback Template",
         description: "Basic fallback template",
@@ -125,51 +125,47 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
     if (pageData.seo?.pageName === "home") {
       const autoSections = [];
       
-      // Create default professional hero section
+      // Create professional hero section with premium styling
       autoSections.push({
-        id: "auto-hero-professional",
+        id: "auto-hero-premium",
         type: "hero", 
         order: 0,
         content: {
           title: pageData.salon.name,
           subtitle: "LUXURY BEAUTY & WELLNESS EXPERIENCE",
-          description: pageData.salon.description || "Experience the finest in beauty and wellness with our expert team, premium products, and luxurious atmosphere designed for your complete transformation.",
+          description: pageData.salon.description || "Experience world-class beauty treatments in a luxurious setting. Our expert team delivers exceptional results using premium products and proven techniques.",
           primaryCTA: {
             text: "Book Your Experience",
             link: `/site/${pageData.salon.slug}/booking`,
             style: "primary"
           },
           secondaryCTA: {
-            text: "Explore Services",
+            text: "View Services",
             link: `/site/${pageData.salon.slug}/services`, 
             style: "outline"
           },
-          backgroundImage: "/attached_assets/stock_images/luxury_beauty_salon__faee1ef1.jpg",
-          backgroundType: "image",
-          overlay: true,
-          overlayOpacity: 0.4,
+          backgroundType: "gradient",
+          overlay: false,
           showTrustBadges: true,
-          showContactInfo: true,
-          showOpenHours: true,
+          showContactInfo: false,
           height: "large",
           textColor: "white"
         }
       });
       
-      // Add default services section
+      // Add premium services section
       if (pageData.featuredServices && pageData.featuredServices.length > 0) {
         autoSections.push({
-          id: "auto-services",
+          id: "auto-services-premium",
           type: "services",
           order: 1,
           content: {
-            title: "Our Signature Services",
+            title: "Our Services",
             subtitle: "PREMIUM TREATMENTS",
-            description: "Indulge in our carefully curated selection of luxury beauty and wellness treatments, performed by expert professionals using only the finest products.",
+            description: "Discover our expertly crafted treatments designed to enhance your natural beauty and leave you feeling refreshed and confident.",
             showPricing: true,
             showDuration: true, 
             showBookingButton: true,
-            showCategories: true,
             layout: "grid",
             columns: 3,
             maxItems: 6
@@ -177,22 +173,50 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         });
       }
       
-      // Add default staff section
+      // Add testimonials section (always show, even without custom testimonials)
+      autoSections.push({
+        id: "auto-testimonials",
+        type: "testimonials",
+        order: 2,
+        content: {
+          title: "What Our Clients Say",
+          subtitle: "CLIENT REVIEWS",
+          description: "Don't just take our word for it - hear from our satisfied clients",
+          layout: "grid"
+        }
+      });
+      
+      // Add staff section if staff exists
       if (pageData.staff && pageData.staff.length > 0) {
         autoSections.push({
-          id: "auto-staff",
+          id: "auto-staff-premium",
           type: "staff",
-          order: 2,
+          order: 3,
           content: {
-            title: "Meet Our Team",
-            description: "Our experienced professionals are here to help you look and feel your best",
+            title: "Meet Our Experts",
+            subtitle: "OUR TEAM",
+            description: "Our talented professionals bring years of experience and passion to every appointment",
             layout: "grid",
             columns: 3,
-            showBio: true,
-            showSpecialities: true
+            showBio: false,
+            showSpecialties: true
           }
         });
       }
+      
+      // Add location/contact section
+      autoSections.push({
+        id: "auto-location",
+        type: "location",
+        order: 4,
+        content: {
+          title: "Visit Us",
+          subtitle: "FIND US",
+          description: "Come experience luxury beauty treatments in our stunning salon",
+          showMap: true,
+          showHours: true
+        }
+      });
       
       return autoSections;
     }

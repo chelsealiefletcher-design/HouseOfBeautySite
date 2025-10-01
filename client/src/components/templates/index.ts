@@ -1,9 +1,11 @@
 import { TemplateRegistry } from "./TemplateRegistry";
+import { PremiumSalonTemplate } from "./PremiumSalonTemplate";
 import { DefaultTemplate } from "./DefaultTemplate";
 import { MinimalTemplate } from "./MinimalTemplate";
 import { GalleryTemplate } from "./GalleryTemplate";
 
-// Register all templates
+// Register all templates - PremiumSalon is now the primary template
+TemplateRegistry.registerTemplate(PremiumSalonTemplate);
 TemplateRegistry.registerTemplate(DefaultTemplate);
 TemplateRegistry.registerTemplate(MinimalTemplate);
 TemplateRegistry.registerTemplate(GalleryTemplate);
@@ -11,7 +13,7 @@ TemplateRegistry.registerTemplate(GalleryTemplate);
 // Export everything
 export * from "./TemplateRegistry";
 export * from "./TemplateRenderer";
-export { DefaultTemplate, MinimalTemplate, GalleryTemplate };
+export { PremiumSalonTemplate, DefaultTemplate, MinimalTemplate, GalleryTemplate };
 
 // Export helper functions
 export const getRegisteredTemplates = () => TemplateRegistry.getTemplates();
