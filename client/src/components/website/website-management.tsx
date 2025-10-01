@@ -1,8 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   Globe,
   ExternalLink,
@@ -10,9 +20,10 @@ import {
   MessageSquareQuote,
   Sparkles,
   Settings,
-  BarChart3
+  BarChart3,
+  Trash2,
+  Plus
 } from "lucide-react";
-import { Link } from "wouter";
 
 interface SalonSite {
   id: string;
@@ -28,7 +39,37 @@ interface Salon {
   slug: string;
 }
 
+interface SalonPage {
+  id: string;
+  salonId: string;
+  slug: string;
+  type: string;
+  title: string;
+  sections: any;
+}
+
+const pageContentSchema = z.object({
+  heroTitle: z.string().min(1, "Title is required"),
+  heroSubtitle: z.string().optional(),
+  heroDescription: z.string().optional(),
+  aboutText: z.string().optional(),
+  contactPhone: z.string().optional(),
+  contactEmail: z.string().optional(),
+  contactAddress: z.string().optional(),
+  testimonials: z.array(z.object({
+    id: z.string().optional(),
+    customerName: z.string().min(1, "Customer name is required"),
+    rating: z.coerce.number().min(1).max(5),
+    comment: z.string().min(1, "Review comment is required"),
+  })).optional(),
+});
+
+type PageContentForm = z.infer<typeof pageContentSchema>;
+
 export function WebsiteManagement({ salonId }: { salonId: string }) {
+  const [activeTab, setActiveTab] = useState("content");
+  const { toast } = useToast();
+
   const { data: website, isLoading: websiteLoading } = useQuery<SalonSite>({
     queryKey: [`/api/salons/${salonId}/website`],
     enabled: !!salonId,
@@ -39,7 +80,89 @@ export function WebsiteManagement({ salonId }: { salonId: string }) {
     enabled: !!salonId,
   });
 
-  const isLoading = websiteLoading || salonLoading;
+  const { data: pages, isLoading: pagesLoading } = useQuery<SalonPage[]>({
+    queryKey: ["/api/admin/salons", salonId, "pages"],
+    enabled: !!salonId,
+  });
+
+  const form = useForm<PageContentForm>({
+    resolver: zodResolver(pageContentSchema),
+    defaultValues: {
+      heroTitle: "",
+      heroSubtitle: "",
+      heroDescription: "",
+      aboutText: "",
+      contactPhone: "",
+      contactEmail: "",
+      contactAddress: "",
+      testimonials: [],
+    },
+  });
+
+  // Load existing page data into form when available
+  useEffect(() => {
+    if (pages && pages.length > 0) {
+      const homePage = pages.find(p => p.type === 'home' || p.slug === 'home');
+      if (homePage && homePage.sections) {
+        const sections = homePage.sections as any;
+        form.reset({
+          heroTitle: sections.hero?.title || "",
+          heroSubtitle: sections.hero?.subtitle || "",
+          heroDescription: sections.hero?.description || "",
+          aboutText: sections.about?.text || "",
+          contactPhone: sections.contact?.phone || "",
+          contactEmail: sections.contact?.email || "",
+          contactAddress: sections.contact?.address || "",
+          testimonials: sections.testimonials?.items || [],
+        });
+      }
+    }
+  }, [pages, form]);
+
+  const updateContentMutation = useMutation({
+    mutationFn: async (data: PageContentForm) => {
+      return apiRequest(`/api/admin/salons/${salonId}/pages/home`, {
+        method: "PUT",
+        body: JSON.stringify({
+          title: "Home",
+          sections: {
+            hero: {
+              title: data.heroTitle,
+              subtitle: data.heroSubtitle,
+              description: data.heroDescription,
+            },
+            about: {
+              text: data.aboutText,
+            },
+            contact: {
+              phone: data.contactPhone,
+              email: data.contactEmail,
+              address: data.contactAddress,
+            },
+            testimonials: {
+              items: data.testimonials,
+            },
+          },
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Content Updated",
+        description: "Your website content has been saved successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/salons", salonId, "pages"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update content",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const isLoading = websiteLoading || salonLoading || pagesLoading;
   const isPublished = website?.published ?? false;
 
   if (isLoading) {
@@ -53,6 +176,31 @@ export function WebsiteManagement({ salonId }: { salonId: string }) {
       </div>
     );
   }
+
+  const onSubmit = (data: PageContentForm) => {
+    updateContentMutation.mutate(data);
+  };
+
+  const addTestimonial = () => {
+    const currentTestimonials = form.getValues("testimonials") || [];
+    form.setValue("testimonials", [
+      ...currentTestimonials,
+      {
+        id: `new-${Date.now()}`,
+        customerName: "",
+        rating: 5,
+        comment: "",
+      },
+    ]);
+  };
+
+  const removeTestimonial = (index: number) => {
+    const currentTestimonials = form.getValues("testimonials") || [];
+    form.setValue(
+      "testimonials",
+      currentTestimonials.filter((_, i) => i !== index)
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -109,145 +257,244 @@ export function WebsiteManagement({ salonId }: { salonId: string }) {
         </CardContent>
       </Card>
 
-      {/* Content Management */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Website Content
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Edit your website content including hero section, reviews, and contact information
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Button 
-              variant="outline" 
-              className="h-auto p-6 flex flex-col items-start gap-2 hover:bg-primary/5" 
-              asChild
-              data-testid="button-edit-hero"
-            >
-              <Link href={`/admin/website/content`}>
-                <Sparkles className="h-6 w-6 text-primary mb-2" />
-                <div className="text-left">
-                  <div className="font-semibold">Hero Section</div>
-                  <div className="text-sm text-muted-foreground">Edit title, subtitle, and description</div>
-                </div>
-              </Link>
-            </Button>
+      {/* Tabbed Content */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="content" data-testid="tab-content">
+            <FileText className="h-4 w-4 mr-2" />
+            Content
+          </TabsTrigger>
+          <TabsTrigger value="settings" data-testid="tab-settings">
+            <Settings className="h-4 w-4 mr-2" />
+            Settings
+          </TabsTrigger>
+          <TabsTrigger value="analytics" data-testid="tab-analytics">
+            <BarChart3 className="h-4 w-4 mr-2" />
+            Analytics
+          </TabsTrigger>
+        </TabsList>
 
-            <Button 
-              variant="outline" 
-              className="h-auto p-6 flex flex-col items-start gap-2 hover:bg-primary/5" 
-              asChild
-              data-testid="button-edit-reviews"
-            >
-              <Link href={`/admin/website/content`}>
-                <MessageSquareQuote className="h-6 w-6 text-primary mb-2" />
-                <div className="text-left">
-                  <div className="font-semibold">Client Reviews</div>
-                  <div className="text-sm text-muted-foreground">Add and manage testimonials</div>
-                </div>
-              </Link>
-            </Button>
+        <TabsContent value="content" className="space-y-6 mt-6">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              {/* Hero Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5" />
+                    Hero Section
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    Main headline and introduction for your website
+                  </p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="heroTitle"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Title</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Your Salon Name" data-testid="input-hero-title" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-            <Button 
-              variant="outline" 
-              className="h-auto p-6 flex flex-col items-start gap-2 hover:bg-primary/5" 
-              asChild
-              data-testid="button-edit-contact"
-            >
-              <Link href={`/admin/website/content`}>
-                <Globe className="h-6 w-6 text-primary mb-2" />
-                <div className="text-left">
-                  <div className="font-semibold">Contact & About</div>
-                  <div className="text-sm text-muted-foreground">Update contact information and about text</div>
-                </div>
-              </Link>
-            </Button>
+                  <FormField
+                    control={form.control}
+                    name="heroSubtitle"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Subtitle</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Your tagline" data-testid="input-hero-subtitle" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-            <Button 
-              variant="outline" 
-              className="h-auto p-6 flex flex-col items-start gap-2 hover:bg-primary/5" 
-              asChild
-              data-testid="button-edit-settings"
-            >
-              <Link href={`/admin/website/settings`}>
-                <Settings className="h-6 w-6 text-primary mb-2" />
-                <div className="text-left">
-                  <div className="font-semibold">Website Settings</div>
-                  <div className="text-sm text-muted-foreground">SEO, design colors, and template</div>
-                </div>
-              </Link>
-            </Button>
-          </div>
+                  <FormField
+                    control={form.control}
+                    name="heroDescription"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            {...field} 
+                            placeholder="Brief description of your salon" 
+                            rows={3}
+                            data-testid="input-hero-description"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
 
-          <div className="mt-6 pt-6 border-t">
-            <Button asChild size="lg" data-testid="button-manage-content">
-              <Link href={`/admin/website/content`}>
-                <FileText className="h-4 w-4 mr-2" />
-                Manage All Content
-              </Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+              {/* Testimonials */}
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <MessageSquareQuote className="h-5 w-5" />
+                        Client Reviews
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Showcase testimonials from happy clients
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addTestimonial}
+                      data-testid="button-add-testimonial"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Review
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {form.watch("testimonials")?.map((testimonial, index) => (
+                    <div key={testimonial.id || index} className="p-4 border rounded-lg space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium">Review {index + 1}</h4>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeTestimonial(index)}
+                          data-testid={`button-remove-testimonial-${index}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
 
-      {/* Analytics */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5" />
-            Analytics & Performance
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Track your website's performance and visitor metrics
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-muted-foreground mb-3">
-                Connect Google Analytics to track visitor behavior, traffic sources, and conversions.
-              </p>
-              <Button variant="outline" asChild data-testid="button-analytics-setup">
-                <Link href="/admin/website/analytics">
-                  Setup Analytics
-                  <ExternalLink className="h-4 w-4 ml-2" />
-                </Link>
+                      <FormField
+                        control={form.control}
+                        name={`testimonials.${index}.customerName`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Customer Name</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="John Doe" data-testid={`input-customer-name-${index}`} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name={`testimonials.${index}.rating`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Rating (1-5)</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                type="number" 
+                                min="1" 
+                                max="5" 
+                                placeholder="5"
+                                data-testid={`input-rating-${index}`}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name={`testimonials.${index}.comment`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Review Comment</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                {...field} 
+                                placeholder="Share their experience..." 
+                                rows={3}
+                                data-testid={`input-comment-${index}`}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  ))}
+
+                  {(!form.watch("testimonials") || form.watch("testimonials")?.length === 0) && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No reviews added yet. Click "Add Review" to add your first testimonial.
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Button type="submit" size="lg" disabled={updateContentMutation.isPending} data-testid="button-save-content">
+                {updateContentMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+            </form>
+          </Form>
+        </TabsContent>
 
-      {/* Quick Tips */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Tips</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <div className="w-1.5 h-1.5 bg-primary rounded-full mt-1.5" />
-              <span>Keep your hero section concise and impactful to capture visitor attention</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <div className="w-1.5 h-1.5 bg-primary rounded-full mt-1.5" />
-              <span>Add client reviews to build trust and showcase your excellent service</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <div className="w-1.5 h-1.5 bg-primary rounded-full mt-1.5" />
-              <span>Ensure your contact information is always up to date</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <div className="w-1.5 h-1.5 bg-primary rounded-full mt-1.5" />
-              <span>Preview your changes before saving to see how they'll look to visitors</span>
-            </li>
-          </ul>
-        </CardContent>
-      </Card>
+        <TabsContent value="settings" className="space-y-6 mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Website Settings</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Configure SEO, design, and publishing options
+              </p>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Settings management coming soon...
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6 mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Analytics & Performance
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Track your website's performance and visitor metrics
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="p-4 bg-muted/50 rounded-lg">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Connect Google Analytics to track visitor behavior, traffic sources, and conversions.
+                  </p>
+                  <Button variant="outline" asChild data-testid="button-analytics-setup">
+                    <a href="https://analytics.google.com" target="_blank" rel="noopener noreferrer">
+                      Setup Google Analytics
+                      <ExternalLink className="h-4 w-4 ml-2" />
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
