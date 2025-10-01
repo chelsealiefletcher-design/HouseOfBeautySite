@@ -1,4 +1,4 @@
-import { HeroSection } from "@/components/sections/HeroSection";
+import { HeroSection } from "./sections";
 import { ServicesSection } from "@/components/sections/ServicesSection";
 import { StaffSection } from "@/components/sections/StaffSection";
 import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
