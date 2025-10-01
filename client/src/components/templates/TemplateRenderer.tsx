@@ -130,6 +130,9 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         id: "auto-hero-premium",
         type: "hero", 
         order: 0,
+        settings: {
+          fullWidth: true
+        },
         content: {
           title: pageData.salon.name,
           subtitle: "LUXURY BEAUTY & WELLNESS",
