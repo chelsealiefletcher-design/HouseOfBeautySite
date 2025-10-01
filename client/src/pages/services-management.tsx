@@ -129,6 +129,9 @@ export default function ServicesManagement() {
       serviceForm.reset();
     },
     onError: (error: Error) => {
+      console.error('[SERVICE MUTATION] Error occurred:', error);
+      console.error('[SERVICE MUTATION] Error message:', error.message);
+      console.error('[SERVICE MUTATION] Error stack:', error.stack);
       toast({
         title: "Error",
         description: error.message || "Failed to add service",
