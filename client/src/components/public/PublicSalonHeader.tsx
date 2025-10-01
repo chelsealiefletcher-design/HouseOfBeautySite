@@ -199,23 +199,32 @@ export function PublicSalonHeader({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <div className="hidden md:flex items-center space-x-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => openAuthModal("login")}
-                  data-testid="login-button"
+              <div className="hidden md:flex items-center space-x-4">
+                <div className="flex items-center space-x-2">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => openAuthModal("login")}
+                    data-testid="login-button"
+                  >
+                    <UserCircle className="h-4 w-4 mr-2" />
+                    Login
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    onClick={() => openAuthModal("register")}
+                    data-testid="register-button"
+                  >
+                    Sign Up
+                  </Button>
+                </div>
+                <Link 
+                  href={`/site/${slug}/staff-login`}
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors border-l pl-4 border-gray-200 dark:border-gray-700"
+                  data-testid="staff-login-link"
                 >
-                  <UserCircle className="h-4 w-4 mr-2" />
-                  Login
-                </Button>
-                <Button 
-                  size="sm" 
-                  onClick={() => openAuthModal("register")}
-                  data-testid="register-button"
-                >
-                  Sign Up
-                </Button>
+                  Staff Login
+                </Link>
               </div>
             )}
 
@@ -290,6 +299,14 @@ export function PublicSalonHeader({
                   >
                     Sign Up
                   </button>
+                  <Link
+                    href={`/site/${slug}/staff-login`}
+                    className="block w-full text-left px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md border-t border-gray-200 dark:border-gray-700 pt-3 mt-2"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    data-testid="mobile-staff-login-link"
+                  >
+                    Staff Login
+                  </Link>
                 </div>
               )}
             </div>

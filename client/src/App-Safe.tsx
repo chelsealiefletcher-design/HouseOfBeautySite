@@ -12,7 +12,6 @@ import AdminSalons from "@/pages/admin-salons";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
 import StaffManagement from "@/pages/staff-management";
-import DevLoginMinimal from "@/pages/dev-login-minimal";
 import WebsiteDashboard from "@/pages/website-dashboard";
 import WebsiteSettings from "@/pages/website-settings";
 import WebsiteContent from "@/pages/website-content";
@@ -126,11 +125,6 @@ function SafeAppRoutes() {
       
       {/* Generic salon home route - MUST be last to avoid shadowing specific routes */}
       <Route path="/site/:slug" component={PublicSalonHome} />
-      
-      {/* Development login */}
-      <Route path="/dev-login">
-        {import.meta.env.DEV ? <DevLoginMinimal /> : <NotFound />}
-      </Route>
       
       {/* Onboarding route - PUBLIC (no auth required for new salon admins) */}
       <Route path="/onboarding/:token" component={SalonOnboarding} />

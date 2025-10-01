@@ -13,7 +13,6 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import AdminLogin from "@/pages/admin-login";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
-import DevLogin from "@/pages/dev-login";
 import WebsiteDashboard from "@/pages/website-dashboard";
 import WebsiteSettings from "@/pages/website-settings";
 import WebsiteContent from "@/pages/website-content";
@@ -34,6 +33,7 @@ import {
   PublicSalonAccount,
   PublicSalonResetPassword
 } from "@/pages/public";
+import PublicStaffLogin from "@/pages/public-staff-login";
 
 // Simple loading component
 function LoadingScreen() {
@@ -60,6 +60,7 @@ function AppRoutes() {
       <Route path="/site/:slug/services" component={PublicSalonServices} />
       <Route path="/site/:slug/about" component={PublicSalonAbout} />
       <Route path="/site/:slug/booking" component={PublicSalonBooking} />
+      <Route path="/site/:slug/staff-login" component={PublicStaffLogin} />
       <Route path="/site/:slug/login" component={PublicSalonLogin} />
       <Route path="/site/:slug/register" component={PublicSalonRegister} />
       <Route path="/site/:slug/account" component={PublicSalonAccount} />
@@ -76,11 +77,6 @@ function AppRoutes() {
       
       {/* Onboarding token flow - no authentication required */}
       <Route path="/onboarding/:token" component={SalonOnboarding} />
-      
-      {/* Development login - only in development */}
-      <Route path="/dev-login">
-        {import.meta.env.DEV ? <DevLogin /> : <NotFound />}
-      </Route>
       
       {/* Admin login - public route */}
       <Route path="/admin/login" component={AdminLogin} />

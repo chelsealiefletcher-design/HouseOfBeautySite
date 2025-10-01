@@ -23,6 +23,18 @@ export default function AdminLogin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   
+  // Get and sanitize redirect parameter from URL (prevent open redirect)
+  const params = new URLSearchParams(window.location.search);
+  const rawRedirect = params.get('redirect');
+  
+  // Only allow internal paths that start with "/" and don't contain schemes
+  const isValidRedirect = (url: string | null): boolean => {
+    if (!url) return false;
+    return url.startsWith('/') && !url.startsWith('//') && !url.includes('://');
+  };
+  
+  const redirectUrl = isValidRedirect(rawRedirect) ? rawRedirect! : '/dashboard';
+  
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>("");
@@ -59,9 +71,19 @@ export default function AdminLogin() {
           description: "You have been successfully logged in.",
         });
         
-        // Redirect to dashboard
+        // Determine redirect based on role if no valid redirect provided
+        let finalRedirect = redirectUrl;
+        if (redirectUrl === '/dashboard' && result.user) {
+          if (result.user.role === 'super_admin') {
+            finalRedirect = '/admin';
+          } else {
+            finalRedirect = '/dashboard';
+          }
+        }
+        
+        // Redirect to specified URL or role-based default
         setTimeout(() => {
-          setLocation("/dashboard");
+          setLocation(finalRedirect);
         }, 500);
       } else {
         const errorData = await response.json();
@@ -175,23 +197,6 @@ export default function AdminLogin() {
                 </Button>
               </form>
             </Form>
-
-            {/* Development Login Link */}
-            {import.meta.env.DEV && (
-              <div className="mt-6 pt-6 border-t border-border text-center">
-                <p className="text-sm text-muted-foreground mb-2">
-                  Development Mode
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setLocation('/dev-login')}
-                  data-testid="button-dev-login"
-                >
-                  Quick Login (Dev Only)
-                </Button>
-              </div>
-            )}
           </CardContent>
         </Card>
 

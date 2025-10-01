@@ -254,8 +254,8 @@ export async function setupAuth(app: Express) {
       
       // Check if development bypass should handle this
       if (shouldAllowDevBypass()) {
-        console.log('[AUTH] Development mode - redirecting to dev login');
-        return res.redirect(`/dev-login?from=api-login&redirect=${encodeURIComponent(redirectUrl)}`);
+        console.log('[AUTH] Development mode - redirecting to admin login');
+        return res.redirect(`/admin/login?redirect=${encodeURIComponent(redirectUrl)}`);
       }
       
       // Verify the strategy exists for this domain
