@@ -150,9 +150,9 @@ const createBookingRateLimit = (windowMs: number, max: number) => {
 // Rate limiting for public endpoints
 const publicRateLimit = createRateLimit(15 * 60 * 1000, 100); // 100 requests per 15 minutes
 
-// Stricter rate limiting for booking creation
-const bookingRateLimit = createRateLimit(5 * 60 * 1000, 5); // 5 requests per 5 minutes
-const perSalonBookingRateLimit = createBookingRateLimit(5 * 60 * 1000, 3); // 3 bookings per 5 minutes per salon+email
+// Rate limiting for booking creation - allows reasonable booking attempts
+const bookingRateLimit = createRateLimit(5 * 60 * 1000, 20); // 20 requests per 5 minutes
+const perSalonBookingRateLimit = createBookingRateLimit(60 * 60 * 1000, 10); // 10 bookings per hour per salon+email
 
 // Apply comprehensive middleware to all public site routes
 // SECURITY NOTE: securityHeaders is applied globally in server/index.ts - removed from here to avoid duplication
