@@ -226,6 +226,16 @@ export default function ServicesManagement() {
     console.log('[ON SUBMIT] Called with data:', data);
     console.log('[ON SUBMIT] Editing service?:', !!editingService);
     console.log('[ON SUBMIT] Salon ID:', salonId);
+    console.log('[ON SUBMIT] Current User:', currentUser);
+    
+    if (!salonId) {
+      toast({
+        title: "Error",
+        description: "Salon information is not available. Please refresh the page.",
+        variant: "destructive",
+      });
+      return;
+    }
     
     if (editingService) {
       console.log('[ON SUBMIT] Calling update mutation');
