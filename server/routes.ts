@@ -581,11 +581,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const validatedData = insertServiceSchema.parse(req.body);
-      const service = await storage.createService({
-        ...validatedData,
+      // Add salonId before validation since it's required by the schema
+      const dataWithSalonId = {
+        ...req.body,
         salonId: req.params.salonId,
-      });
+      };
+
+      const validatedData = insertServiceSchema.parse(dataWithSalonId);
+      const service = await storage.createService(validatedData);
       
       // CACHE INVALIDATION: Service changes affect salon's public cache
       if (salon) {
@@ -2145,15 +2148,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { salonId } = req.params;
       const user = await storage.getUser(req.user.claims.sub);
       
-      // Debug logging
-      console.log('[WEBSITE DEBUG] User:', { id: user?.id, role: user?.role, salonId: user?.salonId });
-      console.log('[WEBSITE DEBUG] Requested salon:', salonId);
-      
       // Allow super_admin or salon_admin for their own salon
       const hasAccess = user?.role === 'super_admin' || 
         (user?.role === 'salon_admin' && user?.salonId === salonId);
-      
-      console.log('[WEBSITE DEBUG] Has access:', hasAccess);
       
       if (!hasAccess) {
         return res.status(403).json({ message: "Access denied" });
