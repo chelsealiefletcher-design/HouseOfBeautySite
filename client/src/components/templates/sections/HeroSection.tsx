@@ -71,18 +71,16 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
   const textColorClass = textColor === "white" && backgroundType === "image" ? "text-white" : "text-foreground dark:text-white";
 
   return (
-    <section
-      className={`relative ${heightClasses[height]} flex items-center justify-center overflow-hidden bg-background dark:bg-gray-900 ${className}`}
+    <div
+      className={`relative ${heightClasses[height]} flex items-center justify-center overflow-hidden ${className}`}
       style={getBackgroundStyle()}
       data-testid="hero-section"
     >
-      {overlay && backgroundType === "image" && (
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/60"
-          style={{ opacity: overlayOpacity }}
-          aria-hidden="true"
-        />
-      )}
+      {/* Subtle gradient overlay for visual depth */}
+      <div
+        className="absolute inset-0 bg-gradient-to-br from-background via-background/95 to-primary/5 dark:from-gray-900 dark:via-gray-900/95 dark:to-primary/10"
+        aria-hidden="true"
+      />
 
       <div className="container relative z-10 px-4 py-20 md:py-28">
         <div className="max-w-3xl mx-auto text-center space-y-4">
@@ -135,11 +133,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
               <Link href={primaryCTA.link}>
                 <Button
                   size="lg"
-                  className={`${
-                    primaryCTA.style === "outline"
-                      ? "bg-transparent border-2 border-white text-white hover:bg-white hover:text-primary"
-                      : "bg-primary text-primary-foreground hover:bg-primary/90"
-                  } px-8 py-3 text-base font-semibold transition-all duration-200`}
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-3 text-base font-semibold transition-all duration-200 shadow-lg hover:shadow-xl"
                   data-testid="hero-primary-cta"
                 >
                   {primaryCTA.text}
@@ -151,11 +145,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
                 <Button
                   size="lg"
                   variant="outline"
-                  className={`${
-                    textColor === "white"
-                      ? "border-white text-white hover:bg-white hover:text-primary"
-                      : "border-border text-foreground hover:bg-muted"
-                  } px-8 py-3 text-base font-semibold transition-all duration-200`}
+                  className="border-2 border-border/60 text-foreground hover:bg-foreground/5 dark:border-white/30 dark:text-white dark:hover:bg-white/10 px-8 py-3 text-base font-semibold transition-all duration-200"
                   data-testid="hero-secondary-cta"
                 >
                   {secondaryCTA.text}
@@ -176,6 +166,6 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
       </div>
 
       <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent pointer-events-none" aria-hidden="true" />
-    </section>
+    </div>
   );
 }
