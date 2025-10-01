@@ -10,6 +10,7 @@ import PostLogin from "@/pages/post-login";
 import SubscriptionSuccess from "@/pages/subscription-success";
 import SubscriptionCancel from "@/pages/subscription-cancel";
 import AdminDashboard from "@/pages/admin-dashboard";
+import AdminLogin from "@/pages/admin-login";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
 import DevLogin from "@/pages/dev-login";
@@ -80,6 +81,9 @@ function AppRoutes() {
       <Route path="/dev-login">
         {import.meta.env.DEV ? <DevLogin /> : <NotFound />}
       </Route>
+      
+      {/* Admin login - public route */}
+      <Route path="/admin/login" component={AdminLogin} />
       
       {/* Super admin routes */}
       <Route path="/admin">
