@@ -2139,6 +2139,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Salon admin accessible website endpoint
+  app.get('/api/salons/:salonId/website', isAuthenticated, async (req: any, res) => {
+    try {
+      const { salonId } = req.params;
+      const user = await storage.getUser(req.user.claims.sub);
+      
+      // Allow super_admin or salon_admin for their own salon
+      const hasAccess = user?.role === 'super_admin' || 
+        (user?.role === 'salon_admin' && user?.salonId === salonId);
+      
+      if (!hasAccess) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const website = await storage.getSalonSiteBySalonId(salonId);
+      
+      if (!website) {
+        // Return default values if no website config exists yet
+        return res.json({
+          published: false,
+          templateKey: 'default',
+          theme: {
+            primaryColor: '#3B82F6',
+            secondaryColor: '#1E293B',
+            accentColor: '#F59E0B',
+          },
+          seo: {
+            title: '',
+            description: '',
+            keywords: '',
+            ogTitle: '',
+            ogDescription: '',
+          },
+        });
+      }
+      
+      res.json(website);
+    } catch (error) {
+      console.error("Error fetching salon website:", error);
+      res.status(500).json({ message: "Failed to fetch salon website" });
+    }
+  });
+
   app.get('/api/admin/salons/:salonId/pages', isAuthenticated, async (req: any, res) => {
     try {
       const { salonId } = req.params;
