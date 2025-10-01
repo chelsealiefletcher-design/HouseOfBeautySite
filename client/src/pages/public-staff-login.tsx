@@ -62,46 +62,41 @@ export default function PublicStaffLogin() {
     setError("");
 
     try {
-      const response = await apiRequest(`/api/auth/admin/login`, {
+      // apiRequest returns parsed JSON directly and throws on error
+      const result = await apiRequest(`/api/auth/admin/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
       });
-
-      if (response.ok) {
-        const result = await response.json();
-        
-        // Invalidate auth cache
-        queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
-        
-        toast({
-          title: "Welcome back!",
-          description: "You have been successfully logged in.",
-        });
-        
-        // Determine redirect based on role if no valid redirect provided
-        let finalRedirect = redirectUrl;
-        if (redirectUrl === '/dashboard' && result.user) {
-          if (result.user.role === 'super_admin') {
-            finalRedirect = '/admin';
-          } else {
-            finalRedirect = '/dashboard';
-          }
+      
+      // Invalidate auth cache
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+      
+      toast({
+        title: "Welcome back!",
+        description: "You have been successfully logged in.",
+      });
+      
+      // Determine redirect based on role if no valid redirect provided
+      let finalRedirect = redirectUrl;
+      if (redirectUrl === '/dashboard' && result.user) {
+        if (result.user.role === 'super_admin') {
+          finalRedirect = '/admin';
+        } else {
+          finalRedirect = '/dashboard';
         }
-        
-        // Redirect to specified URL or role-based default
-        setTimeout(() => {
-          setLocation(finalRedirect);
-        }, 500);
-      } else {
-        const errorData = await response.json();
-        setError(errorData.message || "Login failed. Please check your credentials.");
       }
-    } catch (err) {
+      
+      // Redirect to specified URL or role-based default
+      setTimeout(() => {
+        setLocation(finalRedirect);
+      }, 500);
+    } catch (err: any) {
       console.error("Login error:", err);
-      setError("Network error. Please check your connection and try again.");
+      // apiRequest throws Error with message from server
+      setError(err.message || "Network error. Please check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
