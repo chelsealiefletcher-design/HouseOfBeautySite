@@ -263,6 +263,9 @@ export default function ServicesManagement() {
     setShowAddService(false);
     setEditingService(null);
     serviceForm.reset();
+    // Reset mutation states so button text returns to normal
+    addServiceMutation.reset();
+    updateServiceMutation.reset();
   };
 
   if (!salonId) {
@@ -445,7 +448,12 @@ export default function ServicesManagement() {
         )}
 
         {/* Add/Edit Service Dialog */}
-        <Dialog open={showAddService} onOpenChange={handleCloseDialog}>
+        <Dialog open={showAddService} onOpenChange={(open) => {
+          // Only close when open is false, prevents premature close on mobile
+          if (!open) {
+            handleCloseDialog();
+          }
+        }}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>
