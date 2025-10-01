@@ -108,13 +108,16 @@ export default function ServicesManagement() {
 
   const addServiceMutation = useMutation({
     mutationFn: async (data: ServiceFormData) => {
+      console.log('[MUTATION FN] Called with:', data);
       const result = await apiRequest(`/api/salons/${salonId}/services`, {
         method: "POST",
         body: JSON.stringify(data),
       });
+      console.log('[MUTATION FN] Result:', result);
       return result;
     },
     onSuccess: () => {
+      console.log('[MUTATION] onSuccess');
       toast({
         title: "Service Added! ✨",
         description: "New service has been successfully added to your salon.",
@@ -124,6 +127,7 @@ export default function ServicesManagement() {
       serviceForm.reset();
     },
     onError: (error: Error) => {
+      console.error('[MUTATION] onError:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to add service",
@@ -206,9 +210,15 @@ export default function ServicesManagement() {
   };
 
   const onSubmit = (data: ServiceFormData) => {
+    console.log('[ON SUBMIT] Called with data:', data);
+    console.log('[ON SUBMIT] Editing service?:', !!editingService);
+    console.log('[ON SUBMIT] Salon ID:', salonId);
+    
     if (editingService) {
+      console.log('[ON SUBMIT] Calling update mutation');
       updateServiceMutation.mutate(data);
     } else {
+      console.log('[ON SUBMIT] Calling add mutation');
       addServiceMutation.mutate(data);
     }
   };
@@ -420,7 +430,13 @@ export default function ServicesManagement() {
             </DialogHeader>
             
             <Form {...serviceForm}>
-              <form onSubmit={serviceForm.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={serviceForm.handleSubmit(
+                onSubmit,
+                (errors) => {
+                  console.error('[FORM VALIDATION] Errors:', errors);
+                  console.error('[FORM VALIDATION] Values:', serviceForm.getValues());
+                }
+              )} className="space-y-4">
                 <FormField
                   control={serviceForm.control}
                   name="name"
