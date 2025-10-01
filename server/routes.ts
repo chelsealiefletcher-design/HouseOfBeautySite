@@ -2559,6 +2559,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         address,
       });
       
+      // Hash the admin password
+      const passwordHash = await bcrypt.hash(adminPassword, 12);
+      
       // Create or update the admin user
       const adminUser = await storage.upsertUser({
         email: adminEmail,
@@ -2568,11 +2571,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         salonId: salon.id,
       });
       
+      // Set the password hash for the admin user
+      await storage.setUserPasswordHash(adminUser.id, passwordHash);
+      
       // Complete onboarding
       const updatedSalon = await storage.completeOnboarding(salon.id);
       
-      // Create session for the admin user
-      req.session.devUser = salon.ownerId;
+      // Create session for the admin user (local auth session)
+      req.session.userId = adminUser.id;
       req.session.save((err: any) => {
         if (err) {
           console.error("Error saving session:", err);
