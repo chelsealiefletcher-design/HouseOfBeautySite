@@ -62,24 +62,15 @@ export const publicPageRoutes = [
 
 // Utility function to generate navigation links
 export function generatePublicNavigation(slug: string, isLoggedIn = false) {
+  // Base navigation - removed "Book Now" since there's a cart icon for booking
+  // Removed auth items since they're handled separately in header with buttons/dropdown
   const baseNavigation = [
     { label: "Home", href: `/site/${slug}`, active: false },
     { label: "Services", href: `/site/${slug}/services`, active: false },
     { label: "About", href: `/site/${slug}/about`, active: false },
-    { label: "Book Now", href: `/site/${slug}/booking`, active: false, primary: true },
   ];
 
-  const authNavigation = isLoggedIn
-    ? [
-        { label: "My Account", href: `/site/${slug}/account`, active: false },
-        { label: "Logout", href: "#", active: false, action: "logout" },
-      ]
-    : [
-        { label: "Login", href: `/site/${slug}/login`, active: false },
-        { label: "Sign Up", href: `/site/${slug}/register`, active: false },
-      ];
-
-  return [...baseNavigation, ...authNavigation];
+  return baseNavigation;
 }
 
 // Utility function to get page component by route
