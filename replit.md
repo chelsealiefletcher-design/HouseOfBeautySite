@@ -42,10 +42,13 @@ Preferred communication style: Simple, everyday language.
   - Payment processing integration
 
 ### Authentication & Authorization
-- **Primary Auth**: Replit OIDC for production environments
-- **Development Auth**: Custom bypass system with pre-seeded test users
-- **Role-based Permissions**: Hierarchical permission system with context-aware access control
-- **Session Management**: Secure session handling with PostgreSQL storage
+- **Admin/Staff Auth**: Email/password authentication with bcrypt hashing (cost 12) for salon administrators and staff
+- **Password Security**: Session regeneration on login prevents fixation attacks, rate limiting (5 attempts/15min) prevents brute force
+- **Customer Auth**: Replit OIDC for production environments (optional future enhancement)
+- **Development Auth**: Custom bypass system with pre-seeded test users for testing
+- **Role-based Permissions**: Hierarchical permission system with context-aware access control (super_admin, salon_admin, staff_member, customer)
+- **Session Management**: Secure session handling with PostgreSQL storage using connect-pg-simple
+- **Login Flow**: Onboarding → password set → /admin/login → session created → dashboard access
 
 ### Payment Integration
 - **Payment Processor**: Stripe integration for handling subscriptions and one-time payments
