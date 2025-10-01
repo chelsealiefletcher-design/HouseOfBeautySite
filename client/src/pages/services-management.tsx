@@ -52,10 +52,10 @@ interface Service {
 
 const serviceSchema = z.object({
   name: z.string().min(1, "Service name is required"),
-  description: z.string().optional().or(z.literal("")),
+  description: z.string().optional(),
   duration: z.number().min(1, "Duration must be at least 1 minute"),
   price: z.number().min(0, "Price must be positive"),
-  category: z.string().optional().or(z.literal("")),
+  category: z.string().optional(),
 });
 
 type ServiceFormData = z.infer<typeof serviceSchema>;
@@ -102,7 +102,7 @@ export default function ServicesManagement() {
       description: "",
       duration: 60,
       price: 0,
-      category: "",
+      category: undefined,
     },
   });
 
@@ -206,8 +206,6 @@ export default function ServicesManagement() {
   };
 
   const onSubmit = (data: ServiceFormData) => {
-    console.log('[ONSUBMIT] Called with data:', data);
-    console.log('[ONSUBMIT] Editing?', !!editingService);
     if (editingService) {
       updateServiceMutation.mutate(data);
     } else {
@@ -422,9 +420,7 @@ export default function ServicesManagement() {
             </DialogHeader>
             
             <Form {...serviceForm}>
-              <form onSubmit={serviceForm.handleSubmit(onSubmit, (errors) => {
-                console.error('[FORM VALIDATION ERROR]', errors);
-              })} className="space-y-4">
+              <form onSubmit={serviceForm.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                   control={serviceForm.control}
                   name="name"
@@ -445,7 +441,7 @@ export default function ServicesManagement() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Category</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select value={field.value || undefined} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger data-testid="select-service-category">
                             <SelectValue placeholder="Select a category" />
