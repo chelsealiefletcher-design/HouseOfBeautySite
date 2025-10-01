@@ -51,13 +51,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Support both OIDC authentication and local session authentication
+      let userId: string | undefined;
+      
+      // Check for local session (password-based auth)
+      if (req.session?.userId) {
+        userId = req.session.userId;
+      }
+      // Fall back to OIDC authentication
+      else if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      }
+      // Dev login bypass
+      else if (req.session?.devUser) {
+        userId = req.session.devUser;
+      }
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
       
       // For salon admins, include salon onboarding status for dev login redirect logic
-      if (user && user.role === 'salon_admin' && user.salonId) {
+      if (user.role === 'salon_admin' && user.salonId) {
         const salons = await storage.getSalons();
         const salon = salons.find(s => s.id === user.salonId);
         if (salon) {
@@ -74,6 +96,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Admin/Staff login endpoint
+  app.post('/api/auth/admin/login', authRateLimit, async (req: any, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+      
+      // Validate credentials
+      const user = await storage.validateUserPassword(email, password);
+      
+      if (!user) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+      
+      // Only allow admin and staff roles to log in via this endpoint
+      if (user.role !== 'salon_admin' && user.role !== 'staff_member' && user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Access denied. This login is for salon administrators and staff only." });
+      }
+      
+      // Create session
+      req.session.userId = user.id;
+      req.session.save((err: any) => {
+        if (err) {
+          console.error("Error saving session:", err);
+          return res.status(500).json({ message: "Failed to create session" });
+        }
+        
+        console.log(`[ADMIN LOGIN] User ${user.email} logged in successfully`);
+        res.json({
+          message: "Login successful",
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            role: user.role,
+            salonId: user.salonId
+          }
+        });
+      });
+    } catch (error) {
+      console.error("Error during admin login:", error);
+      res.status(500).json({ message: "Login failed. Please try again." });
+    }
+  });
+
+  // Logout endpoint
+  app.post('/api/auth/logout', async (req: any, res) => {
+    try {
+      req.session.destroy((err: any) => {
+        if (err) {
+          console.error("Error destroying session:", err);
+          return res.status(500).json({ message: "Failed to logout" });
+        }
+        
+        res.clearCookie('connect.sid');
+        res.json({ message: "Logged out successfully" });
+      });
+    } catch (error) {
+      console.error("Error during logout:", error);
+      res.status(500).json({ message: "Logout failed" });
     }
   });
 
