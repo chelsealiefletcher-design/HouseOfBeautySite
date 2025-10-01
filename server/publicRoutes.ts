@@ -641,10 +641,17 @@ router.get('/api/public/site/:slug/availability', async (req: SiteRequest, res) 
     const staffAvailabilityMap = new Map<string, any[]>();
 
     for (const staff of staffMembers) {
+      // Extract working hours from staff object (handle nested workingHours property)
+      let workingHoursData = staff.workingHours as any;
+      if (workingHoursData && workingHoursData.workingHours) {
+        // Nested format: { workingHours: {...}, breaks: {}, timeOff: [] }
+        workingHoursData = workingHoursData.workingHours;
+      }
+      
       // Get staff working periods
       const staffPeriods = getStaffWorkingPeriods(
         requestedDate,
-        staff.workingHours as any,
+        workingHoursData,
         dayName
       );
 
