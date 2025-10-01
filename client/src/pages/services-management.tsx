@@ -109,6 +109,12 @@ export default function ServicesManagement() {
   const addServiceMutation = useMutation({
     mutationFn: async (data: ServiceFormData) => {
       console.log('[MUTATION FN] Called with:', data);
+      console.log('[MUTATION FN] Salon ID:', salonId);
+      
+      if (!salonId) {
+        throw new Error('Salon ID is not available. Please refresh the page.');
+      }
+      
       const result = await apiRequest(`/api/salons/${salonId}/services`, {
         method: "POST",
         body: JSON.stringify(data),
@@ -138,7 +144,14 @@ export default function ServicesManagement() {
 
   const updateServiceMutation = useMutation({
     mutationFn: async (data: ServiceFormData) => {
-      const result = await apiRequest(`/api/salons/${salonId}/services/${editingService?.id}`, {
+      if (!salonId) {
+        throw new Error('Salon ID is not available. Please refresh the page.');
+      }
+      if (!editingService?.id) {
+        throw new Error('Service ID is missing.');
+      }
+      
+      const result = await apiRequest(`/api/salons/${salonId}/services/${editingService.id}`, {
         method: "PUT",
         body: JSON.stringify(data),
       });
