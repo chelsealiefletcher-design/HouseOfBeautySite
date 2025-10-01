@@ -14,6 +14,7 @@ export interface SectionComponent {
 export interface PageSection {
   id: string;
   type: string;
+  order?: number;
   data: any;
   settings?: {
     backgroundColor?: string;

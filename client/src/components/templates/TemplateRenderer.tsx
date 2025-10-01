@@ -134,7 +134,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         settings: {
           fullWidth: true
         },
-        content: {
+        data: {
           title: pageData.salon.name,
           subtitle: "BEAUTY & WELLNESS",
           description: pageData.salon.description || "Experience professional beauty treatments with our expert team. Book your appointment today.",
@@ -162,7 +162,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
           id: "auto-services-premium",
           type: "services",
           order: 1,
-          content: {
+          data: {
             title: "Our Services",
             subtitle: "PREMIUM TREATMENTS",
             description: "Discover our expertly crafted treatments designed to enhance your natural beauty and leave you feeling refreshed and confident.",
@@ -181,7 +181,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         id: "auto-testimonials",
         type: "testimonials",
         order: 2,
-        content: {
+        data: {
           title: "What Our Clients Say",
           subtitle: "CLIENT REVIEWS",
           description: "Don't just take our word for it - hear from our satisfied clients",
@@ -195,7 +195,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
           id: "auto-staff-premium",
           type: "staff",
           order: 3,
-          content: {
+          data: {
             title: "Meet Our Experts",
             subtitle: "OUR TEAM",
             description: "Our talented professionals bring years of experience and passion to every appointment",
@@ -212,7 +212,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         id: "auto-location",
         type: "location",
         order: 4,
-        content: {
+        data: {
           title: "Visit Us",
           subtitle: "FIND US",
           description: "Come experience luxury beauty treatments in our stunning salon",
@@ -243,7 +243,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         id: "auto-booking-enhanced",
         type: "custom", // Use "custom" type since "enhanced-booking" may not be in enum
         order: 0,
-        content: {
+        data: {
           componentType: "enhanced-booking", // Store actual component type in content
           title: `Book Your ${pageData.salon.name} Experience`,
           subtitle: "SCHEDULE YOUR PERFECT APPOINTMENT",
@@ -290,7 +290,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
 
     return sectionsToRender.map((section) => {
       // For custom sections with componentType, use that for component lookup
-      const componentType = section.content?.componentType || section.type;
+      const componentType = section.data?.componentType || section.type;
       const SectionComponent = TemplateRegistry.getSection(componentType) || DefaultSection;
       
       return (
@@ -301,7 +301,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         >
           <SectionComponent 
             data={{ 
-              ...section.content, 
+              ...section.data, 
               salon: pageData.salon,
               services: pageData.featuredServices,
               staff: pageData.staff,
