@@ -77,7 +77,21 @@ export function useAvailableSlots({ slug, date, serviceIds, staffMemberId }: Ava
         throw new Error(error.message || 'Failed to fetch available slots');
       }
 
-      return response.json();
+      const data = await response.json();
+      
+      // Transform slots to include time field extracted from startTime
+      if (data.slots) {
+        data.slots = data.slots.map((slot: any) => ({
+          ...slot,
+          time: new Date(slot.startTime).toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          })
+        }));
+      }
+      
+      return data;
     },
     enabled: !!slug && !!date && !!serviceIds && serviceIds.length > 0,
     staleTime: 1000 * 60 * 5, // 5 minutes

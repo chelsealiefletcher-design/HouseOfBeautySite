@@ -312,7 +312,13 @@ function QuickBookingForm({
                 mode="single"
                 selected={formData.appointmentDate}
                 onSelect={(date) => handleInputChange('appointmentDate', date)}
-                disabled={(date) => date < new Date()}
+                disabled={(date) => {
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const checkDate = new Date(date);
+                  checkDate.setHours(0, 0, 0, 0);
+                  return checkDate < today;
+                }}
                 initialFocus
               />
             </PopoverContent>
@@ -344,11 +350,17 @@ function QuickBookingForm({
             </SelectTrigger>
             <SelectContent>
               {timeSlots.length > 0 ? (
-                timeSlots.map(time => (
-                  <SelectItem key={time} value={time}>
-                    {format(new Date(`2024-01-01 ${time}`), "h:mm a")}
-                  </SelectItem>
-                ))
+                timeSlots.map(time => {
+                  // Parse time in HH:mm format and format to 12-hour
+                  const [hours, minutes] = time.split(':').map(Number);
+                  const date = new Date();
+                  date.setHours(hours, minutes, 0, 0);
+                  return (
+                    <SelectItem key={time} value={time}>
+                      {format(date, "h:mm a")}
+                    </SelectItem>
+                  );
+                })
               ) : (
                 <SelectItem value="_placeholder" disabled>
                   {formData.appointmentDate && formData.serviceId 
