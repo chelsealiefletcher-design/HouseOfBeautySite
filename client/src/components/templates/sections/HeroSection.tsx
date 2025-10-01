@@ -50,9 +50,9 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
   } = data;
 
   const heightClasses = {
-    small: "min-h-[50vh]",
-    medium: "min-h-[60vh]",
-    large: "min-h-[80vh]",
+    small: "min-h-[40vh]",
+    medium: "min-h-[55vh]",
+    large: "min-h-[70vh]",
     full: "min-h-screen",
   };
 
@@ -84,11 +84,11 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
         />
       )}
 
-      <div className="container relative z-10 px-4 py-20 md:py-32">
-        <div className="max-w-5xl mx-auto text-center space-y-8">
+      <div className="container relative z-10 px-4 py-12 md:py-16">
+        <div className="max-w-4xl mx-auto text-center space-y-6">
           {subtitle && (
             <p
-              className={`text-sm md:text-base tracking-[0.3em] uppercase font-medium ${textColorClass} opacity-90`}
+              className={`text-xs md:text-sm tracking-[0.25em] uppercase font-medium ${textColorClass} opacity-80`}
               data-testid="hero-subtitle"
             >
               {subtitle}
@@ -96,7 +96,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
           )}
 
           <h1
-            className={`font-serif text-4xl md:text-6xl lg:text-7xl font-bold ${textColorClass} leading-tight`}
+            className={`font-serif text-3xl md:text-5xl lg:text-6xl font-bold ${textColorClass} leading-tight`}
             data-testid="hero-title"
           >
             {title}
@@ -104,7 +104,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
 
           {description && (
             <p
-              className={`text-lg md:text-xl max-w-3xl mx-auto ${textColorClass} opacity-90 leading-relaxed`}
+              className={`text-base md:text-lg max-w-2xl mx-auto ${textColorClass} opacity-85 leading-relaxed`}
               data-testid="hero-description"
             >
               {description}
@@ -130,7 +130,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6">
+          <div className="flex flex-col sm:flex-row gap-3 justify-center items-center pt-4">
             {primaryCTA && (
               <Link href={primaryCTA.link}>
                 <Button
@@ -138,8 +138,8 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
                   className={`${
                     primaryCTA.style === "outline"
                       ? "bg-transparent border-2 border-white text-white hover:bg-white hover:text-primary"
-                      : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl hover:shadow-2xl"
-                  } px-8 py-6 text-lg font-semibold transition-all duration-300 transform hover:scale-105`}
+                      : "bg-primary text-primary-foreground hover:bg-primary/90"
+                  } px-8 py-3 text-base font-semibold transition-all duration-200`}
                   data-testid="hero-primary-cta"
                 >
                   {primaryCTA.text}
@@ -150,12 +150,12 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
               <Link href={secondaryCTA.link}>
                 <Button
                   size="lg"
-                  variant={secondaryCTA.style === "outline" ? "outline" : "default"}
+                  variant="outline"
                   className={`${
                     textColor === "white"
                       ? "border-white text-white hover:bg-white hover:text-primary"
-                      : "border-foreground text-foreground hover:bg-foreground hover:text-background"
-                  } px-8 py-6 text-lg font-semibold transition-all duration-300`}
+                      : "border-border text-foreground hover:bg-muted"
+                  } px-8 py-3 text-base font-semibold transition-all duration-200`}
                   data-testid="hero-secondary-cta"
                 >
                   {secondaryCTA.text}

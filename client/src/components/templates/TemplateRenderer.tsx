@@ -135,8 +135,8 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
         },
         content: {
           title: pageData.salon.name,
-          subtitle: "LUXURY BEAUTY & WELLNESS",
-          description: pageData.salon.description || "Experience world-class beauty treatments in a luxurious setting. Our expert team delivers exceptional results using premium products and proven techniques.",
+          subtitle: "BEAUTY & WELLNESS",
+          description: pageData.salon.description || "Experience professional beauty treatments with our expert team. Book your appointment today.",
           primaryCTA: {
             text: "Book Appointment",
             link: `/site/${pageData.salon.slug}/booking`,
@@ -150,7 +150,7 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
           backgroundType: "solid",
           showTrustBadges: false,
           showContactInfo: false,
-          height: "large",
+          height: "medium",
           textColor: "dark"
         }
       });
