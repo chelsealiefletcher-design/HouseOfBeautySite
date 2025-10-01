@@ -547,7 +547,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Services routes
   app.get('/api/salons/:salonId/services', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // Support both OIDC and local session auth
+      let userId: string | undefined;
+      if (req.session?.userId) {
+        userId = req.session.userId;
+      } else if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.session?.devUser) {
+        userId = req.session.devUser;
+      }
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      const user = await storage.getUser(userId);
       const salon = await storage.getSalonById(req.params.salonId);
       
       if (!salon) {
@@ -569,7 +583,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/salons/:salonId/services', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // Support both OIDC and local session auth
+      let userId: string | undefined;
+      if (req.session?.userId) {
+        userId = req.session.userId;
+      } else if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.session?.devUser) {
+        userId = req.session.devUser;
+      }
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      const user = await storage.getUser(userId);
       const salon = await storage.getSalonById(req.params.salonId);
       
       if (!salon) {
@@ -607,7 +635,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/salons/:salonId/services/:serviceId', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // Support both OIDC and local session auth
+      let userId: string | undefined;
+      if (req.session?.userId) {
+        userId = req.session.userId;
+      } else if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.session?.devUser) {
+        userId = req.session.devUser;
+      }
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      const user = await storage.getUser(userId);
       const salon = await storage.getSalonById(req.params.salonId);
       
       if (!salon) {
@@ -643,7 +685,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/salons/:salonId/services/:serviceId', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // Support both OIDC and local session auth
+      let userId: string | undefined;
+      if (req.session?.userId) {
+        userId = req.session.userId;
+      } else if (req.user?.claims?.sub) {
+        userId = req.user.claims.sub;
+      } else if (req.session?.devUser) {
+        userId = req.session.devUser;
+      }
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      const user = await storage.getUser(userId);
       const salon = await storage.getSalonById(req.params.salonId);
       
       if (!salon) {
