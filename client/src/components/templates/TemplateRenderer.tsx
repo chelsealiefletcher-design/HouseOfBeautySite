@@ -125,17 +125,17 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
     if (pageData.seo?.pageName === "home") {
       const autoSections = [];
       
-      // Create professional hero section with premium styling
+      // Create professional hero section with clean styling
       autoSections.push({
         id: "auto-hero-premium",
         type: "hero", 
         order: 0,
         content: {
           title: pageData.salon.name,
-          subtitle: "LUXURY BEAUTY & WELLNESS EXPERIENCE",
+          subtitle: "LUXURY BEAUTY & WELLNESS",
           description: pageData.salon.description || "Experience world-class beauty treatments in a luxurious setting. Our expert team delivers exceptional results using premium products and proven techniques.",
           primaryCTA: {
-            text: "Book Your Experience",
+            text: "Book Appointment",
             link: `/site/${pageData.salon.slug}/booking`,
             style: "primary"
           },
@@ -144,12 +144,11 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
             link: `/site/${pageData.salon.slug}/services`, 
             style: "outline"
           },
-          backgroundType: "gradient",
-          overlay: false,
-          showTrustBadges: true,
+          backgroundType: "solid",
+          showTrustBadges: false,
           showContactInfo: false,
           height: "large",
-          textColor: "white"
+          textColor: "dark"
         }
       });
       

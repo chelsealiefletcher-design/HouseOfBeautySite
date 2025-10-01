@@ -39,13 +39,13 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
     primaryCTA,
     secondaryCTA,
     backgroundImage,
-    backgroundType = "gradient",
+    backgroundType = "solid",
     overlay = true,
     overlayOpacity = 0.4,
-    showTrustBadges = true,
+    showTrustBadges = false,
     showContactInfo = true,
     height = "large",
-    textColor = "white",
+    textColor = "dark",
     salon,
   } = data;
 
@@ -65,21 +65,14 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
         backgroundRepeat: "no-repeat",
       };
     }
-    if (backgroundType === "gradient") {
-      return {
-        background: "linear-gradient(135deg, hsl(var(--primary) / 0.95) 0%, hsl(var(--primary) / 0.7) 100%)",
-      };
-    }
-    return {
-      background: "hsl(var(--background))",
-    };
+    return {};
   };
 
-  const textColorClass = textColor === "white" ? "text-white" : "text-foreground";
+  const textColorClass = textColor === "white" && backgroundType === "image" ? "text-white" : "text-foreground dark:text-white";
 
   return (
     <section
-      className={`relative ${heightClasses[height]} flex items-center justify-center overflow-hidden ${className}`}
+      className={`relative ${heightClasses[height]} flex items-center justify-center overflow-hidden bg-background dark:bg-gray-900 ${className}`}
       style={getBackgroundStyle()}
       data-testid="hero-section"
     >
