@@ -104,6 +104,7 @@ export default function ServicesManagement() {
       price: 0,
       category: undefined,
     },
+    mode: "onChange", // Validate on change to show errors immediately
   });
 
   const addServiceMutation = useMutation({
@@ -453,13 +454,22 @@ export default function ServicesManagement() {
             </DialogHeader>
             
             <Form {...serviceForm}>
-              <form onSubmit={serviceForm.handleSubmit(
-                onSubmit,
-                (errors) => {
-                  console.error('[FORM VALIDATION] Errors:', errors);
-                  console.error('[FORM VALIDATION] Values:', serviceForm.getValues());
-                }
-              )} className="space-y-4">
+              <form 
+                onSubmit={(e) => {
+                  console.log('[FORM] Submit event fired');
+                  serviceForm.handleSubmit(
+                    onSubmit,
+                    (errors) => {
+                      console.error('[FORM VALIDATION] Errors:', errors);
+                      console.error('[FORM VALIDATION] Values:', serviceForm.getValues());
+                    }
+                  )(e);
+                }}
+                onInvalid={(e) => {
+                  console.error('[FORM] HTML5 validation failed:', e.target);
+                }}
+                className="space-y-4"
+              >
                 <FormField
                   control={serviceForm.control}
                   name="name"
@@ -510,8 +520,11 @@ export default function ServicesManagement() {
                           <Input 
                             type="number" 
                             min="1"
-                            value={field.value}
-                            onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
+                            value={field.value || ""}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              field.onChange(val === "" ? 0 : parseInt(val, 10));
+                            }}
                             data-testid="input-service-duration"
                           />
                         </FormControl>
@@ -531,8 +544,11 @@ export default function ServicesManagement() {
                             type="number" 
                             min="0" 
                             step="0.01"
-                            value={field.value}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                            value={field.value || ""}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              field.onChange(val === "" ? 0 : parseFloat(val));
+                            }}
                             data-testid="input-service-price"
                           />
                         </FormControl>
