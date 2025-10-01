@@ -328,16 +328,12 @@ export function TemplateRenderer({ templateKey, pageData, className = "" }: Temp
     </div>
   );
 
-  // Wrap with ThemeProvider if theme is configured
-  if (themeConfig) {
-    return (
-      <ThemeProvider initialTheme={themeConfig}>
-        {content}
-      </ThemeProvider>
-    );
-  }
-
-  return content;
+  // Always wrap with ThemeProvider for dark mode support, even without themeConfig
+  return (
+    <ThemeProvider initialTheme={themeConfig}>
+      {content}
+    </ThemeProvider>
+  );
 }
 
 // Export helper function to check if template exists

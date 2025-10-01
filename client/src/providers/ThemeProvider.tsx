@@ -108,6 +108,9 @@ const defaultTheme: ThemeConfig = {
 interface ThemeContextType {
   theme: ThemeConfig;
   setTheme: (theme: Partial<ThemeConfig>) => void;
+  mode: "light" | "dark";
+  setMode: (mode: "light" | "dark") => void;
+  toggleMode: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -194,6 +197,13 @@ interface ThemeProviderProps {
 }
 
 export function ThemeProvider({ children, initialTheme, className = "" }: ThemeProviderProps) {
+  // Dark mode state with localStorage initialization
+  const [mode, setModeState] = useState<"light" | "dark">(() => {
+    if (typeof window === "undefined") return "light";
+    const stored = localStorage.getItem("themeMode");
+    return stored === "dark" ? "dark" : "light";
+  });
+
   // Merge initial theme with defaults
   const mergedTheme = useMemo(() => {
     if (!initialTheme) return defaultTheme;
@@ -230,6 +240,21 @@ export function ThemeProvider({ children, initialTheme, className = "" }: ThemeP
     }));
   };
 
+  // Dark mode functions
+  const setMode = (newMode: "light" | "dark") => {
+    setModeState(newMode);
+    localStorage.setItem("themeMode", newMode);
+  };
+
+  const toggleMode = () => {
+    setMode(mode === "light" ? "dark" : "light");
+  };
+
+  // Toggle dark class on document.documentElement
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", mode === "dark");
+  }, [mode]);
+
   // Apply CSS variables to root element
   useEffect(() => {
     const root = document.documentElement;
@@ -250,17 +275,15 @@ export function ThemeProvider({ children, initialTheme, className = "" }: ThemeP
   const contextValue = {
     theme,
     setTheme,
+    mode,
+    setMode,
+    toggleMode,
   };
 
   return (
     <ThemeContext.Provider value={contextValue}>
       <div 
         className={`theme-provider ${className}`}
-        style={{
-          fontFamily: theme.typography.fontFamily,
-          color: theme.colors.text,
-          backgroundColor: theme.colors.background,
-        }}
         data-testid="theme-provider"
       >
         {children}

@@ -18,7 +18,7 @@ export const PremiumSalonTemplate: TemplateConfig = {
   layout: {
     maxWidth: "100%",
     spacing: "0",
-    containerPadding: "0",
+    containerPadding: "px-0",
   },
   
   features: [
