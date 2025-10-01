@@ -5,30 +5,31 @@
 @tailwind utilities;
 
 :root {
-  --background: hsl(210, 40%, 98%);
-  --foreground: hsl(222.2, 84%, 4.9%);
+  /* Luxury Salon Color Palette - Rose Gold & Deep Neutrals (HSL Format) */
+  --background: hsl(0, 0%, 98%);
+  --foreground: hsl(240, 5%, 10%);
   --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(222.2, 84%, 4.9%);
+  --card-foreground: hsl(240, 5%, 10%);
   --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(222.2, 84%, 4.9%);
-  --primary: hsl(32, 95%, 44%);
-  --primary-foreground: hsl(210, 40%, 98%);
-  --secondary: hsl(270, 20%, 90%);
-  --secondary-foreground: hsl(222.2, 84%, 4.9%);
-  --muted: hsl(210, 40%, 96%);
-  --muted-foreground: hsl(215.4, 16.3%, 46.9%);
-  --accent: hsl(210, 40%, 96%);
-  --accent-foreground: hsl(222.2, 84%, 4.9%);
+  --popover-foreground: hsl(240, 5%, 10%);
+  --primary: hsl(14, 40%, 60%); /* Rose gold accent */
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(0, 0%, 96%);
+  --secondary-foreground: hsl(240, 5%, 10%);
+  --muted: hsl(0, 0%, 96%);
+  --muted-foreground: hsl(240, 4%, 40%);
+  --accent: hsl(14, 40%, 60%); /* Rose gold */
+  --accent-foreground: hsl(0, 0%, 100%);
   --destructive: hsl(0, 84.2%, 60.2%);
-  --destructive-foreground: hsl(210, 40%, 98%);
-  --border: hsl(214.3, 31.8%, 91.4%);
-  --input: hsl(214.3, 31.8%, 91.4%);
-  --ring: hsl(32, 95%, 44%);
-  --chart-1: hsl(12, 76%, 61%);
-  --chart-2: hsl(173, 58%, 39%);
-  --chart-3: hsl(197, 37%, 24%);
-  --chart-4: hsl(43, 74%, 66%);
-  --chart-5: hsl(27, 87%, 67%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --border: hsl(240, 6%, 90%);
+  --input: hsl(240, 6%, 90%);
+  --ring: hsl(14, 40%, 60%); /* Rose gold ring */
+  --chart-1: hsl(14, 40%, 60%);
+  --chart-2: hsl(160, 60%, 45%);
+  --chart-3: hsl(200, 60%, 45%);
+  --chart-4: hsl(280, 65%, 60%);
+  --chart-5: hsl(340, 75%, 55%);
   --radius: 0.75rem;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Playfair Display', Georgia, serif;
@@ -36,25 +37,25 @@
 }
 
 .dark {
-  --background: hsl(222.2, 84%, 4.9%);
-  --foreground: hsl(210, 40%, 98%);
-  --card: hsl(222.2, 84%, 4.9%);
-  --card-foreground: hsl(210, 40%, 98%);
-  --popover: hsl(222.2, 84%, 4.9%);
-  --popover-foreground: hsl(210, 40%, 98%);
-  --primary: hsl(32, 95%, 44%);
-  --primary-foreground: hsl(222.2, 84%, 4.9%);
-  --secondary: hsl(217.2, 32.6%, 17.5%);
-  --secondary-foreground: hsl(210, 40%, 98%);
-  --muted: hsl(217.2, 32.6%, 17.5%);
-  --muted-foreground: hsl(215, 20.2%, 65.1%);
-  --accent: hsl(217.2, 32.6%, 17.5%);
-  --accent-foreground: hsl(210, 40%, 98%);
-  --destructive: hsl(0, 62.8%, 30.6%);
-  --destructive-foreground: hsl(210, 40%, 98%);
-  --border: hsl(217.2, 32.6%, 17.5%);
-  --input: hsl(217.2, 32.6%, 17.5%);
-  --ring: hsl(32, 95%, 44%);
+  --background: hsl(240, 10%, 8%);
+  --foreground: hsl(0, 0%, 98%);
+  --card: hsl(240, 10%, 12%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --popover: hsl(240, 10%, 12%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --primary: hsl(14, 45%, 65%); /* Lighter rose gold for dark mode */
+  --primary-foreground: hsl(240, 10%, 10%);
+  --secondary: hsl(240, 8%, 18%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --muted: hsl(240, 8%, 18%);
+  --muted-foreground: hsl(240, 5%, 65%);
+  --accent: hsl(14, 45%, 65%);
+  --accent-foreground: hsl(240, 10%, 10%);
+  --destructive: hsl(0, 62.8%, 50%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --border: hsl(240, 8%, 20%);
+  --input: hsl(240, 8%, 20%);
+  --ring: hsl(14, 45%, 65%);
 }
 
 @layer base {
@@ -89,32 +90,11 @@
     @apply bg-gray-400 dark:bg-gray-500;
   }
   
-  /* Template system base styles */
+  /* Premium Design Tokens */
   :root {
-    /* Template theme colors */
-    --theme-primary: 249 115 22; /* orange-500 */
-    --theme-secondary: 243 244 246; /* gray-100 */
-    --theme-background: 255 255 255;
-    --theme-surface: 248 250 252;
-    --theme-text: 31 41 55;
-    --theme-text-secondary: 107 114 128;
-    --theme-accent: 59 130 246;
-    --theme-border: 229 231 235;
-    
-    /* Template spacing */
-    --theme-spacing-xs: 0.5rem;
-    --theme-spacing-sm: 1rem;
-    --theme-spacing-md: 1.5rem;
-    --theme-spacing-lg: 2rem;
-    --theme-spacing-xl: 3rem;
-    --theme-spacing-2xl: 4rem;
-    --theme-spacing-3xl: 6rem;
-    
-    /* Template effects */
-    --theme-border-radius: 0.5rem;
-    --theme-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --theme-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --theme-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    /* Image Overlay Gradients */
+    --gradient-dark-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0.65) 100%);
+    --gradient-light-overlay: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.7) 100%);
   }
 }
 
