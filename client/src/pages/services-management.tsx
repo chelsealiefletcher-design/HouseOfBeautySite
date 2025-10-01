@@ -108,15 +108,10 @@ export default function ServicesManagement() {
 
   const addServiceMutation = useMutation({
     mutationFn: async (data: ServiceFormData) => {
-      console.log('[SERVICE MUTATION] Starting mutation with data:', data);
-      console.log('[SERVICE MUTATION] Salon ID:', salonId);
-      const response = await apiRequest(`/api/salons/${salonId}/services`, {
+      const result = await apiRequest(`/api/salons/${salonId}/services`, {
         method: "POST",
         body: JSON.stringify(data),
       });
-      console.log('[SERVICE MUTATION] Response status:', response.status);
-      const result = await response.json();
-      console.log('[SERVICE MUTATION] Response body:', result);
       return result;
     },
     onSuccess: () => {
@@ -129,9 +124,6 @@ export default function ServicesManagement() {
       serviceForm.reset();
     },
     onError: (error: Error) => {
-      console.error('[SERVICE MUTATION] Error occurred:', error);
-      console.error('[SERVICE MUTATION] Error message:', error.message);
-      console.error('[SERVICE MUTATION] Error stack:', error.stack);
       toast({
         title: "Error",
         description: error.message || "Failed to add service",
@@ -142,11 +134,11 @@ export default function ServicesManagement() {
 
   const updateServiceMutation = useMutation({
     mutationFn: async (data: ServiceFormData) => {
-      const response = await apiRequest(`/api/salons/${salonId}/services/${editingService?.id}`, {
+      const result = await apiRequest(`/api/salons/${salonId}/services/${editingService?.id}`, {
         method: "PUT",
         body: JSON.stringify(data),
       });
-      return response.json();
+      return result;
     },
     onSuccess: () => {
       toast({
@@ -168,10 +160,10 @@ export default function ServicesManagement() {
 
   const deleteServiceMutation = useMutation({
     mutationFn: async (serviceId: string) => {
-      const response = await apiRequest(`/api/salons/${salonId}/services/${serviceId}`, {
+      const result = await apiRequest(`/api/salons/${salonId}/services/${serviceId}`, {
         method: "DELETE",
       });
-      return response.json();
+      return result;
     },
     onSuccess: () => {
       toast({
@@ -214,8 +206,6 @@ export default function ServicesManagement() {
   };
 
   const onSubmit = (data: ServiceFormData) => {
-    console.log('[SERVICE FORM] Submitting service:', data);
-    console.log('[SERVICE FORM] Form errors:', serviceForm.formState.errors);
     if (editingService) {
       updateServiceMutation.mutate(data);
     } else {
@@ -430,14 +420,7 @@ export default function ServicesManagement() {
             </DialogHeader>
             
             <Form {...serviceForm}>
-              <form onSubmit={(e) => {
-                e.preventDefault();
-                console.log('[FORM] Submit event triggered');
-                console.log('[FORM] Form values:', serviceForm.getValues());
-                console.log('[FORM] Form errors:', serviceForm.formState.errors);
-                console.log('[FORM] Is form valid?', serviceForm.formState.isValid);
-                serviceForm.handleSubmit(onSubmit)(e);
-              }} className="space-y-4">
+              <form onSubmit={serviceForm.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                   control={serviceForm.control}
                   name="name"

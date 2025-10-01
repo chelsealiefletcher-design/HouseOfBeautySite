@@ -587,14 +587,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         salonId: req.params.salonId,
       };
 
-      console.log('[SERVICE DEBUG] Request body:', JSON.stringify(req.body, null, 2));
-      console.log('[SERVICE DEBUG] Data with salonId:', JSON.stringify(dataWithSalonId, null, 2));
-
       const validatedData = insertServiceSchema.parse(dataWithSalonId);
-      console.log('[SERVICE DEBUG] Validation passed, creating service...');
-      
       const service = await storage.createService(validatedData);
-      console.log('[SERVICE DEBUG] Service created:', service);
       
       // CACHE INVALIDATION: Service changes affect salon's public cache
       if (salon) {
@@ -604,10 +598,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(service);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        console.log('[SERVICE DEBUG] Validation error:', JSON.stringify(error.errors, null, 2));
         return res.status(400).json({ message: "Validation error", errors: error.errors });
       }
-      console.error("[SERVICE DEBUG] Error creating service:", error);
+      console.error("Error creating service:", error);
       res.status(500).json({ message: "Failed to create service" });
     }
   });
