@@ -9,12 +9,14 @@ import SubscriptionSuccess from "@/pages/subscription-success";
 import SubscriptionCancel from "@/pages/subscription-cancel";
 import AdminDashboard from "@/pages/admin-dashboard";
 import AdminSalons from "@/pages/admin-salons";
+import AdminLogin from "@/pages/admin-login";
 import SalonOnboarding from "@/pages/salon-onboarding";
 import SalonDashboard from "@/pages/salon-dashboard";
 import StaffManagement from "@/pages/staff-management";
 import WebsiteDashboard from "@/pages/website-dashboard";
 import WebsiteSettings from "@/pages/website-settings";
 import WebsiteContent from "@/pages/website-content";
+import PublicStaffLogin from "@/pages/public-staff-login";
 import { 
   PublicSalonHome, 
   PublicSalonServices, 
@@ -118,6 +120,7 @@ function SafeAppRoutes() {
       <Route path="/site/:slug/services" component={PublicSalonServices} />
       <Route path="/site/:slug/about" component={PublicSalonAbout} />
       <Route path="/site/:slug/booking" component={PublicSalonBooking} />
+      <Route path="/site/:slug/staff-login" component={PublicStaffLogin} />
       <Route path="/site/:slug/login" component={PublicSalonLogin} />
       <Route path="/site/:slug/register" component={PublicSalonRegister} />
       <Route path="/site/:slug/account" component={PublicSalonAccount} />
@@ -125,6 +128,9 @@ function SafeAppRoutes() {
       
       {/* Generic salon home route - MUST be last to avoid shadowing specific routes */}
       <Route path="/site/:slug" component={PublicSalonHome} />
+      
+      {/* Admin login - public route */}
+      <Route path="/admin/login" component={AdminLogin} />
       
       {/* Onboarding route - PUBLIC (no auth required for new salon admins) */}
       <Route path="/onboarding/:token" component={SalonOnboarding} />
