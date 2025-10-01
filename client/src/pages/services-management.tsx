@@ -485,10 +485,10 @@ export default function ServicesManagement() {
                         <FormLabel>Duration (minutes)</FormLabel>
                         <FormControl>
                           <Input 
-                            {...field} 
                             type="number" 
                             min="1"
-                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                            value={field.value}
+                            onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
                             data-testid="input-service-duration"
                           />
                         </FormControl>
@@ -505,10 +505,10 @@ export default function ServicesManagement() {
                         <FormLabel>Price (£)</FormLabel>
                         <FormControl>
                           <Input 
-                            {...field} 
                             type="number" 
                             min="0" 
                             step="0.01"
+                            value={field.value}
                             onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                             data-testid="input-service-price"
                           />
@@ -538,6 +538,19 @@ export default function ServicesManagement() {
                   )}
                 />
                 
+                {Object.keys(serviceForm.formState.errors).length > 0 && (
+                  <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
+                    <p className="font-semibold mb-1">Please fix the following errors:</p>
+                    <ul className="list-disc list-inside space-y-1">
+                      {Object.entries(serviceForm.formState.errors).map(([field, error]) => (
+                        <li key={field}>
+                          <span className="capitalize">{field}</span>: {error?.message?.toString()}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <div className="flex gap-3 pt-4">
                   <Button
                     type="button"
