@@ -1,7 +1,4 @@
-import { HeroSection } from "./sections";
-import { ServicesSection } from "@/components/sections/ServicesSection";
-import { StaffSection } from "@/components/sections/StaffSection";
-import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
+import { HeroSection, ServicesSection, StaffSection, TestimonialsSection } from "./sections";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { FooterSection } from "@/components/sections/FooterSection";
 import { BookingWidget } from "@/components/sections/BookingWidget";
