@@ -466,7 +466,10 @@ export const insertSalonPageSchema = createInsertSchema(salonPages).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  sections: z.array(pageSectionSchema).optional(),
+  sections: z.union([
+    z.array(pageSectionSchema),
+    z.record(z.any()) // Allow flat object format for simple content management
+  ]).optional(),
 });
 
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({

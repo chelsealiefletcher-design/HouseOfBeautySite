@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Sidebar } from "@/components/admin/sidebar";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ import type { Salon, SalonSite } from "@shared/schema";
 const pageContentSchema = z.object({
   heroTitle: z.string().min(1, "Hero title is required"),
   heroSubtitle: z.string().optional(),
+  heroDescription: z.string().optional(),
   aboutText: z.string().optional(),
   contactPhone: z.string().optional(),
   contactEmail: z.string().optional(),
@@ -32,6 +33,12 @@ const pageContentSchema = z.object({
     instagram: z.string().optional(),
     twitter: z.string().optional(),
   }).optional(),
+  testimonials: z.array(z.object({
+    id: z.string().optional(),
+    customerName: z.string().min(1, "Customer name is required"),
+    rating: z.coerce.number().min(1).max(5),
+    comment: z.string().min(1, "Review comment is required"),
+  })).optional(),
 });
 
 type PageContentForm = z.infer<typeof pageContentSchema>;
@@ -72,6 +79,7 @@ export default function WebsiteContent() {
     defaultValues: {
       heroTitle: "",
       heroSubtitle: "",
+      heroDescription: "",
       aboutText: "",
       contactPhone: "",
       contactEmail: "",
@@ -82,8 +90,35 @@ export default function WebsiteContent() {
         instagram: "",
         twitter: "",
       },
+      testimonials: [],
     },
   });
+
+  // Load existing page data into form when available
+  useEffect(() => {
+    if (pages && pages.length > 0) {
+      const homePage = pages.find(p => p.type === 'home' || p.slug === 'home');
+      if (homePage && homePage.sections) {
+        const sections = homePage.sections as any;
+        form.reset({
+          heroTitle: sections.hero?.title || "",
+          heroSubtitle: sections.hero?.subtitle || "",
+          heroDescription: sections.hero?.description || "",
+          aboutText: sections.about?.text || "",
+          contactPhone: sections.contact?.phone || "",
+          contactEmail: sections.contact?.email || "",
+          contactAddress: sections.contact?.address || "",
+          footerText: sections.footer?.text || "",
+          socialLinks: {
+            facebook: sections.footer?.socialLinks?.facebook || "",
+            instagram: sections.footer?.socialLinks?.instagram || "",
+            twitter: sections.footer?.socialLinks?.twitter || "",
+          },
+          testimonials: sections.testimonials?.items || [],
+        });
+      }
+    }
+  }, [pages, form]);
 
   const updateContentMutation = useMutation({
     mutationFn: async (data: PageContentForm) => {
@@ -95,6 +130,7 @@ export default function WebsiteContent() {
             hero: {
               title: data.heroTitle,
               subtitle: data.heroSubtitle,
+              description: data.heroDescription,
             },
             about: {
               text: data.aboutText,
@@ -107,6 +143,9 @@ export default function WebsiteContent() {
             footer: {
               text: data.footerText,
               socialLinks: data.socialLinks,
+            },
+            testimonials: {
+              items: data.testimonials || [],
             },
           },
         }),
@@ -254,6 +293,25 @@ export default function WebsiteContent() {
                           </FormItem>
                         )}
                       />
+
+                      <FormField
+                        control={form.control}
+                        name="heroDescription"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Hero Description</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                {...field} 
+                                placeholder="Describe what makes your salon special..."
+                                rows={3}
+                                data-testid="input-hero-description"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </CardContent>
                   </Card>
 
@@ -283,6 +341,111 @@ export default function WebsiteContent() {
                           </FormItem>
                         )}
                       />
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Client Reviews</CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        Add testimonials from your satisfied clients
+                      </p>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-4">
+                        {form.watch("testimonials")?.map((testimonial, index) => (
+                          <div key={index} className="p-4 border rounded-lg space-y-3" data-testid={`testimonial-${index}`}>
+                            <div className="flex items-center justify-between">
+                              <h4 className="font-medium">Review #{index + 1}</h4>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  const current = form.getValues("testimonials") || [];
+                                  form.setValue("testimonials", current.filter((_, i) => i !== index));
+                                }}
+                                data-testid={`button-delete-testimonial-${index}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <FormField
+                                control={form.control}
+                                name={`testimonials.${index}.customerName`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Customer Name</FormLabel>
+                                    <FormControl>
+                                      <Input {...field} placeholder="Sarah M." data-testid={`input-testimonial-name-${index}`} />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+
+                              <FormField
+                                control={form.control}
+                                name={`testimonials.${index}.rating`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Rating (1-5)</FormLabel>
+                                    <FormControl>
+                                      <Input 
+                                        {...field} 
+                                        type="number" 
+                                        min="1" 
+                                        max="5" 
+                                        onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                        value={field.value}
+                                        data-testid={`input-testimonial-rating-${index}`} 
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+
+                            <FormField
+                              control={form.control}
+                              name={`testimonials.${index}.comment`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Review Comment</FormLabel>
+                                  <FormControl>
+                                    <Textarea 
+                                      {...field} 
+                                      placeholder="Share what the customer said about your services..."
+                                      rows={3}
+                                      data-testid={`input-testimonial-comment-${index}`}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          const current = form.getValues("testimonials") || [];
+                          form.setValue("testimonials", [
+                            ...current,
+                            { customerName: "", rating: 5, comment: "" }
+                          ]);
+                        }}
+                        data-testid="button-add-testimonial"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Review
+                      </Button>
                     </CardContent>
                   </Card>
 
