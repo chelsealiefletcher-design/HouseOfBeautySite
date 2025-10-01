@@ -41,11 +41,14 @@ import { eq, and, desc, count, sum, gte, lte, sql, gt } from "drizzle-orm";
 import bcrypt from "bcrypt";
 
 export interface IStorage {
-  // User operations (required for Replit Auth)
+  // User operations
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   getUserByStripeSubscriptionId(subscriptionId: string): Promise<User | undefined>;
   updateUserSubscriptionStatus(userId: string, subscriptionId: string | null): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
+  setUserPasswordHash(userId: string, passwordHash: string): Promise<void>;
+  validateUserPassword(email: string, password: string): Promise<User | null>;
   
   // Salon operations
   createSalon(salon: InsertSalon): Promise<Salon>;
@@ -248,6 +251,28 @@ export class DatabaseStorage implements IStorage {
         },
       })
       .returning();
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async setUserPasswordHash(userId: string, passwordHash: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
+
+  async validateUserPassword(email: string, password: string): Promise<User | null> {
+    const user = await this.getUserByEmail(email);
+    if (!user || !user.passwordHash) return null;
+    
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isValid) return null;
+    
     return user;
   }
 

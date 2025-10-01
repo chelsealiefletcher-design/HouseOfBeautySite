@@ -38,13 +38,14 @@ export const pageTypeEnum = pgEnum("page_type", ["home", "services", "about", "b
 export const planTierEnum = pgEnum("plan_tier", ["basic", "professional", "enterprise"]);
 export const billingIntervalEnum = pgEnum("billing_interval", ["monthly", "annually"]);
 
-// User storage table (required for Replit Auth) 
+// User storage table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  passwordHash: varchar("password_hash"), // For local authentication (nullable for OIDC users)
   role: userRoleEnum("role").notNull().default("customer"),
   salonId: uuid("salon_id"), // References salons.id - defined separately to avoid circular ref
   stripeCustomerId: varchar("stripe_customer_id"),
