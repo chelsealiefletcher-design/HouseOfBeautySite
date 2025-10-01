@@ -52,10 +52,10 @@ interface Service {
 
 const serviceSchema = z.object({
   name: z.string().min(1, "Service name is required"),
-  description: z.string().optional(),
+  description: z.string().optional().or(z.literal("")),
   duration: z.number().min(1, "Duration must be at least 1 minute"),
   price: z.number().min(0, "Price must be positive"),
-  category: z.string().optional(),
+  category: z.string().optional().or(z.literal("")),
 });
 
 type ServiceFormData = z.infer<typeof serviceSchema>;
@@ -206,6 +206,8 @@ export default function ServicesManagement() {
   };
 
   const onSubmit = (data: ServiceFormData) => {
+    console.log('[ONSUBMIT] Called with data:', data);
+    console.log('[ONSUBMIT] Editing?', !!editingService);
     if (editingService) {
       updateServiceMutation.mutate(data);
     } else {
@@ -420,7 +422,9 @@ export default function ServicesManagement() {
             </DialogHeader>
             
             <Form {...serviceForm}>
-              <form onSubmit={serviceForm.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={serviceForm.handleSubmit(onSubmit, (errors) => {
+                console.error('[FORM VALIDATION ERROR]', errors);
+              })} className="space-y-4">
                 <FormField
                   control={serviceForm.control}
                   name="name"
