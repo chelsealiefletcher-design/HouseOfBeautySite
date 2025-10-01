@@ -120,25 +120,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied. This login is for salon administrators and staff only." });
       }
       
-      // Create session
-      req.session.userId = user.id;
-      req.session.save((err: any) => {
+      // Regenerate session to prevent session fixation attacks
+      req.session.regenerate((err: any) => {
         if (err) {
-          console.error("Error saving session:", err);
+          console.error("Error regenerating session:", err);
           return res.status(500).json({ message: "Failed to create session" });
         }
         
-        console.log(`[ADMIN LOGIN] User ${user.email} logged in successfully`);
-        res.json({
-          message: "Login successful",
-          user: {
-            id: user.id,
-            email: user.email,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            role: user.role,
-            salonId: user.salonId
+        // Set user ID in the new session
+        req.session.userId = user.id;
+        req.session.save((saveErr: any) => {
+          if (saveErr) {
+            console.error("Error saving session:", saveErr);
+            return res.status(500).json({ message: "Failed to create session" });
           }
+          
+          console.log(`[ADMIN LOGIN] User ${user.email} logged in successfully`);
+          res.json({
+            message: "Login successful",
+            user: {
+              id: user.id,
+              email: user.email,
+              firstName: user.firstName,
+              lastName: user.lastName,
+              role: user.role,
+              salonId: user.salonId
+            }
+          });
         });
       });
     } catch (error) {
