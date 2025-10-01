@@ -361,12 +361,39 @@ export async function setupAuth(app: Express) {
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
+  const session = req.session as any;
+
+  // Check for local session authentication (password-based login)
+  if (session?.userId) {
+    // Set req.user.claims.sub for compatibility with existing route handlers
+    if (!req.user) {
+      (req as any).user = { claims: { sub: session.userId } };
+    } else if (!req.user.claims) {
+      (req.user as any).claims = { sub: session.userId };
+    } else if (!req.user.claims.sub) {
+      req.user.claims.sub = session.userId;
+    }
+    return next();
+  }
+
+  // Check for dev user bypass
+  if (session?.devUser) {
+    if (!req.user) {
+      (req as any).user = { claims: { sub: session.devUser } };
+    } else if (!req.user.claims) {
+      (req.user as any).claims = { sub: session.devUser };
+    } else if (!req.user.claims.sub) {
+      req.user.claims.sub = session.devUser;
+    }
+    return next();
+  }
 
   // In development mode, check if we have a dev user bypass
   if (shouldAllowDevBypass() && req.user && req.isAuthenticated && req.isAuthenticated()) {
     return next();
   }
 
+  // Check for OIDC authentication
   if (!req.isAuthenticated() || !user?.expires_at) {
     return res.status(401).json({ message: "Unauthorized" });
   }
