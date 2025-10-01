@@ -84,11 +84,11 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
         />
       )}
 
-      <div className="container relative z-10 px-4 py-12 md:py-16">
-        <div className="max-w-4xl mx-auto text-center space-y-6">
+      <div className="container relative z-10 px-4 py-20 md:py-28">
+        <div className="max-w-3xl mx-auto text-center space-y-4">
           {subtitle && (
             <p
-              className={`text-xs md:text-sm tracking-[0.25em] uppercase font-medium ${textColorClass} opacity-80`}
+              className={`text-sm md:text-base tracking-[0.3em] uppercase font-medium text-primary`}
               data-testid="hero-subtitle"
             >
               {subtitle}
@@ -96,7 +96,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
           )}
 
           <h1
-            className={`font-serif text-3xl md:text-5xl lg:text-6xl font-bold ${textColorClass} leading-tight`}
+            className={`font-serif text-3xl md:text-5xl font-bold text-foreground dark:text-white leading-tight`}
             data-testid="hero-title"
           >
             {title}
@@ -104,7 +104,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
 
           {description && (
             <p
-              className={`text-base md:text-lg max-w-2xl mx-auto ${textColorClass} opacity-85 leading-relaxed`}
+              className={`text-lg text-muted-foreground dark:text-gray-300 leading-relaxed`}
               data-testid="hero-description"
             >
               {description}
@@ -130,7 +130,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-3 justify-center items-center pt-4">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6">
             {primaryCTA && (
               <Link href={primaryCTA.link}>
                 <Button
