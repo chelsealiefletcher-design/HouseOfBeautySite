@@ -79,16 +79,18 @@ export function useAvailableSlots({ slug, date, serviceIds, staffMemberId }: Ava
 
       const data = await response.json();
       
-      // Transform slots to include time field extracted from startTime
+      // Transform slots to include time field extracted from startTime (in UTC)
       if (data.slots) {
-        data.slots = data.slots.map((slot: any) => ({
-          ...slot,
-          time: new Date(slot.startTime).toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
-          })
-        }));
+        data.slots = data.slots.map((slot: any) => {
+          const slotDate = new Date(slot.startTime);
+          // Extract time in HH:mm format using UTC to match server expectations
+          const hours = slotDate.getUTCHours().toString().padStart(2, '0');
+          const minutes = slotDate.getUTCMinutes().toString().padStart(2, '0');
+          return {
+            ...slot,
+            time: `${hours}:${minutes}`
+          };
+        });
       }
       
       return data;
