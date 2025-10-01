@@ -2144,7 +2144,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { salonId } = req.params;
       const user = await storage.getUser(req.user.claims.sub);
       
-      if (user?.role !== 'super_admin') {
+      // Allow super_admin or salon_admin for their own salon
+      const hasAccess = user?.role === 'super_admin' || 
+        (user?.role === 'salon_admin' && user?.salonId === salonId);
+      
+      if (!hasAccess) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -2188,7 +2192,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { salonId } = req.params;
       const user = await storage.getUser(req.user.claims.sub);
       
-      if (user?.role !== 'super_admin') {
+      // Allow super_admin or salon_admin for their own salon
+      const hasAccess = user?.role === 'super_admin' || 
+        (user?.role === 'salon_admin' && user?.salonId === salonId);
+      
+      if (!hasAccess) {
         return res.status(403).json({ message: "Access denied" });
       }
 
