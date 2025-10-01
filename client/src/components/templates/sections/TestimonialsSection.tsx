@@ -23,27 +23,12 @@ export function TestimonialsSection({ data = {}, className = "" }: TestimonialsS
     layout = "grid",
   } = data;
 
-  // Default testimonials if none provided
-  const displayTestimonials = testimonials.length > 0 ? testimonials : [
-    {
-      id: 1,
-      customerName: "Sarah M.",
-      rating: 5,
-      comment: "Absolutely amazing experience! The attention to detail and professional service exceeded all my expectations. I always leave feeling pampered and beautiful.",
-    },
-    {
-      id: 2,
-      customerName: "Emma L.",
-      rating: 5,
-      comment: "The best salon I've ever been to! The staff are incredibly skilled and friendly. They really take the time to understand what you want.",
-    },
-    {
-      id: 3,
-      customerName: "Jessica R.",
-      rating: 5,
-      comment: "I've been a loyal client for over a year now and wouldn't go anywhere else. The quality of service is consistently excellent!",
-    },
-  ];
+  const displayTestimonials = testimonials;
+
+  // Don't render section if no testimonials
+  if (!displayTestimonials || displayTestimonials.length === 0) {
+    return null;
+  }
 
   return (
     <section className={`py-20 md:py-28 bg-background ${className}`} data-testid="testimonials-section">
