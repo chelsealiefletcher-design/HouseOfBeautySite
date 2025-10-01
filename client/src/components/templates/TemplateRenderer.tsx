@@ -26,9 +26,10 @@ function SectionWrapper({ section, children, template }: SectionWrapperProps) {
     margin: sectionSettings.margin,
   };
 
-  const containerClass = sectionSettings.fullWidth 
-    ? "w-full" 
-    : `container mx-auto ${template.layout.containerPadding || "px-4"}`;
+  // For full-width sections (like hero), render children directly without container wrapper
+  if (sectionSettings.fullWidth) {
+    return <>{children}</>;
+  }
 
   return (
     <section 
@@ -38,7 +39,7 @@ function SectionWrapper({ section, children, template }: SectionWrapperProps) {
       data-section-type={section.type}
       data-testid={`section-${section.type}`}
     >
-      <div className={containerClass}>
+      <div className={`container mx-auto ${template.layout.containerPadding || "px-4"}`}>
         {children}
       </div>
     </section>

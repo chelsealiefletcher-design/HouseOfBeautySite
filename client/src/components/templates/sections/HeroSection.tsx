@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Star, MapPin, Clock } from "lucide-react";
 
 interface HeroSectionProps {
   data?: {
@@ -10,21 +9,11 @@ interface HeroSectionProps {
     primaryCTA?: {
       text: string;
       link: string;
-      style?: "primary" | "outline";
     };
     secondaryCTA?: {
       text: string;
       link: string;
-      style?: "primary" | "outline";
     };
-    backgroundImage?: string;
-    backgroundType?: "image" | "gradient" | "solid";
-    overlay?: boolean;
-    overlayOpacity?: number;
-    showTrustBadges?: boolean;
-    showContactInfo?: boolean;
-    height?: "small" | "medium" | "large" | "full";
-    textColor?: "white" | "dark";
     salon?: any;
   };
   theme?: any;
@@ -33,60 +22,23 @@ interface HeroSectionProps {
 
 export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
   const {
-    title,
+    title = "Welcome",
     subtitle,
     description,
     primaryCTA,
     secondaryCTA,
-    backgroundImage,
-    backgroundType = "solid",
-    overlay = true,
-    overlayOpacity = 0.4,
-    showTrustBadges = false,
-    showContactInfo = true,
-    height = "large",
-    textColor = "dark",
-    salon,
   } = data;
-
-  const heightClasses = {
-    small: "min-h-[40vh]",
-    medium: "min-h-[55vh]",
-    large: "min-h-[70vh]",
-    full: "min-h-screen",
-  };
-
-  const getBackgroundStyle = () => {
-    if (backgroundType === "image" && backgroundImage) {
-      return {
-        backgroundImage: `url(${backgroundImage})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-      };
-    }
-    return {};
-  };
-
-  const textColorClass = textColor === "white" && backgroundType === "image" ? "text-white" : "text-foreground dark:text-white";
 
   return (
     <div
-      className={`relative ${heightClasses[height]} flex items-center justify-center overflow-hidden ${className}`}
-      style={getBackgroundStyle()}
+      className={`relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-gradient-to-br from-background via-background/98 to-primary/5 dark:from-gray-900 dark:via-gray-900/98 dark:to-primary/10 ${className}`}
       data-testid="hero-section"
     >
-      {/* Subtle gradient overlay for visual depth */}
-      <div
-        className="absolute inset-0 bg-gradient-to-br from-background via-background/95 to-primary/5 dark:from-gray-900 dark:via-gray-900/95 dark:to-primary/10"
-        aria-hidden="true"
-      />
-
       <div className="container relative z-10 px-4 py-20 md:py-28">
         <div className="max-w-3xl mx-auto text-center space-y-4">
           {subtitle && (
             <p
-              className={`text-sm md:text-base tracking-[0.3em] uppercase font-medium text-primary`}
+              className="text-sm md:text-base tracking-[0.3em] uppercase font-medium text-primary"
               data-testid="hero-subtitle"
             >
               {subtitle}
@@ -94,7 +46,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
           )}
 
           <h1
-            className={`font-serif text-3xl md:text-5xl font-bold text-foreground dark:text-white leading-tight`}
+            className="font-serif text-3xl md:text-5xl font-bold text-foreground dark:text-white leading-tight"
             data-testid="hero-title"
           >
             {title}
@@ -102,30 +54,11 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
 
           {description && (
             <p
-              className={`text-lg text-muted-foreground dark:text-gray-300 leading-relaxed`}
+              className="text-lg text-muted-foreground dark:text-gray-300 leading-relaxed"
               data-testid="hero-description"
             >
               {description}
             </p>
-          )}
-
-          {showTrustBadges && (
-            <div className="flex flex-wrap gap-4 justify-center items-center pt-4">
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm`}>
-                <Star className={`w-5 h-5 ${textColor === "white" ? "text-yellow-400" : "text-yellow-600"} fill-current`} />
-                <span className={`text-sm font-medium ${textColorClass}`}>4.9/5 Rating</span>
-              </div>
-              {salon?.address && (
-                <div className={`flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm`}>
-                  <MapPin className={`w-5 h-5 ${textColorClass}`} />
-                  <span className={`text-sm font-medium ${textColorClass}`}>Premium Location</span>
-                </div>
-              )}
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm`}>
-                <Clock className={`w-5 h-5 ${textColorClass}`} />
-                <span className={`text-sm font-medium ${textColorClass}`}>Same Day Booking</span>
-              </div>
-            </div>
           )}
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6">
@@ -133,7 +66,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
               <Link href={primaryCTA.link}>
                 <Button
                   size="lg"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-3 text-base font-semibold transition-all duration-200 shadow-lg hover:shadow-xl"
+                  className="bg-primary text-white hover:bg-primary/90 dark:bg-primary dark:text-white dark:hover:bg-primary/90 px-8 py-3 text-base font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
                   data-testid="hero-primary-cta"
                 >
                   {primaryCTA.text}
@@ -145,7 +78,7 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="border-2 border-border/60 text-foreground hover:bg-foreground/5 dark:border-white/30 dark:text-white dark:hover:bg-white/10 px-8 py-3 text-base font-semibold transition-all duration-200"
+                  className="border-2 border-primary/30 text-foreground hover:bg-primary/10 hover:border-primary/50 dark:border-primary/40 dark:text-white dark:hover:bg-primary/10 dark:hover:border-primary/60 px-8 py-3 text-base font-semibold transition-all duration-200"
                   data-testid="hero-secondary-cta"
                 >
                   {secondaryCTA.text}
@@ -153,19 +86,11 @@ export function HeroSection({ data = {}, className = "" }: HeroSectionProps) {
               </Link>
             )}
           </div>
-
-          {showContactInfo && salon && (
-            <div className={`pt-8 ${textColorClass} opacity-80`}>
-              <p className="text-sm md:text-base">
-                {salon.phone && <span className="mr-6">{salon.phone}</span>}
-                {salon.email && <span>{salon.email}</span>}
-              </p>
-            </div>
-          )}
         </div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent pointer-events-none" aria-hidden="true" />
+      {/* Bottom fade for smooth transition */}
+      <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background dark:from-gray-900 to-transparent pointer-events-none" aria-hidden="true" />
     </div>
   );
 }
