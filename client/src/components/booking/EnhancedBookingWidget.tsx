@@ -28,6 +28,7 @@ import type { SectionProps } from "@/components/templates/TemplateRegistry";
 import { CartProvider, useCart } from "./CartContext";
 import { TreatmentCart } from "./TreatmentCart";
 import { ServiceSelector } from "./ServiceSelector";
+import { BookingWithPayment } from "./BookingWithPayment";
 
 interface EnhancedBookingWidgetData {
   title?: string;
@@ -92,6 +93,8 @@ function QuickBookingForm({
     notes: "",
   });
   const [selectedService, setSelectedService] = useState<any>(null);
+  const [showPayment, setShowPayment] = useState(false);
+  const [bookingFormData, setBookingFormData] = useState<any>(null);
 
   // Fetch available slots from the API
   const { data: availabilityData, isLoading: isLoadingSlots } = useAvailableSlots({
@@ -181,47 +184,90 @@ function QuickBookingForm({
       return;
     }
 
-    try {
-      // Split full name into first and last name
-      const nameParts = formData.customerName.trim().split(' ');
-      const firstName = nameParts[0] || '';
-      const lastName = nameParts.slice(1).join(' ') || '';
-      
-      // Ensure we have a valid staff member ID
-      const staffMemberId = formData.staffMemberId === "any" ? staff[0]?.id : formData.staffMemberId;
-      
-      if (!staffMemberId) {
-        toast({
-          title: "Staff Selection Required",
-          description: "Please select a staff member for your appointment.",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      // Format date in local timezone to avoid UTC conversion issues
-      const year = formData.appointmentDate?.getFullYear();
-      const month = String(formData.appointmentDate?.getMonth()! + 1).padStart(2, '0');
-      const day = String(formData.appointmentDate?.getDate()).padStart(2, '0');
-      const localDateString = `${year}-${month}-${day}`;
-      
-      await onSubmit({
-        serviceId: formData.serviceId,
-        staffMemberId: staffMemberId,
-        appointmentDate: localDateString, // Send as YYYY-MM-DD in local timezone
-        appointmentTime: formData.appointmentTime,
-        customerInfo: {
-          firstName: firstName,
-          lastName: lastName || 'Customer', // Fallback if no last name provided
-          email: formData.customerEmail,
-          phone: formData.customerPhone || 'Not provided',
-          notes: formData.notes || '',
-        },
+    // Split full name into first and last name
+    const nameParts = formData.customerName.trim().split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+    
+    // Ensure we have a valid staff member ID
+    const staffMemberId = formData.staffMemberId === "any" ? staff[0]?.id : formData.staffMemberId;
+    
+    if (!staffMemberId) {
+      toast({
+        title: "Staff Selection Required",
+        description: "Please select a staff member for your appointment.",
+        variant: "destructive",
       });
-    } catch (error) {
-      // Error handling is done by the parent component
+      return;
     }
+    
+    // Format date in local timezone to avoid UTC conversion issues
+    const year = formData.appointmentDate?.getFullYear();
+    const month = String(formData.appointmentDate?.getMonth()! + 1).padStart(2, '0');
+    const day = String(formData.appointmentDate?.getDate()).padStart(2, '0');
+    const localDateString = `${year}-${month}-${day}`;
+    
+    // Prepare booking data for payment step
+    setBookingFormData({
+      serviceId: formData.serviceId,
+      staffMemberId: staffMemberId,
+      appointmentDate: localDateString,
+      appointmentTime: formData.appointmentTime,
+      customerInfo: {
+        firstName: firstName,
+        lastName: lastName || 'Customer',
+        email: formData.customerEmail,
+        phone: formData.customerPhone || 'Not provided',
+        notes: formData.notes || '',
+      },
+    });
+    
+    // Move to payment step
+    setShowPayment(true);
   };
+
+  // Show payment step if form is submitted
+  if (showPayment && bookingFormData && salon?.id) {
+    const staffMember = staff.find(s => s.id === bookingFormData.staffMemberId);
+    const staffName = staffMember 
+      ? (staffMember.name || `${staffMember.firstName || ''} ${staffMember.lastName || ''}`.trim() || 'Staff Member')
+      : 'Staff Member';
+
+    return (
+      <BookingWithPayment
+        salonId={salon.id}
+        bookingFormData={bookingFormData}
+        serviceDetails={{
+          name: selectedService?.name || 'Service',
+          price: selectedService?.price ? parseFloat(selectedService.price) : 0,
+        }}
+        staffName={staffName}
+        onSuccess={() => {
+          toast({
+            title: "Booking Successful!",
+            description: "Your appointment has been confirmed.",
+          });
+          // Reset form
+          setShowPayment(false);
+          setBookingFormData(null);
+          setFormData({
+            serviceId: preSelectedService || "",
+            staffMemberId: preSelectedStaff || "any",
+            appointmentDate: undefined,
+            appointmentTime: "",
+            customerName: "",
+            customerEmail: "",
+            customerPhone: "",
+            notes: "",
+          });
+        }}
+        onCancel={() => {
+          setShowPayment(false);
+          setBookingFormData(null);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
