@@ -610,6 +610,15 @@ export default function ServicesManagement() {
                     type="submit"
                     className="flex-1"
                     disabled={addServiceMutation.isPending || updateServiceMutation.isPending}
+                    onPointerDown={() => {
+                      console.log('[BUTTON] PointerDown event fired');
+                      console.log('[BUTTON] Form state:', serviceForm.formState);
+                      console.log('[BUTTON] Form values:', serviceForm.getValues());
+                      console.log('[BUTTON] Mutation pending:', addServiceMutation.isPending, updateServiceMutation.isPending);
+                    }}
+                    onClick={() => {
+                      console.log('[BUTTON] Click event fired');
+                    }}
                     data-testid="button-submit-service"
                   >
                     {addServiceMutation.isPending || updateServiceMutation.isPending ? 
