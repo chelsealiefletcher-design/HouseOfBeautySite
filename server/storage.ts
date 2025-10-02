@@ -37,7 +37,7 @@ import {
   type InsertSalonCustomerAuth,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, count, sum, gte, lte, sql, gt } from "drizzle-orm";
+import { eq, and, desc, count, sum, gte, lte, sql, gt, ne } from "drizzle-orm";
 import bcrypt from "bcrypt";
 
 export interface IStorage {
@@ -728,7 +728,11 @@ export class DatabaseStorage implements IStorage {
       })
       .from(staffMembers)
       .innerJoin(users, eq(staffMembers.userId, users.id))
-      .where(and(eq(staffMembers.salonId, salonId), eq(staffMembers.isActive, true)))
+      .where(and(
+        eq(staffMembers.salonId, salonId),
+        eq(staffMembers.isActive, true),
+        ne(users.role, 'super_admin') // Exclude platform admins from salon staff
+      ))
       .orderBy(staffMembers.createdAt);
     
     return result;
