@@ -770,6 +770,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create booking with payment intent
+  app.post('/api/salons/:salonId/bookings/with-payment', async (req, res) => {
+    try {
+      const { bookingData, customerInfo } = z.object({
+        bookingData: z.object({
+          serviceId: z.string(),
+          staffMemberId: z.string(),
+          appointmentDate: z.string(),
+          appointmentTime: z.string(),
+          notes: z.string().optional(),
+        }),
+        customerInfo: z.object({
+          firstName: z.string(),
+          lastName: z.string(),
+          email: z.string().email(),
+          phone: z.string(),
+        }),
+      }).parse(req.body);
+
+      const salon = await storage.getSalonById(req.params.salonId);
+      if (!salon) {
+        return res.status(404).json({ message: "Salon not found" });
+      }
+
+      // Get service to calculate price
+      const service = await storage.getServiceById(bookingData.serviceId);
+      if (!service) {
+        return res.status(404).json({ message: "Service not found" });
+      }
+
+      // Create or get customer
+      let customer = await storage.getUserByEmail(customerInfo.email);
+      if (!customer) {
+        customer = await storage.upsertUser({
+          email: customerInfo.email,
+          firstName: customerInfo.firstName,
+          lastName: customerInfo.lastName,
+          role: 'customer',
+        });
+      }
+
+      // Create booking with pending_payment status
+      const booking = await storage.createBooking({
+        salonId: req.params.salonId,
+        customerId: customer.id,
+        serviceId: bookingData.serviceId,
+        staffMemberId: bookingData.staffMemberId,
+        appointmentDate: bookingData.appointmentDate,
+        appointmentTime: bookingData.appointmentTime,
+        status: 'pending_payment',
+        notes: bookingData.notes || '',
+      });
+
+      // Create Stripe payment intent
+      const priceInCents = Math.round(parseFloat(service.price) * 100);
+      const paymentIntent = await stripeService.createPaymentIntent({
+        amount: priceInCents,
+        currency: 'gbp',
+      });
+
+      // Update booking with payment intent ID
+      await storage.updateBooking(booking.id, {
+        paymentIntentId: paymentIntent.id,
+      });
+
+      res.status(201).json({
+        booking: {
+          ...booking,
+          paymentIntentId: paymentIntent.id,
+        },
+        clientSecret: paymentIntent.client_secret,
+        service: {
+          name: service.name,
+          price: service.price,
+        },
+        staff: {
+          id: bookingData.staffMemberId,
+        },
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating booking with payment:", error);
+      res.status(500).json({ message: "Failed to create booking with payment" });
+    }
+  });
+
   app.put('/api/salons/:salonId/bookings/:bookingId', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
@@ -1885,18 +1973,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Booking not found" });
       }
 
-      // Simulate payment success
-      const success = await stripeService.simulatePaymentSuccess(paymentIntentId);
-      if (success) {
-        // Update booking with payment intent and confirm status
-        const updatedBooking = await storage.updateBooking(req.params.bookingId, {
-          paymentIntentId,
-          status: 'confirmed'
-        });
-        res.json({ success: true, booking: updatedBooking });
-      } else {
-        res.status(400).json({ message: "Payment failed" });
+      // Verify payment intent matches booking
+      if (booking.paymentIntentId && booking.paymentIntentId !== paymentIntentId) {
+        return res.status(400).json({ message: "Payment intent mismatch" });
       }
+
+      // Update booking status to confirmed
+      const updatedBooking = await storage.updateBooking(req.params.bookingId, {
+        paymentIntentId,
+        status: 'confirmed'
+      });
+
+      // Send confirmation email
+      try {
+        const service = await storage.getServiceById(booking.serviceId);
+        const salon = await storage.getSalonById(booking.salonId);
+        const customer = await storage.getUser(booking.customerId);
+
+        if (service && salon && customer) {
+          await sendGridService.sendBookingConfirmation({
+            customerEmail: customer.email!,
+            salonName: salon.name,
+            serviceName: service.name,
+            appointmentDate: booking.appointmentDate,
+            appointmentTime: booking.appointmentTime,
+            totalPrice: parseFloat(service.price),
+          });
+        }
+      } catch (emailError) {
+        console.error("Error sending confirmation email:", emailError);
+        // Don't fail the request if email fails
+      }
+
+      res.json({ success: true, booking: updatedBooking });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Validation error", errors: error.errors });
