@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertSalonSchema, insertServiceSchema, insertBookingSchema, insertCustomerSchema, updateSalonSiteSchema, insertSalonPageSchema, insertSubscriptionPlanSchema, salonSchedulingSettingsSchema, defaultSalonSchedulingSettings, insertGlobalSettingsSchema, insertSalonCustomerAuthSchema } from "@shared/schema";
 import { z } from "zod";
-import { stripeService } from "./services/stripe-service";
+import { getStripeService, getStripePublicKey } from "./services/stripe-service";
 import { sendGridService } from "./services/sendgrid-service";
 import { isDevelopment } from "./devAuth";
 import { invalidatePublicSalonCache } from "./publicRoutes";
@@ -305,6 +305,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const validatedData = insertGlobalSettingsSchema.parse(req.body);
       const updatedSettings = await storage.updateGlobalSettings(validatedData, user.id);
+      
+      // Refresh Stripe service if API key fields are present in the payload (even if empty)
+      if ('stripeSecretKey' in validatedData || 'stripePublicKey' in validatedData) {
+        // Re-import to get fresh instance
+        const { refreshStripeService } = await import('./services/stripe-service');
+        if (refreshStripeService) {
+          refreshStripeService();
+        }
+      }
+      
       res.json(updatedSettings);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -327,6 +337,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error resetting global settings:", error);
       res.status(500).json({ message: "Failed to reset global settings" });
+    }
+  });
+
+  // Get Stripe public key (for frontend)
+  app.get('/api/stripe/public-key', async (req, res) => {
+    try {
+      const publicKey = await getStripePublicKey();
+      res.json({ publicKey });
+    } catch (error) {
+      console.error("Error fetching Stripe public key:", error);
+      res.status(500).json({ message: "Failed to fetch Stripe public key" });
     }
   });
 
@@ -831,7 +852,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create Stripe payment intent
       const priceInCents = Math.round(parseFloat(service.price) * 100);
-      const paymentIntent = await stripeService.createPaymentIntent({
+      const stripe = await getStripeService();
+      const paymentIntent = await stripe.createPaymentIntent({
         amount: priceInCents,
         currency: 'gbp',
       });
@@ -1957,7 +1979,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currency: z.string().optional()
       }).parse(req.body);
 
-      const paymentIntent = await stripeService.createPaymentIntent({ amount, currency });
+      const stripe = await getStripeService();
+      const paymentIntent = await stripe.createPaymentIntent({ amount, currency });
       res.json(paymentIntent);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -2037,7 +2060,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: z.string().optional()
       }).parse(req.body);
 
-      const customer = await stripeService.createCustomer({ email, name });
+      const stripe = await getStripeService();
+      const customer = await stripe.createCustomer({ email, name });
       res.json(customer);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -2136,7 +2160,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Simulate payment success
         if (paymentIntentId) {
-          const success = await stripeService.simulatePaymentSuccess(paymentIntentId);
+          const stripe = await getStripeService();
+          const success = await stripe.simulatePaymentSuccess(paymentIntentId);
           if (!success) {
             return res.status(404).json({ message: "Payment intent not found" });
           }
@@ -2629,7 +2654,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create or get Stripe customer
       let stripeCustomerId = user.stripeCustomerId;
       if (!stripeCustomerId) {
-        const customer = await stripeService.createCustomer({
+        const stripe = await getStripeService();
+        const customer = await stripe.createCustomer({
           email: user.email!,
           name: `${user.firstName} ${user.lastName}`.trim(),
         });
@@ -2657,7 +2683,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create Stripe subscription
-      const subscription = await stripeService.createSubscription({
+      const stripe = await getStripeService();
+      const subscription = await stripe.createSubscription({
         customer: stripeCustomerId,
         items: [{ price: stripePriceId }],
         payment_behavior: 'default_incomplete',
@@ -2945,7 +2972,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ hasSubscription: false });
       }
 
-      const subscription = await stripeService.retrieveSubscription(user.stripeSubscriptionId);
+      const stripe = await getStripeService();
+      const subscription = await stripe.retrieveSubscription(user.stripeSubscriptionId);
       if (!subscription) {
         return res.json({ hasSubscription: false });
       }

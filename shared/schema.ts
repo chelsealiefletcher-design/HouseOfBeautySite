@@ -758,6 +758,9 @@ export const globalSettings = pgTable("global_settings", {
   enableHeatmaps: boolean("enable_heatmaps").default(false),
   enableErrorTracking: boolean("enable_error_tracking").default(true),
   dataRetentionDays: integer("data_retention_days").default(365),
+  stripeSecretKey: varchar("stripe_secret_key"),
+  stripePublicKey: varchar("stripe_public_key"),
+  sendGridApiKey: varchar("sendgrid_api_key"),
   updatedAt: timestamp("updated_at").default(sql`now()`),
   updatedBy: varchar("updated_by"),
 });

@@ -66,6 +66,11 @@ const globalSettingsSchema = z.object({
   enableHeatmaps: z.boolean(),
   enableErrorTracking: z.boolean(),
   dataRetentionDays: z.number().min(30).max(365),
+  
+  // API Keys
+  stripeSecretKey: z.string().optional(),
+  stripePublicKey: z.string().optional(),
+  sendGridApiKey: z.string().optional(),
 });
 
 type GlobalSettingsForm = z.infer<typeof globalSettingsSchema>;
@@ -112,6 +117,9 @@ export default function WebsiteGlobalSettings() {
       enableHeatmaps: false,
       enableErrorTracking: true,
       dataRetentionDays: 365,
+      stripeSecretKey: "",
+      stripePublicKey: "",
+      sendGridApiKey: "",
     },
   });
 
@@ -784,6 +792,95 @@ export default function WebsiteGlobalSettings() {
                     </CardContent>
                   </Card>
                 </div>
+
+                {/* Payment & API Configuration */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5 text-amber-600" />
+                      Payment & API Configuration
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                      <p className="text-sm text-amber-800 dark:text-amber-200">
+                        <strong>Important:</strong> Configure your API keys here for platform portability. 
+                        These settings take precedence over environment variables and will work when you deploy outside of Replit.
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h4 className="font-medium text-sm">Stripe Configuration</h4>
+                      <FormField
+                        control={form.control}
+                        name="stripeSecretKey"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Stripe Secret Key</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="password" 
+                                {...field} 
+                                placeholder="sk_test_... or sk_live_..." 
+                                data-testid="input-stripe-secret-key"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Your Stripe secret key (starts with sk_test_ or sk_live_)
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="stripePublicKey"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Stripe Publishable Key</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                placeholder="pk_test_... or pk_live_..." 
+                                data-testid="input-stripe-public-key"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Your Stripe publishable key (starts with pk_test_ or pk_live_)
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="border-t pt-4 space-y-4">
+                      <h4 className="font-medium text-sm">Email Service Configuration</h4>
+                      <FormField
+                        control={form.control}
+                        name="sendGridApiKey"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>SendGrid API Key</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="password" 
+                                {...field} 
+                                placeholder="SG...." 
+                                data-testid="input-sendgrid-api-key"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Your SendGrid API key for sending emails (optional - uses mock service in development)
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </form>

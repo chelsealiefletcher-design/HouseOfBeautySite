@@ -40,6 +40,7 @@ Preferred communication style: Simple, everyday language.
   - Customer profiles with booking history
   - Booking system with status tracking and notifications
   - Payment processing integration
+  - Global settings with API keys (stripeSecretKey, stripePublicKey, sendGridApiKey) for platform-wide configuration
 
 ### Authentication & Authorization
 - **Admin/Staff Auth**: Email/password authentication with bcrypt hashing (cost 12) for salon administrators and staff
@@ -52,8 +53,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Payment Integration
 - **Payment Processor**: Stripe integration for handling subscriptions and one-time payments
+- **Configuration**: Database-first approach - Stripe keys stored in global_settings table with fallback to environment variables for platform portability
 - **Mock Services**: Development-friendly mock services for Stripe and SendGrid
 - **Payment Models**: Support for subscription-based, commission-based, and hybrid payment structures
+- **Admin Configuration**: Platform admins can configure Stripe/SendGrid API keys via Admin Dashboard → Settings → Integrations tab
 
 ## External Dependencies
 
