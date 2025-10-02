@@ -609,9 +609,21 @@ export default function ServicesManagement() {
                     Cancel
                   </Button>
                   <Button
-                    type="submit"
+                    type="button"
                     className="flex-1"
                     disabled={addServiceMutation.isPending || updateServiceMutation.isPending}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      console.log('[BUTTON CLICK] Submit button clicked');
+                      serviceForm.handleSubmit(
+                        onSubmit,
+                        (errors) => {
+                          console.error('[FORM VALIDATION] Errors:', errors);
+                          console.error('[FORM VALIDATION] Values:', serviceForm.getValues());
+                        }
+                      )();
+                    }}
                     data-testid="button-submit-service"
                   >
                     {addServiceMutation.isPending || updateServiceMutation.isPending ? 
