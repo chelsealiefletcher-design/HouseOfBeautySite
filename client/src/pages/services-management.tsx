@@ -109,9 +109,6 @@ export default function ServicesManagement() {
 
   const addServiceMutation = useMutation({
     mutationFn: async (data: ServiceFormData) => {
-      console.log('[MUTATION FN] Called with:', data);
-      console.log('[MUTATION FN] Salon ID:', salonId);
-      
       if (!salonId) {
         throw new Error('Salon ID is not available. Please refresh the page.');
       }
@@ -122,15 +119,12 @@ export default function ServicesManagement() {
         price: data.price.toString(),
       };
       
-      const result = await apiRequest(`/api/salons/${salonId}/services`, {
+      return await apiRequest(`/api/salons/${salonId}/services`, {
         method: "POST",
         body: JSON.stringify(requestData),
       });
-      console.log('[MUTATION FN] Result:', result);
-      return result;
     },
     onSuccess: () => {
-      console.log('[MUTATION] onSuccess');
       toast({
         title: "Service Added! ✨",
         description: "New service has been successfully added to your salon.",
@@ -140,7 +134,6 @@ export default function ServicesManagement() {
       serviceForm.reset();
     },
     onError: (error: Error) => {
-      console.error('[MUTATION] onError:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to add service",
@@ -236,11 +229,6 @@ export default function ServicesManagement() {
   };
 
   const onSubmit = (data: ServiceFormData) => {
-    console.log('[ON SUBMIT] Called with data:', data);
-    console.log('[ON SUBMIT] Editing service?:', !!editingService);
-    console.log('[ON SUBMIT] Salon ID:', salonId);
-    console.log('[ON SUBMIT] Current User:', currentUser);
-    
     if (!salonId) {
       toast({
         title: "Error",
@@ -251,10 +239,8 @@ export default function ServicesManagement() {
     }
     
     if (editingService) {
-      console.log('[ON SUBMIT] Calling update mutation');
       updateServiceMutation.mutate(data);
     } else {
-      console.log('[ON SUBMIT] Calling add mutation');
       addServiceMutation.mutate(data);
     }
   };
@@ -473,19 +459,7 @@ export default function ServicesManagement() {
             
             <Form {...serviceForm}>
               <form 
-                onSubmit={(e) => {
-                  console.log('[FORM] Submit event fired');
-                  serviceForm.handleSubmit(
-                    onSubmit,
-                    (errors) => {
-                      console.error('[FORM VALIDATION] Errors:', errors);
-                      console.error('[FORM VALIDATION] Values:', serviceForm.getValues());
-                    }
-                  )(e);
-                }}
-                onInvalid={(e) => {
-                  console.error('[FORM] HTML5 validation failed:', e.target);
-                }}
+                onSubmit={serviceForm.handleSubmit(onSubmit)}
                 className="space-y-4"
               >
                 <FormField
@@ -622,15 +596,6 @@ export default function ServicesManagement() {
                     type="submit"
                     className="flex-1"
                     disabled={addServiceMutation.isPending || updateServiceMutation.isPending}
-                    onPointerDown={() => {
-                      console.log('[BUTTON] PointerDown event fired');
-                      console.log('[BUTTON] Form state:', serviceForm.formState);
-                      console.log('[BUTTON] Form values:', serviceForm.getValues());
-                      console.log('[BUTTON] Mutation pending:', addServiceMutation.isPending, updateServiceMutation.isPending);
-                    }}
-                    onClick={() => {
-                      console.log('[BUTTON] Click event fired');
-                    }}
                     data-testid="button-submit-service"
                   >
                     {addServiceMutation.isPending || updateServiceMutation.isPending ? 
