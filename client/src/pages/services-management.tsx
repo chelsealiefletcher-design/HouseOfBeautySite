@@ -116,9 +116,15 @@ export default function ServicesManagement() {
         throw new Error('Salon ID is not available. Please refresh the page.');
       }
       
+      // Convert price to string for backend (database uses decimal/string type)
+      const requestData = {
+        ...data,
+        price: data.price.toString(),
+      };
+      
       const result = await apiRequest(`/api/salons/${salonId}/services`, {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify(requestData),
       });
       console.log('[MUTATION FN] Result:', result);
       return result;
@@ -152,9 +158,15 @@ export default function ServicesManagement() {
         throw new Error('Service ID is missing.');
       }
       
+      // Convert price to string for backend (database uses decimal/string type)
+      const requestData = {
+        ...data,
+        price: data.price.toString(),
+      };
+      
       const result = await apiRequest(`/api/salons/${salonId}/services/${editingService.id}`, {
         method: "PUT",
-        body: JSON.stringify(data),
+        body: JSON.stringify(requestData),
       });
       return result;
     },
