@@ -448,13 +448,11 @@ export default function ServicesManagement() {
         )}
 
         {/* Add/Edit Service Dialog */}
-        <Dialog open={showAddService} onOpenChange={(open) => {
-          // Only close when open is false, prevents premature close on mobile
-          if (!open) {
-            handleCloseDialog();
-          }
+        <Dialog open={showAddService} onOpenChange={() => {
+          // Do nothing - prevent Dialog from auto-closing on mobile
+          // Only close via explicit Cancel button or mutation success
         }}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
             <DialogHeader>
               <DialogTitle>
                 {editingService ? "Edit Service" : "Add New Service"}
@@ -609,21 +607,9 @@ export default function ServicesManagement() {
                     Cancel
                   </Button>
                   <Button
-                    type="button"
+                    type="submit"
                     className="flex-1"
                     disabled={addServiceMutation.isPending || updateServiceMutation.isPending}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      console.log('[BUTTON CLICK] Submit button clicked');
-                      serviceForm.handleSubmit(
-                        onSubmit,
-                        (errors) => {
-                          console.error('[FORM VALIDATION] Errors:', errors);
-                          console.error('[FORM VALIDATION] Values:', serviceForm.getValues());
-                        }
-                      )();
-                    }}
                     data-testid="button-submit-service"
                   >
                     {addServiceMutation.isPending || updateServiceMutation.isPending ? 
