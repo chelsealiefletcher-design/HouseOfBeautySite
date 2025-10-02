@@ -811,14 +811,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Combine date and time into a single Date object
+      const [hours, minutes] = bookingData.appointmentTime.split(':').map(Number);
+      const appointmentDateTime = new Date(bookingData.appointmentDate);
+      appointmentDateTime.setHours(hours, minutes, 0, 0);
+
       // Create booking with pending_payment status
       const booking = await storage.createBooking({
         salonId: req.params.salonId,
         customerId: customer.id,
         serviceId: bookingData.serviceId,
         staffMemberId: bookingData.staffMemberId,
-        appointmentDate: bookingData.appointmentDate,
-        appointmentTime: bookingData.appointmentTime,
+        appointmentDate: appointmentDateTime,
+        totalPrice: service.price,
+        totalDuration: service.duration,
         status: 'pending_payment',
         notes: bookingData.notes || '',
       });
@@ -1986,17 +1992,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Send confirmation email
       try {
+        if (!booking.serviceId) {
+          throw new Error("Booking has no service ID");
+        }
+        
         const service = await storage.getServiceById(booking.serviceId);
         const salon = await storage.getSalonById(booking.salonId);
         const customer = await storage.getUser(booking.customerId);
 
-        if (service && salon && customer) {
+        if (service && salon && customer && customer.email) {
+          // Format the appointment date and time from the timestamp
+          const appointmentDate = new Date(booking.appointmentDate);
+          const dateStr = appointmentDate.toISOString().split('T')[0]; // YYYY-MM-DD
+          const timeStr = appointmentDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+          
           await sendGridService.sendBookingConfirmation({
-            customerEmail: customer.email!,
+            customerEmail: customer.email,
             salonName: salon.name,
             serviceName: service.name,
-            appointmentDate: booking.appointmentDate,
-            appointmentTime: booking.appointmentTime,
+            appointmentDate: dateStr,
+            appointmentTime: timeStr,
             totalPrice: parseFloat(service.price),
           });
         }
@@ -2888,6 +2903,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Set the password hash for the admin user
       await storage.setUserPasswordHash(adminUser.id, passwordHash);
+      
+      // Create staff member entry for the salon admin
+      await storage.createStaffMember({
+        userId: adminUser.id,
+        salonId: salon.id,
+        specialties: [],
+        isActive: true,
+      });
       
       // Complete onboarding
       const updatedSalon = await storage.completeOnboarding(salon.id);
