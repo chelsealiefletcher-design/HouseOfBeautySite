@@ -19,6 +19,14 @@ import { validateSlugNotReserved, siteResolver, type SiteRequest } from "./middl
 import { rateLimit } from "express-rate-limit";
 import crypto from "crypto";
 import bcrypt from "bcrypt";
+import { 
+  requireSuperAdmin, 
+  requireSalonAccess, 
+  requireSalonAdmin,
+  requireStaffAccess,
+  requireOwnStaffAccess,
+  requireCustomerAccess
+} from "./middleware/rbac";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -174,13 +182,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Platform stats (Super Admin only)
-  app.get('/api/platform/stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/platform/stats', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const stats = await storage.getPlatformStats();
       res.json(stats);
     } catch (error) {
@@ -190,13 +194,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin salon management endpoints
-  app.get('/api/admin/salons', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/salons', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const salons = await storage.getSalons();
       
       // Get stats for each salon
@@ -226,16 +226,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/admin/salons/:salonId/status', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/admin/salons/:salonId/status', requireSuperAdmin, async (req: any, res) => {
     try {
       const { salonId } = req.params;
       const { status } = req.body;
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
       if (!['active', 'pending', 'suspended'].includes(status)) {
         return res.status(400).json({ message: "Invalid status" });
       }
@@ -249,13 +245,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin website analytics routes
-  app.get('/api/admin/website/analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/website/analytics', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const dateRange = req.query.dateRange || '30d';
       const analytics = await storage.getWebsiteAnalytics(dateRange);
       res.json(analytics);
@@ -265,13 +257,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/website/overview-stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/website/overview-stats', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const stats = await storage.getWebsiteOverviewStats();
       res.json(stats);
     } catch (error) {
@@ -281,13 +269,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Global settings routes
-  app.get('/api/admin/global-settings', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/global-settings', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const settings = await storage.getGlobalSettings();
       res.json(settings);
     } catch (error) {
@@ -296,13 +280,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/global-settings', isAuthenticated, async (req: any, res) => {
+  app.put('/api/admin/global-settings', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
+      const user = (req as any).authUser;
+      
       const validatedData = insertGlobalSettingsSchema.parse(req.body);
       const updatedSettings = await storage.updateGlobalSettings(validatedData, user.id);
       
@@ -325,13 +307,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/global-settings/reset', isAuthenticated, async (req: any, res) => {
+  app.post('/api/admin/global-settings/reset', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
+      const user = (req as any).authUser;
+      
       const resetSettings = await storage.resetGlobalSettings(user.id);
       res.json(resetSettings);
     } catch (error) {
@@ -352,13 +332,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Salon routes
-  app.get('/api/salons', isAuthenticated, async (req: any, res) => {
+  app.get('/api/salons', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const salons = await storage.getSalons();
       res.json(salons);
     } catch (error) {
@@ -367,13 +343,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/salons', isAuthenticated, async (req: any, res) => {
+  app.post('/api/salons', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
+      const user = (req as any).authUser;
+      
       // Generate crypto-secure onboarding token
       const onboardingToken = `obt_${crypto.randomBytes(32).toString('base64url')}`;
       const onboardingExpiresAt = new Date();
@@ -404,7 +378,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const salon = await storage.createSalon({
         ...validatedData,
-        ownerId: req.user.claims.sub,
+        ownerId: user.id,
       });
       
       // Invalidate public cache for the new salon
@@ -435,18 +409,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/salons/:id', isAuthenticated, async (req: any, res) => {
+  app.get('/api/salons/:id', requireSalonAccess, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAccess middleware, attached to req.authUser
       const salon = await storage.getSalonById(req.params.id);
       
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
-      }
-
-      // Check access permissions
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
-        return res.status(403).json({ message: "Access denied" });
       }
 
       res.json(salon);
@@ -456,18 +425,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/salons/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/salons/:id', requireSalonAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       const salon = await storage.getSalonById(req.params.id);
       
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
-      }
-
-      // Check permissions
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id) {
-        return res.status(403).json({ message: "Access denied" });
       }
 
       const updates = insertSalonSchema.partial().parse(req.body);
@@ -499,18 +463,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Salon Scheduling routes
-  app.get('/api/salons/:id/scheduling', isAuthenticated, async (req: any, res) => {
+  app.get('/api/salons/:id/scheduling', requireStaffAccess, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireStaffAccess middleware, attached to req.authUser
       const salon = await storage.getSalonById(req.params.id);
       
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
-      }
-
-      // Check access permissions
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
-        return res.status(403).json({ message: "Access denied" });
       }
 
       // Get existing scheduling settings or return defaults
@@ -524,18 +483,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/salons/:id/scheduling', isAuthenticated, async (req: any, res) => {
+  app.put('/api/salons/:id/scheduling', requireSalonAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       const salon = await storage.getSalonById(req.params.id);
       
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
-      }
-
-      // Check permissions (only owner can update scheduling)
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id) {
-        return res.status(403).json({ message: "Access denied" });
       }
 
       // Validate the scheduling settings
@@ -566,34 +520,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Services routes
-  app.get('/api/salons/:salonId/services', isAuthenticated, async (req: any, res) => {
+  app.get('/api/salons/:salonId/services', requireStaffAccess, async (req: any, res) => {
     try {
-      // Support both OIDC and local session auth
-      let userId: string | undefined;
-      if (req.session?.userId) {
-        userId = req.session.userId;
-      } else if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
-      } else if (req.session?.devUser) {
-        userId = req.session.devUser;
-      }
-      
-      if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
-      }
-      
-      const user = await storage.getUser(userId);
-      const salon = await storage.getSalonById(req.params.salonId);
-      
-      if (!salon) {
-        return res.status(404).json({ message: "Salon not found" });
-      }
-
-      // Check access permissions
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireStaffAccess middleware, attached to req.authUser
       const services = await storage.getServicesBySalon(req.params.salonId);
       res.json(services);
     } catch (error) {
@@ -602,34 +531,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/salons/:salonId/services', isAuthenticated, async (req: any, res) => {
+  app.post('/api/salons/:salonId/services', requireSalonAdmin, async (req: any, res) => {
     try {
-      // Support both OIDC and local session auth
-      let userId: string | undefined;
-      if (req.session?.userId) {
-        userId = req.session.userId;
-      } else if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
-      } else if (req.session?.devUser) {
-        userId = req.session.devUser;
-      }
-      
-      if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
-      }
-      
-      const user = await storage.getUser(userId);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       const salon = await storage.getSalonById(req.params.salonId);
       
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
       }
-
-      // Check permissions
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      
       // Add salonId before validation since it's required by the schema
       const dataWithSalonId = {
         ...req.body,
@@ -654,34 +564,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/salons/:salonId/services/:serviceId', isAuthenticated, async (req: any, res) => {
+  app.put('/api/salons/:salonId/services/:serviceId', requireSalonAdmin, async (req: any, res) => {
     try {
-      // Support both OIDC and local session auth
-      let userId: string | undefined;
-      if (req.session?.userId) {
-        userId = req.session.userId;
-      } else if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
-      } else if (req.session?.devUser) {
-        userId = req.session.devUser;
-      }
-      
-      if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
-      }
-      
-      const user = await storage.getUser(userId);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       const salon = await storage.getSalonById(req.params.salonId);
       
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
       }
-
-      // Check permissions
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      
       // Validate that service belongs to this salon
       const serviceExists = await storage.validateServiceBelongsToSalon(req.params.serviceId, req.params.salonId);
       if (!serviceExists) {
@@ -704,34 +595,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/salons/:salonId/services/:serviceId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/salons/:salonId/services/:serviceId', requireSalonAdmin, async (req: any, res) => {
     try {
-      // Support both OIDC and local session auth
-      let userId: string | undefined;
-      if (req.session?.userId) {
-        userId = req.session.userId;
-      } else if (req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
-      } else if (req.session?.devUser) {
-        userId = req.session.devUser;
-      }
-      
-      if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
-      }
-      
-      const user = await storage.getUser(userId);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       const salon = await storage.getSalonById(req.params.salonId);
       
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
       }
-
-      // Check permissions
-      if (user?.role !== 'super_admin' && salon.ownerId !== user?.id && user?.salonId !== salon.id) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      
       // Validate that service belongs to this salon
       const serviceExists = await storage.validateServiceBelongsToSalon(req.params.serviceId, req.params.salonId);
       if (!serviceExists) {
@@ -2211,13 +2083,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Admin website management endpoints
-  app.get('/api/admin/salons/websites', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/salons/websites', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const salons = await storage.getSalons();
       
       // Get website config for each salon
@@ -2242,13 +2110,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/website/overview-stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/website/overview-stats', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
       const salons = await storage.getSalons();
       const websiteConfigs = await Promise.all(
         salons.map(salon => storage.getSalonSiteBySalonId(salon.id))
@@ -2274,15 +2138,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Individual salon website management routes
-  app.get('/api/admin/salons/:salonId/website', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/salons/:salonId/website', requireSalonAdmin, async (req: any, res) => {
     try {
       const { salonId } = req.params;
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
       const website = await storage.getSalonSiteBySalonId(salonId);
       
       if (!website) {
@@ -2312,15 +2172,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/salons/:salonId/website', isAuthenticated, async (req: any, res) => {
+  app.put('/api/admin/salons/:salonId/website', requireSalonAdmin, async (req: any, res) => {
     try {
       const { salonId } = req.params;
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
       const salon = await storage.getSalonById(salonId);
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
@@ -2390,19 +2246,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/salons/:salonId/pages', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/salons/:salonId/pages', requireSalonAdmin, async (req: any, res) => {
     try {
       const { salonId } = req.params;
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       
-      // Allow super_admin or salon_admin for their own salon
-      const hasAccess = user?.role === 'super_admin' || 
-        (user?.role === 'salon_admin' && user?.salonId === salonId);
-      
-      if (!hasAccess) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
       const pages = await storage.getSalonPagesBySalonId(salonId);
       res.json(pages);
     } catch (error) {
@@ -2411,15 +2259,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/salons/:salonId/pages/:pageId', isAuthenticated, async (req: any, res) => {
+  app.put('/api/admin/salons/:salonId/pages/:pageId', requireSalonAdmin, async (req: any, res) => {
     try {
       const { salonId, pageId } = req.params;
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
       const salon = await storage.getSalonById(salonId);
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
@@ -2438,19 +2282,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/salons/:salonId/pages/home', isAuthenticated, async (req: any, res) => {
+  app.put('/api/admin/salons/:salonId/pages/home', requireSalonAdmin, async (req: any, res) => {
     try {
       const { salonId } = req.params;
-      const user = await storage.getUser(req.user.claims.sub);
+      // User already verified by requireSalonAdmin middleware, attached to req.authUser
       
-      // Allow super_admin or salon_admin for their own salon
-      const hasAccess = user?.role === 'super_admin' || 
-        (user?.role === 'salon_admin' && user?.salonId === salonId);
-      
-      if (!hasAccess) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
       const salon = await storage.getSalonById(salonId);
       if (!salon) {
         return res.status(404).json({ message: "Salon not found" });
@@ -2612,13 +2448,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin only - Create/Update subscription plans
-  app.post('/api/admin/subscription-plans', isAuthenticated, async (req: any, res) => {
+  app.post('/api/admin/subscription-plans', requireSuperAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'super_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
+      // User already verified by requireSuperAdmin middleware, attached to req.authUser
+      
       const validatedData = insertSubscriptionPlanSchema.parse(req.body);
       const plan = await storage.createSubscriptionPlan(validatedData);
       res.status(201).json(plan);
